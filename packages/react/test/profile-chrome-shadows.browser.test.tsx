@@ -2,7 +2,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it } from "vitest";
-import { defineHjmDesignProfile, hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
+import { defineHjmDesignProfile } from "@hjmds/design-contracts/design-profile";
+import { productProfile } from "./fixtures/product-profile.js";
 import { HjmProvider } from "../src/provider.js";
 import { Popover } from "../src/popover.js";
 import { BottomCTA } from "../src/bottom-cta.js";
@@ -11,10 +12,9 @@ import "../src/styles.css";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 it("updates open popover and footer elevation across profiles without replacing an editable session", async () => {
   const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
-  const custom = defineHjmDesignProfile({ extends: "paper", tokens: { shadow: { floating: { color: "#123456", opacity: 0.21, radius: 19, offsetY: 7 } } } });
   let draft: HTMLInputElement | undefined;
   try {
-    for (const profile of [...Object.values(hjmDesignPresets), custom]) {
+    for (const profile of [defineHjmDesignProfile(), productProfile]) {
       await act(() => root.render(<HjmProvider theme="dark" direction="rtl" textScale={1} reducedMotion designProfile={profile}>
         <HjmProvider><Popover defaultOpen title="기록 편집" closeLabel="닫기" trigger={<button>열기</button>}><input aria-label="열린 초안" defaultValue="initial" /></Popover>
           <BottomCTA accessibilityLabel="저장 행동" safeAreaBottom={24} primaryAction={{ label: "저장", onClick: () => {} }} />
@@ -29,7 +29,7 @@ it("updates open popover and footer elevation across profiles without replacing 
       expect(getComputedStyle(surface).boxShadow).toContain(`0px ${token.offsetY}px ${token.radius}px`);
       // The action area fades the content under it instead of casting a shadow (bottomCtaRecipe, 2026-12-23).
       expect(getComputedStyle(footer).boxShadow).toBe("none");
-      if (profile === custom) {
+      if (profile === productProfile) {
         expect(getComputedStyle(surface).boxShadow).toContain("rgba(18, 52, 86, 0.21)");
       }
       expect(surface.getAttribute("aria-modal")).toBeNull();

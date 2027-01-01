@@ -34,7 +34,7 @@
 
 **둥근 액자는 프로필을 따르고 명시한 정사각·원형은 유지한다.** 2026-10-07 3dicons의
 재질/각도 선택과 기존 Asset을 대조하다 양 renderer가 foundation 12px를 직접 사용해
-종이·레트로·사용자 프로필의 radius를 우회함을 확인했다. 미게시 보강에서는 `rounded`를
+앱 프로필의 radius를 우회함을 확인했다. 미게시 보강에서는 `rounded`를
 가장 가까운 profile의 `tokens.radius.md`로 해석한다. square/circle까지 브랜드 값으로
 바꾸는 대안은 매체의 명시적 geometry를 바꾸므로 사용하지 않는다. 크기·라벨·재생기·자산
 선택의 소유권은 그대로다([조사/재현](../../../docs/qa/2026-10-07-3dicons-page-review.md)).

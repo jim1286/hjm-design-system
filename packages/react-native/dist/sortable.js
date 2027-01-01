@@ -4,15 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, AppState, View } from "react-native";
 import Sortable from "react-native-sortables";
 import { reorderIntent, validateItems } from "@hjmds/design-contracts/components/interaction-adapters";
+import { sortableRecipe } from "@hjmds/design-contracts/components/sortable";
 import { IconButton } from "./actions.js";
 import GripVertical from "lucide-react-native/icons/grip-vertical";
 import { ChevronGlyph, LucideGlyph } from "./internal/lucide-glyph.js";
+import { useHaptics } from "./internal/haptics.js";
 import { useHjmNativeTheme } from "./provider.js";
 export function SortableCollection(props) {
     validateItems(props.items);
     if (!props.label.trim())
         throw new TypeError("SortableCollection needs a label");
     const { tokens, environment, colors } = useHjmNativeTheme();
+    const haptics = useHaptics();
     const snapshot = useRef("");
     const dragging = useRef(false);
     const latest = useRef(props);
@@ -52,7 +55,9 @@ export function SortableCollection(props) {
         // The engine keeps temporary order even when the controlled host rejects a move.
         setSession(value => value + 1);
     }
-    return _jsx(View, { accessibilityLabel: props.label, children: _jsx(Sortable.Grid, { columns: 1, data: [...props.items], keyExtractor: item => item.id, itemEntering: null, itemExiting: null, customHandle: true, sortEnabled: !props.disabled && props.active !== false && dragAvailable, hapticsEnabled: false, activationAnimationDuration: environment.reducedMotion ? 0 : 120, dropAnimationDuration: environment.reducedMotion ? 0 : 200, onDragStart: () => { snapshot.current = signature; dragging.current = true; }, onDragEnd: ({ key, toIndex }) => {
+    return _jsx(View, { accessibilityLabel: props.label, children: _jsx(Sortable.Grid, { columns: 1, data: [...props.items], keyExtractor: item => item.id, itemEntering: null, itemExiting: null, customHandle: true, sortEnabled: !props.disabled && props.active !== false && dragAvailable, hapticsEnabled: false, activationAnimationDuration: environment.reducedMotion ? 0 : sortableRecipe.pickUp, dropAnimationDuration: environment.reducedMotion ? 0 : sortableRecipe.drop, 
+            // The library times the neighbours itself (1.11 has no option for it), so `sortableRecipe.shift` does not reach here.
+            activeItemScale: sortableRecipe.liftedScale, inactiveItemOpacity: sortableRecipe.othersOpacity, onDragStart: () => { snapshot.current = signature; dragging.current = true; haptics("selection"); }, onOrderChange: () => haptics("selection"), onDragEnd: ({ key, toIndex }) => {
                 if (!dragging.current || snapshot.current !== signature)
                     return;
                 dragging.current = false;

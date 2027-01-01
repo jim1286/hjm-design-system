@@ -3,6 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createAlertDialogSession } from "@hjmds/design-contracts/components/alert-dialog";
 import { Button } from "./actions.js";
+import { ActionRow } from "./internal/action-row.js";
 const emptySubscribe = () => () => { };
 const emptySnapshot = () => null;
 /** Low-complexity confirmation using the existing async dialog session semantics. */
@@ -53,7 +54,7 @@ export function InlineConfirm(props) {
             event.stopPropagation();
             if (!busy)
                 session.cancel("escape");
-        }, style: { ...props.layoutStyle, display: "grid", gap: "var(--hjm-space-sm)" }, children: [_jsx("span", { children: props.prompt }), phase?.status === "error" && _jsx("span", { role: "alert", children: phase.message }), _jsxs("div", { style: { display: "flex", flexWrap: "wrap", gap: "var(--hjm-space-xs)" }, children: [_jsx(Button, { ref: cancel, tone: "ghost", disabled: busy, onClick: () => session.cancel("cancel-action"), children: props.cancelLabel }), _jsx(Button, { ref: confirm, tone: "danger", loading: busy, disabled: props.disabled ?? false, onClick: event => {
+        }, style: { ...props.layoutStyle, display: "grid", gap: "var(--hjm-space-sm)" }, children: [_jsx("span", { children: props.prompt }), phase?.status === "error" && _jsx("span", { role: "alert", children: phase.message }), _jsxs(ActionRow, { capped: true, children: [_jsx(Button, { ref: cancel, tone: "secondary", disabled: busy, onClick: () => session.cancel("cancel-action"), children: props.cancelLabel }), _jsx(Button, { ref: confirm, tone: "danger", loading: busy, disabled: props.disabled ?? false, onClick: event => {
                             // WebKit pointer activation can leave focus on the now-disabled cancel
                             // button. Transfer it before submitting; loading already blocks repeats.
                             if (event.detail > 0 || group.current?.contains(document.activeElement))

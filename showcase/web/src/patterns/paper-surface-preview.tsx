@@ -8,16 +8,17 @@ import { SegmentedControl } from "@hjmds/react/selection";
 import { Dialog } from "@hjmds/react/overlays";
 import { OverviewScreen } from "@hjmds/react/design-profile";
 import { paperSurfaceCopy as copy, paperSurfaceModes, type PaperSurfaceMode } from "../../../shared/paper-surface";
-import { profileOptions } from "../../../shared/design-profile";
+import { productDesignOptions, previewProductInput } from "../../../shared/product-design";
 import { PreviewTools } from "./preview-tools";
 export function PaperSurfacePreview() {
-  const [profileId, setProfileId] = useState<string>(profileOptions[1].id), [mode, setMode] = useState<PaperSurfaceMode>("theme");
+  const [profileId, setProfileId] = useState<string>(productDesignOptions[1].id), [mode, setMode] = useState<PaperSurfaceMode>("theme");
   const [interval, setInterval] = useState("24"), [draft, setDraft] = useState<string>(copy.initial), [saved, setSaved] = useState("");
-  const preset = profileOptions.find(option => option.id === profileId) ?? profileOptions[1];
-  const profile = defineHjmDesignProfile({ extends: preset.id, id: `paper-surface-${preset.id}-${mode}`,
+  const preset = productDesignOptions.find(option => option.id === profileId) ?? productDesignOptions[1];
+  const productInput = previewProductInput(preset.id);
+  const profile = defineHjmDesignProfile({ ...productInput, id: `paper-surface-${preset.id}-${mode}`,
     // Explicit study overrides compare the same ruling in each palette; theme mode
-    // keeps the actual preset, so the app can distinguish inheritance from override.
-    ...(mode === "theme" ? {} : { material: { canvas: { layers: mode === "ruled" ? ["grain", "ruled"] : ["grain"], ruledSpacing: Number(interval), intensity: 0.12, active: false, seed: "paper-study" } } }),
+    // keeps the product profile as it is, so the app can distinguish inheritance from override.
+    ...(mode === "theme" ? {} : { material: { ...productInput?.material, canvas: { layers: mode === "ruled" ? ["grain", "ruled"] : ["grain"], ruledSpacing: Number(interval), intensity: 0.12, active: false, seed: "paper-study" } } }),
   });
   // SegmentedControl names its group only for assistive technology; the visible
   // name sits above it (segmented-control usage). The theme picker is a preview
@@ -27,7 +28,7 @@ export function PaperSurfacePreview() {
       <SegmentedControl label={copy.mode} items={paperSurfaceModes} value={mode} onValueChange={value => { if (value === "theme" || value === "plain" || value === "ruled") setMode(value); }} /></Stack>
     <Stack gap="xs"><Text variant="label">{copy.interval}</Text>
       <SegmentedControl label={copy.interval} items={[{ value: "24", label: copy.compact }, { value: "40", label: copy.relaxed }]} value={interval} onValueChange={setInterval} disabled={mode !== "ruled"} /></Stack>
-    <PreviewTools><SegmentedControl label={copy.profile} presentation="pills" items={profileOptions.map(option => ({ value: option.id, label: option.label }))} value={preset.id} onValueChange={setProfileId} /></PreviewTools>
+    <PreviewTools><SegmentedControl label={copy.profile} presentation="pills" items={productDesignOptions.map(option => ({ value: option.id, label: option.label }))} value={preset.id} onValueChange={setProfileId} /></PreviewTools>
     <OverviewScreen title={copy.screen} toolbarLabel={copy.toolbar}
       toolbar={<TextField label={copy.draft} value={draft} onValueChange={setDraft} />} notice={<Text role="status">{saved}</Text>}
       items={copy.entries.map(item => ({ id: item.id, children: <Stack gap="sm"><Text variant="title">{item.title}</Text><Text>{item.body}</Text></Stack> }))}

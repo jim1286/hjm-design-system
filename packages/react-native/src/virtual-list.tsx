@@ -6,7 +6,7 @@ import { resolveVirtualListRowHeight, resolveVirtualWindow, validateListKeys, ty
 import { listRowRecipe } from "@hjmds/design-contracts/recipes";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import { ScreenBodyInsetContext, ScreenBodyScrollContext } from "./internal/screen-body-inset.js";
-import { ContentBelowReporterContext, useContentBelowTracker } from "./internal/scroll-edge-fade.js";
+import { BodyOffsetReporterContext, ContentBelowReporterContext, useContentBelowTracker } from "./internal/scroll-edge-fade.js";
 import { SheetBodyContext, SheetScrollOwnershipContext } from "./internal/sheet-body-scroll.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
@@ -56,6 +56,7 @@ export function VirtualList<T>({ items, keyExtractor, renderItem, rowHeight: row
   // Only the list that fills the screen body says whether content continues under the footer; a fixed-height one is not
   // what the footer covers. The reporter is the nearest screen's, also inside a sheet: an overlay drops the covered one's.
   const reportBelow = useContext(ContentBelowReporterContext);
+  const reportOffset = useContext(BodyOffsetReporterContext);
   const reports = fill && reportBelow !== null;
   const below = useContentBelowTracker(reports ? reportBelow : null);
   // A screen-scrolled body wraps its children in an unbounded ScrollView: a filling list there gets no height and
@@ -91,7 +92,7 @@ export function VirtualList<T>({ items, keyExtractor, renderItem, rowHeight: row
     contentContainerStyle={[room.content, items.length === 0 ? { flexGrow: 1, justifyContent: "center", alignItems: "center" } : undefined]}
     initialNumToRender={Math.ceil(viewport / rowHeight) + overscan} ListEmptyComponent={<View>{empty}</View>}
     {...(fill ? { onLayout: (event: LayoutChangeEvent) => { if (measureSlot(event.nativeEvent.layout)) below.onViewport(event.nativeEvent.layout.height); } } : {})}
-    {...(reports ? { onContentSizeChange: (_width: number, next: number) => below.onContent(next), onScroll: (event: ScrollEvent) => below.onOffset(event.nativeEvent.contentOffset.y), scrollEventThrottle: 16 } : {})}
+    {...(reports ? { onContentSizeChange: (_width: number, next: number) => below.onContent(next), onScroll: (event: ScrollEvent) => { const { y } = event.nativeEvent.contentOffset; below.onOffset(y); reportOffset?.(y); }, scrollEventThrottle: 16 } : {})}
     {...(onRefresh ? { refreshControl: <ListRefreshControl refreshing={refreshing} onRefresh={onRefresh} accessibilityLabel={refreshLabel} /> } : {})}
     // Inside a Sheet the list is the sheet's scroller: SheetScrollView lends its offset to pull-to-dismiss (or keeps
     // the gesture in a scrollable sheet), the wiring products used to add by hand (2026-11-06 sheet scroll audit).

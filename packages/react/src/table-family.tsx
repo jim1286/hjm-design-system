@@ -8,6 +8,7 @@ import {
 } from "@hjmds/design-contracts/components/data-table";
 import { resolveDatavizDivergingColors } from "@hjmds/design-contracts/dataviz";
 import { classNames } from "./internal.js";
+import { colorReferenceCss } from "./internal/color-reference-css.js";
 import { isolateValue } from "./internal/isolate-value.js";
 import { useOptionalHjmTheme } from "./provider.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
@@ -18,19 +19,8 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
  * the ESPN matchup rows. Geometry and rules live in the data-table contract; these only draw.
  */
 
-function kebab(value: string): string {
-  return value.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-}
-
-/** Recipe colors resolve through the provider's CSS variables so a theme switch repaints without re-rendering (same as Chart). */
-export function tableCssColor(reference: ColorReference): string {
-  const name = reference.source === "theme"
-    ? `--hjm-color-${kebab(reference.key)}`
-    : reference.source === "accent" ? `--hjm-accent-${kebab(reference.key)}` : `--hjm-accent-fill-${kebab(reference.key)}`;
-  return reference.alpha === undefined || reference.alpha === 1
-    ? `var(${name})`
-    : `color-mix(in srgb, var(${name}) ${Math.round(reference.alpha * 100)}%, transparent)`;
-}
+/** The shared recipe colour mapping, kept under its published name. */
+export const tableCssColor: (reference: ColorReference) => string = colorReferenceCss;
 
 /** Live period and "my team" row share the family highlight tint. */
 const familyStyle = { "--hjm-table-family-selected": tableCssColor(dataTableFamilyRecipe.highlight.background) } as CSSProperties;

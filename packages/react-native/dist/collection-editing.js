@@ -4,14 +4,17 @@ import { AccessibilityInfo, Platform, View } from "react-native";
 import { useCompositionAction } from "./internal/use-composition-action.js";
 import { assertDistinctIds, changeColumnSettings, collectionEditingRecipe, focusAfterRemoval, recoverableFilters, snapshotSelection } from "@hjmds/design-contracts/collection-editing";
 import { Button, IconButton } from "./actions.js";
+import { EmptyState } from "./feedback.js";
 import { glyph } from "@hjmds/design-contracts/foundations";
 import { resolveIconButtonPresentation } from "@hjmds/design-contracts/recipes";
+import FunnelX from "lucide-react-native/icons/funnel-x";
 import Pencil from "lucide-react-native/icons/pencil";
 import Trash from "lucide-react-native/icons/trash";
 import { ChevronGlyph, LucideGlyph } from "./internal/lucide-glyph.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { TextField, Checkbox } from "./inputs.js";
 import { Stack, Text } from "./primitives.js";
+import { ActionRow } from "./internal/action-row.js";
 import { FieldGroup } from "./field-group.js";
 function ErrorMessage({ children }) {
     useEffect(() => {
@@ -47,7 +50,7 @@ function InlineEditBody(props) {
             close(input.current?.isFocused() ?? false);
     };
     return _jsx(View, { accessible: false, children: !editing ? _jsxs(Stack, { axis: "inline", gap: "sm", align: "center", children: [_jsxs(Stack, { gap: "xxs", layoutStyle: { flex: 1, minWidth: 0 }, children: [_jsx(Text, { variant: "caption", tone: "muted", children: props.label }), _jsx(Text, { emphasis: "strong", children: props.value })] }), _jsx(IconButton, { ref: trigger, label: props.editLabel, tone: "ghost", edge: "end", disabled: props.disabled ?? false, onPress: () => { setDraft(props.value); action.session.reset(null); setEditing(true); }, children: _jsx(LucideGlyph, { icon: Pencil, size: glyph.sm, color: toolColor(props.disabled === true) }) })] })
-            : _jsxs(Stack, { gap: collectionEditingRecipe.actionGap, children: [_jsx(TextField, { ref: input, label: props.label, value: draft, disabled: props.disabled === true || action.pending, ...(error ? { error, invalid: true } : {}), onValueChange: setDraft, onSubmitEditing: () => void save() }), _jsxs(Stack, { axis: "inline", gap: "xs", wrap: true, children: [_jsx(Button, { tone: "ghost", disabled: action.pending, onPress: () => close(), children: props.cancelLabel }), _jsx(Button, { loading: action.pending, disabled: props.disabled === true || !!error, onPress: () => void save(), children: props.saveLabel })] }), action.failed ? _jsx(ErrorMessage, { children: props.errorLabel }) : null] }) });
+            : _jsxs(Stack, { gap: collectionEditingRecipe.actionGap, children: [_jsx(TextField, { ref: input, label: props.label, value: draft, disabled: props.disabled === true || action.pending, ...(error ? { error, invalid: true } : {}), onValueChange: setDraft, onSubmitEditing: () => void save() }), _jsxs(ActionRow, { capped: true, children: [_jsx(Button, { tone: "secondary", disabled: action.pending, onPress: () => close(), children: props.cancelLabel }), _jsx(Button, { loading: action.pending, disabled: props.disabled === true || !!error, onPress: () => void save(), children: props.saveLabel })] }), action.failed ? _jsx(ErrorMessage, { children: props.errorLabel }) : null] }) });
 }
 export function RepeatableFieldGroup({ renderField, addLabel, removeLabel, minFields = 0, maxFields = Infinity, isRemoveDisabled, onAdd, onRemove, ...props }) {
     const targets = useRef(new Map()), add = useRef(null);
@@ -69,7 +72,7 @@ export function RepeatableFieldGroup({ renderField, addLabel, removeLabel, minFi
     const live = useRef(true), policy = useRef({ fields, minFields, maxFields, isRemoveDisabled, onAdd, onRemove, disabled: props.descriptor.disabled });
     policy.current = { fields, minFields, maxFields, isRemoveDisabled, onAdd, onRemove, disabled: props.descriptor.disabled };
     useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
-    return _jsxs(Stack, { gap: collectionEditingRecipe.gap, children: [_jsx(FieldGroup, { ...props, renderField: binding => _jsxs(Stack, { axis: "inline", gap: "xs", align: "end", children: [_jsx(View, { style: { flex: 1, minWidth: 0 }, children: renderField({ ...binding, focusRef: target => { if (target)
+    return _jsxs(Stack, { gap: collectionEditingRecipe.gap, children: [_jsx(FieldGroup, { ...props, renderField: binding => _jsxs(Stack, { axis: "inline", gap: "xs", align: "center", children: [_jsx(View, { style: { flex: 1, minWidth: 0 }, children: renderField({ ...binding, focusRef: target => { if (target)
                                     targets.current.set(binding.id, target);
                                 else
                                     targets.current.delete(binding.id); } }) }), _jsx(IconButton, { label: removeLabel(binding.id), tone: "ghost", edge: "end", disabled: binding.controlProps.disabled || fields.length <= minFields || isRemoveDisabled?.(binding.id) === true, onPress: binding.guardChange(() => {
@@ -107,8 +110,8 @@ export function SelectionActionBar(props) {
 export function FilterRecovery(props) {
     const action = useCompositionAction(props.disabled), options = recoverableFilters(props.options);
     // Fills the result area its host gives it and centers there; a content-high host keeps it content-high.
-    return _jsx(View, { style: { flexGrow: 1, alignItems: "center", justifyContent: "center" }, children: _jsxs(Stack, { gap: "sm", align: "center", children: [_jsx(Text, { emphasis: "strong", align: "center", children: props.title }), props.description ? _jsx(Text, { tone: "muted", align: "center", children: props.description }) : null, _jsx(Stack, { gap: "xs", children: options.map(option => _jsx(Button, { tone: "secondary", loading: action.active === option.id, disabled: props.disabled === true || (action.pending && action.active !== option.id), onPress: () => { if (!props.disabled)
-                            void action.run(option.id, () => props.onApply(option.id)); }, children: props.optionLabel(option) }, option.id)) }), action.failed ? _jsx(ErrorMessage, { children: props.errorLabel }) : null] }) });
+    return _jsx(View, { style: { flexGrow: 1, justifyContent: "center" }, children: _jsx(EmptyState, { density: "compact", icon: mark => _jsx(LucideGlyph, { icon: FunnelX, ...mark }), title: props.title, ...(props.description ? { description: props.description } : {}), action: _jsxs(Stack, { gap: "sm", align: "center", children: [_jsx(Stack, { gap: "xs", children: options.map(option => _jsx(Button, { tone: "secondary", loading: action.active === option.id, disabled: props.disabled === true || (action.pending && action.active !== option.id), onPress: () => { if (!props.disabled)
+                                void action.run(option.id, () => props.onApply(option.id)); }, children: props.optionLabel(option) }, option.id)) }), action.failed ? _jsx(ErrorMessage, { children: props.errorLabel }) : null] }) }) });
 }
 export function TableColumnSettings(props) {
     assertDistinctIds(props.columns);

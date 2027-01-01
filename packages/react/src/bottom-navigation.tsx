@@ -36,6 +36,8 @@ import {
   type RefAttributes,
 } from "react";
 import { BottomNavigationInsetContext, BottomNavigationInsetReporterContext } from "./internal/slot-contexts.js";
+import { createNavigationReselectRegistry, NavigationReselectContext } from "./internal/navigation-reselect.js";
+export { useBottomNavigationReselect } from "./internal/navigation-reselect.js";
 import { assignRef, classNames } from "./internal.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useOptionalHjmTheme } from "./provider.js";
@@ -47,6 +49,7 @@ export type BottomNavigationInsetProviderProps = Readonly<{ children: ReactNode 
 /** Wrap the app shell that holds both the screens and the BottomNavigation. */
 export function BottomNavigationInsetProvider({ children }: BottomNavigationInsetProviderProps) {
   const [inset, setInset] = useState(0);
+  const [registry] = useState(createNavigationReselectRegistry);
   const report = useMemo(() => (height: number) => {
     const next = Number.isFinite(height) && height > 0 ? height : 0;
     setInset(current => current === next ? current : next);
@@ -55,7 +58,9 @@ export function BottomNavigationInsetProvider({ children }: BottomNavigationInse
     <BottomNavigationInsetReporterContext.Provider value={report}>
       <BottomNavigationInsetContext.Provider value={inset}>
         {/* `display: contents` adds no box; the custom property still inherits to every screen below. */}
-        <div style={{ display: "contents", "--hjm-bottom-navigation-inset": `${inset}px` } as CSSProperties}>{children}</div>
+        <div style={{ display: "contents", "--hjm-bottom-navigation-inset": `${inset}px` } as CSSProperties}>
+          <NavigationReselectContext.Provider value={registry}>{children}</NavigationReselectContext.Provider>
+        </div>
       </BottomNavigationInsetContext.Provider>
     </BottomNavigationInsetReporterContext.Provider>
   );
@@ -113,6 +118,11 @@ export type BottomNavigationProps<
      * frame in the capsule's paint and height; pass an icon-only `IconButton` or link (it carries the accessible name).
      */
     leadingAction?: ReactNode;
+    /**
+     * Capsule only: the material the capsule is made of, drawn behind its destinations in place of the opaque surface, its
+     * line and its shadow (a blurred backdrop, for example). It fills the capsule and owns its own edge. Unreleased, as Native.
+     */
+    renderSurface?: () => ReactNode;
     onActivate?: (activation: BottomNavigationActivation<Key>) => void;
     /** Canonical layout-only placement on the root element. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
@@ -202,6 +212,7 @@ function BottomNavigationInner<
     renderLink,
     primaryAction,
     leadingAction,
+    renderSurface,
     onActivate,
     className,
     style,
@@ -223,6 +234,7 @@ function BottomNavigationInner<
   validateBottomNavigationProminence(resolved.items, presentation);
   const hasLeadingAction = leadingAction !== undefined && leadingAction !== null && leadingAction !== false;
   validateBottomNavigationLeadingAction(hasLeadingAction, presentation);
+  if (renderSurface && presentation.presentation !== "capsule") throw new TypeError("BottomNavigation renderSurface requires the capsule presentation");
   const inlinePrimaryAction = presentation.presentation === "capsule" &&
     presentation.primaryActionPlacement === "inline" && primaryAction ? primaryAction : null;
   const inlineActionIndex = resolveBottomNavigationInlineActionIndex(resolved.items.length);
@@ -250,6 +262,7 @@ function BottomNavigationInner<
     : 0;
   const navRef = useRef<HTMLElement | null>(null);
   const reportInset = useContext(BottomNavigationInsetReporterContext);
+  const reselection = useContext(NavigationReselectContext);
   useEffect(() => {
     const nav = navRef.current;
     if (!reportInset) return;
@@ -320,11 +333,17 @@ function BottomNavigationInner<
         ...layoutStyle,
       } as CSSProperties}
     >
-      <div className="hjm-bottom-navigation__surface">
+      <div className="hjm-bottom-navigation__surface" style={renderSurface ? { background: "transparent" } : undefined}>
         {hasLeadingAction ? (
           <div className="hjm-bottom-navigation__leading-action">{leadingAction}</div>
         ) : null}
-        <ul className="hjm-bottom-navigation__list">
+        <ul className="hjm-bottom-navigation__list" style={renderSurface ? {
+          // The line's pixel goes to the padding, so the capsule keeps its height.
+          position: "relative", isolation: "isolate", background: "transparent", border: "none", boxShadow: "none", padding: "calc(var(--hjm-space-xxs) + 1px)",
+          // An opaque mark would be a hole in the product's material; ink at a low strength stays part of it, as on Native.
+          "--hjm-color-surface-selected": `color-mix(in srgb, var(--hjm-color-text) ${theme?.environment.theme === "dark" ? 18 : 8}%, transparent)`,
+        } as CSSProperties : undefined}>
+          {renderSurface ? <li aria-hidden="true" data-hjm-bottom-navigation-surface="" style={{ position: "absolute", inset: 0, zIndex: -1, pointerEvents: "none", borderRadius: "inherit" }}>{renderSurface()}</li> : null}
           {resolved.items.map((item, index) => {
             const selected = item.id === resolved.selectedKey;
             const content = (
@@ -406,7 +425,9 @@ function BottomNavigationInner<
               onClick: (event) => {
                 if (!isUnmodifiedPrimaryBottomNavigationClick(event)) return;
                 const activation = resolveBottomNavigationActivation(descriptor, item.id);
-                if (activation) onActivate?.(activation);
+                if (!activation) return;
+                if (activation.reason === "reselect") reselection?.reselect(String(item.id));
+                onActivate?.(activation);
               },
               children: content,
             };

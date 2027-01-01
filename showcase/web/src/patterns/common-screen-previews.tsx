@@ -6,12 +6,11 @@ import { SettingsPagePreview } from "./settings-page-preview.js";
 import { PreviewRoute, PreviewTools, PreviewToolButton } from "./preview-tools.js";
 import { Chip } from "@hjmds/react/selection";
 import { useEffect, useRef, useState } from "react";
-import { NotificationInboxScreen, NotificationItem, ChatScreen, ChatMessage, MessageComposer, ScreenLayout } from "@hjmds/react/screens";
+import { NotificationInboxScreen, NotificationItem, type NotificationItemProps, ChatScreen, ChatMessage, MessageComposer, ScreenLayout } from "@hjmds/react/screens";
 import { AuthScreenFooter, AuthScreenHero, AuthScreenLayout } from "@hjmds/react/auth-screen";
 import { AuthProviderButton } from "@hjmds/react/provider-button";
 import { Button, IconButton } from "@hjmds/react/actions";
-import { Stack, Text } from "@hjmds/react/layout";
-import { Heading } from "@hjmds/react/heading";
+import { Section, Stack, Text } from "@hjmds/react/layout";
 import { Notice } from "@hjmds/react/feedback";
 import { Avatar } from "@hjmds/react/display";
 import { Bell, ChevronLeft, ChevronRight, Globe2, HelpCircle, ShieldCheck, Volume2, Sparkles, MoreHorizontal, CheckCheck, MessageCircle, Heart, Palette, Settings2, Image as ImageIcon, ArrowUp, Reply, MessageSquareWarning, Trash2 } from "lucide-react";
@@ -28,7 +27,7 @@ import { commonScreenState, type CommonScreenStateKind } from "../../../shared/c
 const extraReactions = [{"id": "smile", "emoji": "😀", "label": "웃는 얼굴"}, {"id": "grin", "emoji": "😁", "label": "활짝 웃음"}, {"id": "wink", "emoji": "😉", "label": "윙크"}, {"id": "love", "emoji": "😍", "label": "반한 얼굴"}, {"id": "kiss", "emoji": "😘", "label": "입맞춤"}, {"id": "cool", "emoji": "😎", "label": "멋진 얼굴"}, {"id": "think", "emoji": "🤔", "label": "생각 중"}, {"id": "party", "emoji": "🥳", "label": "축하"}, {"id": "please", "emoji": "🥺", "label": "부탁"}, {"id": "sleep", "emoji": "😴", "label": "졸려요"}, {"id": "angry", "emoji": "😡", "label": "화나요"}, {"id": "sick", "emoji": "🤒", "label": "아파요"}, {"id": "clap", "emoji": "👏", "label": "박수"}, {"id": "thumb", "emoji": "👍", "label": "최고"}, {"id": "thanks", "emoji": "🙏", "label": "감사"}, {"id": "wave", "emoji": "👋", "label": "인사"}, {"id": "strong", "emoji": "💪", "label": "힘내요"}, {"id": "ok", "emoji": "👌", "label": "좋아요 표시"}, {"id": "sparkles", "emoji": "✨", "label": "반짝임"}, {"id": "star", "emoji": "⭐", "label": "별"}, {"id": "hundred", "emoji": "💯", "label": "백 점"}, {"id": "confetti", "emoji": "🎉", "label": "축하 꽃가루"}, {"id": "flower", "emoji": "🌸", "label": "벚꽃"}, {"id": "sun", "emoji": "☀️", "label": "해"}, {"id": "moon", "emoji": "🌙", "label": "달"}, {"id": "rainbow", "emoji": "🌈", "label": "무지개"}, {"id": "coffee", "emoji": "☕", "label": "커피"}, {"id": "cake", "emoji": "🎂", "label": "케이크"}, {"id": "pizza", "emoji": "🍕", "label": "피자"}, {"id": "gift", "emoji": "🎁", "label": "선물"}, {"id": "cat", "emoji": "🐱", "label": "고양이"}, {"id": "dog", "emoji": "🐶", "label": "강아지"}];
 
 export type ScreenPreviewOptions = { stateKind?: CommonScreenStateKind; tools?: boolean };
-const glyphs = { bell: Bell, back: ChevronLeft, next: ChevronRight, language: Globe2, help: HelpCircle, shield: ShieldCheck, sound: Volume2, spark: Sparkles, more: MoreHorizontal, check: CheckCheck, chat: MessageCircle, heart: Heart, palette: Palette, settings: Settings2 };
+const glyphs = { bell: Bell, back: ChevronLeft, next: ChevronRight, language: Globe2, help: HelpCircle, shield: ShieldCheck, sound: Volume2, more: MoreHorizontal, check: CheckCheck, chat: MessageCircle, palette: Palette, settings: Settings2 };
 function Glyph({ name }: { name: keyof typeof glyphs }) { const GlyphIcon = glyphs[name];  return <GlyphIcon size={20} color={"currentColor"} strokeWidth={1.8} />; }
 function Person({ name, size = "small" }: { name: string; size?: "small" | "large" }) { return <Avatar name={name} size={size} decorative />; }
 type ReplyTarget = {id:string; author:string; text:string};
@@ -49,6 +48,11 @@ const minjunMessages: DemoMessage[] = [
 // 2026-10-06: composer/message/notification-item kinds moved to conversation-previews (구성 항목) and were removed here.
 type Kind = "login" | "settings" | "notifications" | "chat" | "shell";
 // Demo failure toggle copy per screen (product: kind → i18n key). Login and shell have no toggle: login has its own failure story.
+const notificationKinds = {
+  chat: { render: props => <MessageCircle {...props} fill={props.color} /> },
+  heart: { tone: "danger", render: props => <Heart {...props} fill={props.color} /> },
+  spark: { tone: "info", render: props => <Sparkles {...props} /> },
+} as const satisfies Record<string, NotificationItemProps["avatarBadge"]>;
 const failToggleCopy = { chat: ["다음 전송 실패", "전송 실패 예약됨"], notifications: ["다음 읽음 저장 실패", "읽음 저장 실패 예약됨"] } as const;
 const loginDelay = 600;
 // `pane`: the chat is the detail beside its conversation list, so leaving it is the list's job and it draws no exit.
@@ -164,9 +168,9 @@ function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false, 
   else if (kind === "notifications") screen = <NotificationInboxScreen title="알림" exit={back} state={notificationState} stateAction={retry} notice={readError ? notice : null}
     filters={<Stack axis="inline" gap="xs" wrap role="radiogroup" aria-label="알림 필터">{["전체","답글","읽지 않음"].map(value=><Chip ref={notificationTab === value ? notificationFilter : undefined} key={value} label={value} selectionMode="single" selected={notificationTab===value} onSelectedChange={()=>setNotificationTab(value)} />)}</Stack>}
     actions={<Stack axis="inline" gap="xs"><IconButton label="모두 읽음" tone="ghost" loading={markingAll} disabled={!markingAll && unreadIds.length === 0} onClick={markAllRead}><Glyph name="check" /></IconButton><IconButton label="알림 설정" tone="ghost" edge="end" onClick={() => setKind("settings")}><Glyph name="settings" /></IconButton></Stack>}>
-    <Stack gap="xl">{groups.map(group => <Stack key={group.title} gap="sm"><Heading level="level5" semanticLevel={2}>{group.title}</Heading>{group.items.map(entry => <NotificationItem data-notification-id={entry.id} key={entry.id} title={entry.title} description={entry.description}
-      leading={<Person name={entry.name} />} {...(entry.id!==4?{leadingAction:{label:`${entry.name} 프로필 보기`,onPress:()=>setMemberProfile(entry.name)}}:{})} trailing={<Glyph name={entry.icon} />} read={readIds.includes(entry.id) || entry.id === 4} statusLabel={readIds.includes(entry.id) || entry.id === 4 ? "확인함" : "새 알림"} timestamp={entry.time}
-      onClick={() => { if (failNext === "notifications") { setFailNext(null); setReadError("item"); return; } setReadError(null); setReadIds(ids => ids.includes(entry.id) ? ids : [...ids, entry.id]); setNotificationDetailId(entry.id); setDetail(entry.description); }} />)}</Stack>)}</Stack>
+    <Stack gap="xl">{groups.map(group => <Section key={group.title} title={group.title}>{group.items.map(entry => <NotificationItem data-notification-id={entry.id} key={entry.id} title={entry.title} actorName={entry.name} description={entry.description}
+      leading={<Person name={entry.name} />} {...(entry.id!==4?{leadingAction:{label:`${entry.name} 프로필 보기`,onPress:()=>setMemberProfile(entry.name)}}:{})} avatarBadge={notificationKinds[entry.icon]} read={readIds.includes(entry.id) || entry.id === 4} statusLabel={readIds.includes(entry.id) || entry.id === 4 ? "확인함" : "새 알림"} timestamp={entry.time}
+      onClick={() => { if (failNext === "notifications") { setFailNext(null); setReadError("item"); return; } setReadError(null); setReadIds(ids => ids.includes(entry.id) ? ids : [...ids, entry.id]); setNotificationDetailId(entry.id); setDetail(entry.description); }} />)}</Section>)}</Stack>
   </NotificationInboxScreen>;
   else if (kind === "chat") screen = <ChatScreen title={partner} {...(pane ? { as: "section" as const } : { exit: back })} avatar={<Person name={partner}/>} avatarAction={{label:`${partner} 프로필 보기`,onPress:()=>setMemberProfile(partner)}} state={state} stateAction={retry} composer={composer}
     actions={<IconButton edge="end" label="대화 정보" tone="ghost" onClick={() => setDetail(`${partner}님과 나누는 대화예요.`)}><Glyph name="more" /></IconButton>}>

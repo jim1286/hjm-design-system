@@ -1,4 +1,5 @@
 import { type AccentTone, type ThemeColors } from "./colors.js";
+import { type StatusSurfaceTone } from "./status-surface.js";
 /**
  * Recipes point at semantic colors instead of copying a palette value.
  * Renderers resolve the reference with the active theme and accent map.
@@ -27,7 +28,13 @@ export type FixedColorReference = Readonly<{
     key: `#${string}`;
     alpha?: number;
 }>;
-export type ColorReference = FixedColorReference | ThemeColorReference | AccentColorReference | AccentFillReference;
+/** Pale ground behind a status (`resolveStatusSurface`): an owned hue on light, a mix of the bright ink on dark. */
+export type StatusSurfaceReference = Readonly<{
+    source: "statusSurface";
+    key: StatusSurfaceTone;
+    alpha?: number;
+}>;
+export type ColorReference = StatusSurfaceReference | FixedColorReference | ThemeColorReference | AccentColorReference | AccentFillReference;
 export type ColorReferencePalette = Readonly<{
     theme: Readonly<ThemeColors>;
     /** Generic feedback roles. Product aliases belong in a separate product map. */
@@ -51,6 +58,7 @@ export declare function solidAccentColor<K extends AccentTone>(key: K, alpha?: n
     alpha?: number;
 }>;
 export declare function fixedColor(key: `#${string}`, alpha?: number): FixedColorReference;
+export declare function statusSurface(key: StatusSurfaceTone): StatusSurfaceReference;
 /** Resolve a recipe color without coupling the recipe to CSS or React Native. */
 export declare function resolveColorReference(reference: ColorReference, palette: ColorReferencePalette): string;
 //# sourceMappingURL=color-references.d.ts.map

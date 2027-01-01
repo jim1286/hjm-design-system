@@ -318,7 +318,7 @@ export function PieceBoard({
           </View>
           <Button disabled={!assisted.open || samePieceBoardPlace(assisted.piece.at, assisted.picked.at)} onPress={() => commit(assisted.piece, assisted.picked.at)}>{labels.place}</Button>
           {assisted.piece.at && onRemove ? <Button tone="secondary" onPress={() => { setPicked(null); onRemove(assisted.piece.id); }}>{labels.tray}</Button> : null}
-          <Button tone="ghost" onPress={() => setPicked(null)}>{labels.cancel}</Button>
+          <Button tone="secondary" onPress={() => setPicked(null)}>{labels.cancel}</Button>
         </View>
       ) : null}
     </View>

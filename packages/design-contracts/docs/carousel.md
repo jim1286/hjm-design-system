@@ -98,8 +98,8 @@ mount policy 참고) — 새로 만든 개념이 아니라 이미 검증된 패�
   Tab은 previous → dots → next → **현재 슬라이드 내부의 인터랙티브 콘텐츠** 순으로만
   이동하고, `inert` 슬라이드의 내부 콘텐츠는 완전히 건너뛴다. `ArrowLeft`/`ArrowRight`는
   캐러셀 영역이나 컨트롤에 포커스가 있을 때 이전/다음으로 이동한다(브리프의 "좌우
-  화살표와 탭 순서" 요구). 터치로는 Native처럼 가로로 한 번 밀 때 한 장 넘긴다(2026-12-23,
-  모바일 웹은 앱과 같은 화면). 마우스 끌기는 넘기지 않는다.
+  화살표와 탭 순서" 요구). 터치로는 Native처럼 슬라이드가 손가락을 따라오고 한 번에 한 장 넘긴다(모바일 웹은 앱과
+  같은 화면, 규칙은 [사용 지침](usage/components/carousel.md#끌어-넘기기)). 마우스 끌기는 넘기지 않는다.
 - Native: root는 `accessibilityRole="adjustable"`이고
   `accessibilityValue={{min:1, max:total, now:position, text:accessibleName}}`,
   `increment`/`decrement` action이 다음/이전에 대응한다 — 이건 Slider와 같은 선택이고,
@@ -135,7 +135,7 @@ mount policy 참고) — 새로 만든 개념이 아니라 이미 검증된 패�
 ## React / React Native renderer (2026-09-16)
 
 두 패키지의 `./carousel` 경로에서 `Carousel`을 제공한다. 공통 props는 label, slides,
-renderSlide, composeAccessibleName, labels(previous/next/pause/resume/navigation),
+renderSlide, composeAccessibleName, labels(previous/next/navigation, `autoplay`일 때 pause/resume),
 currentKey 또는 defaultCurrentKey, onCurrentKeyChange와 선택적 autoplay다.
 Web은 ref/HTML attributes, Native는 View style을 받는다. 빈 목록이나 존재하지 않는
 currentKey는 계약 오류다. 동적으로 현재 항목을 제거하는 제품은 새 key도 함께 정한다.

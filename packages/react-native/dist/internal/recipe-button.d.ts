@@ -5,6 +5,8 @@ import type { ButtonProps } from "../actions.js";
 type RecipeButtonProps = ButtonProps & Readonly<{
     style?: StyleProp<ViewStyle>;
     labelStyle?: StyleProp<TextStyle>;
+    /** Which half of a joined control this is: the corners toward the other half are square. */
+    half?: "start" | "end";
 }>;
 export declare const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof NativeView>, RecipeButtonProps>>;
 export {};

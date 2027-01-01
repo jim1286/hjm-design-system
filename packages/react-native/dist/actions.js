@@ -2,7 +2,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { visibleControlHeight } from "@hjmds/design-contracts/components/design-system-provider";
 import { resolveLinkDescriptor, } from "@hjmds/design-contracts/components/link";
 import { glyph, opacity as opacityToken, spacing } from "@hjmds/design-contracts/foundations";
-import { linkRecipe, iconButtonRecipe, resolveIconButtonPresentation, validateIconButtonElevation, } from "@hjmds/design-contracts/recipes";
+import { linkRecipe, iconButtonRecipe, resolveDefaultIconButtonShape, resolveIconButtonPresentation, validateIconButtonElevation, } from "@hjmds/design-contracts/recipes";
 import {} from "@hjmds/design-contracts/recipes/base";
 import { forwardRef } from "react";
 import { ActivityIndicator, Pressable, View, } from "react-native";
@@ -23,7 +23,7 @@ export const Button = forwardRef(function Button(props, ref) {
     }
     return _jsx(RecipeButton, { ...props, ref: ref });
 });
-export const IconButton = forwardRef(function IconButton({ label, children, tone = iconButtonRecipe.defaults.tone, size = iconButtonRecipe.defaults.size, shape = iconButtonRecipe.defaults.shape, selected, disabled = false, loading = false, edge, elevation = iconButtonRecipe.elevation.default, disableWhileLoading = false, pressMotion, hitSlop, layoutStyle, renderLoadingIndicator, onPress, onLongPress, accessibilityState, ...props }, ref) {
+export const IconButton = forwardRef(function IconButton({ label, children, tone = iconButtonRecipe.defaults.tone, size = iconButtonRecipe.defaults.size, shape, selected, disabled = false, loading = false, edge, elevation = iconButtonRecipe.elevation.default, disableWhileLoading = false, pressMotion, hitSlop, layoutStyle, renderLoadingIndicator, onPress, onLongPress, accessibilityState, ...props }, ref) {
     const theme = useHjmNativeTheme();
     assertNoRemovedStyleProps("IconButton", props, ["style"]);
     const resolvedLabel = label;
@@ -42,7 +42,7 @@ export const IconButton = forwardRef(function IconButton({ label, children, tone
             ...accessibilityState,
             ...(selected === undefined ? {} : { selected }),
             disabled: disabled || loading,
-            busy: loading,
+            busy: loading || accessibilityState?.busy === true,
         }, disabled: unavailable, hitSlop: hitSlop ?? frame.hitSlop, onPress: loading ? () => undefined : onPress, onLongPress: loading ? () => undefined : onLongPress, style: ({ pressed }) => [frame.style(disabled ? "disabled" : loading ? "idle" : pressed ? "pressed" : "idle"), lift], layoutStyle: layoutStyle, children: [_jsx(SwapLayer, { shown: !loading, children: _jsx(IconButtonGlyph, { size: frame.glyphSize, color: frame.content, children: resolvedIcon }) }), _jsx(SwapLayer, { shown: loading, unmountHidden: true, style: { position: "absolute", inset: 0, alignItems: "center", justifyContent: "center" }, children: renderLoadingIndicator?.({ color: frame.content, size: "small" }) ?? _jsx(ActivityIndicator, { color: frame.content, size: "small" }) })] }));
 });
 /** One frame for IconButton and IconButtonLink: size, tone/selected paint, radius, edge overhang and press opacity. */
@@ -64,7 +64,7 @@ function iconButtonFrame(theme, { tone, size, shape, edge, selected }) {
             alignItems: "center",
             backgroundColor: presentation.background ?? "transparent",
             borderColor: presentation.border ?? "transparent",
-            borderRadius: theme.tokens.radius[iconButtonRecipe.shapes[shape]],
+            borderRadius: theme.tokens.radius[iconButtonRecipe.shapes[shape ?? resolveDefaultIconButtonShape(theme.tokens.radius)]],
             borderWidth: 1,
             height: visibleDiameter,
             justifyContent: "center",
@@ -90,7 +90,7 @@ function IconButtonGlyph({ size, color, children }) {
                     width: size,
                 }, children: children }) }) }));
 }
-export function IconButtonLink({ label, children, destination, onNavigate, renderLink, current = false, disabled = false, tone = iconButtonRecipe.defaults.tone, size = iconButtonRecipe.defaults.size, shape = iconButtonRecipe.defaults.shape, edge, hitSlop, layoutStyle, ...props }) {
+export function IconButtonLink({ label, children, destination, onNavigate, renderLink, current = false, disabled = false, tone = iconButtonRecipe.defaults.tone, size = iconButtonRecipe.defaults.size, shape, edge, hitSlop, layoutStyle, ...props }) {
     const theme = useHjmNativeTheme();
     assertNoRemovedStyleProps("IconButtonLink", props, ["style"]);
     if (!label.trim())

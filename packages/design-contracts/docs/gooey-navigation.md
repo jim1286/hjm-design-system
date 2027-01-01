@@ -1,5 +1,7 @@
 # Gooey navigation
 
+`appearance="gooey"` is deprecated since 2027-01-01: use `slide`.
+
 Reviewed: 2026-10-07
 
 Use the existing `Tabs` from `@hjmds/react/navigation` or
@@ -59,8 +61,8 @@ JS-driver frame in a ref through an Animated listener, removed on cleanup. This
 adds no animation dependency or per-frame React render. Background/reduced motion
 settles the indicator at the selected tab.
 
-`실험/구성/비교와 검증/테마 조합` compares inherited, standard, slide and gooey
-through the public Tabs API with visited panel mounting. Changing a theme does
+`배포/구성/비교와 검증/제품 프로필 넣기` compares inherited, standard, slide and gooey
+through the public Tabs API with visited panel mounting. Changing the profile does
 not choose a different panel lifetime: products still own controlled drafts or
 `mountPolicy`. The [QA record](../../../docs/qa/2026-10-07-design-profile-research.md)
 separates actual Chromium checks from Native mock-host tests; Native device

@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-17
+- 검토일: 2027-01-01
 - 근거: `showcase/web/src/patterns/Landing.stories.tsx`·`Landing.previews.tsx`(진입점)·`showcase/web/src/patterns/landing-preview.tsx`(기본 본체), `showcase/native/src/Landing.stories.tsx`·`introduction-preview.tsx`(진입점)·`showcase/native/src/landing-preview.tsx`(기본 본체), 변형 `showcase/*/reference-flow-previews.tsx`(`ServiceIntroduction`), `showcase/shared/landing-pattern.ts`, `showcase/native/src/pattern-status.tsx`, `packages/react/src/effect-surface.tsx`, `packages/react-native/src/effect-surface.tsx`. 2026-10-06 사용자 승인으로 실험 `서비스 소개/제품 체험 중심`(설명과 사례 중심 포함)을 배포하면서 같은 소개 목적의 배포 `화면/랜딩 화면`과 한 항목으로 합쳤다(Web id `patterns-landing` 보존, [승인 기록](../../../../../docs/STORYBOOK_NAVIGATION.md#21-2026-10-06-전체-승격과-규격-확정))
 - 스토리북: `배포/화면/소개/서비스 소개`
 
@@ -26,7 +26,7 @@
 │ 바깥 틀: 좌우 Container gutter            │
 │   (폭 < 600 compact 16 · 이상 regular 20) │
 │   Native 위아래 spacing.lg 20             │
-│ ┌ ① 히어로 EffectSurface(mesh+grain) ──┐ │
+│ ┌ ① 히어로 Surface padding xl ─────────┐ │
 │ │ (안쪽 여백 spacing.xl 24 — HJM 구성 소유) │ │
 │ │ eyebrow  Text tone=muted             │ │  Stack gap lg 20
 │ │ 제목     Heading level3 (h1) 24      │ │
@@ -65,7 +65,7 @@
 | 영역 | 컴포넌트 | 위치 | 크기·간격 |
 | --- | --- | --- | --- |
 | 바깥 틀 | Web `main` > `Container size="content" gutter={gutter}` > `Stack gap="xl"`(문서 스크롤) · Native `ScrollView`(`contentContainerStyle={{ paddingVertical: spacing.lg }}`) > `Container size="content" gutter={gutter}` > `Stack gap="xl"` | 화면 전체, 스크롤. 위 안전 영역은 내비게이션 헤더(또는 [TopBar](../components/top-bar.md) `safeAreaTop`)가 맡고 헤더 없이 띄울 때만 제품이 감싼다. 아래 고정 영역은 없다. 바깥에는 입력이 없어 키보드 처리는 ⑥ 시트가 맡는다 | 좌우 gutter: 폭 600 미만 `compact` 16(`layout.pagePadding.compact`), 이상 `regular` 20([화면 여백](../tokens/layout.md)). Native 위아래 `spacing.lg` 20. 직계 요소 사이 `spacing.xl` 24(`layout.sectionGap`) |
-| ① 히어로 | EffectSurface `descriptor={{ layers: ["mesh","grain"], active: false }}` > Surface `padding="xl"` > Stack `gap="lg"` > Text·Heading·Text·Button | 맨 위 | 요소 사이 `spacing.lg` 20. EffectSurface 안에 Surface `padding="xl"`을 두어 spacing.xl 24를 준다. 실제 양 플랫폼 예제와 같은 공개 구성이다 |
+| ① 히어로 | Surface `padding="xl"` > Stack `gap="lg"` > Text·Heading·Text·Button | 맨 위 | 요소 사이 `spacing.lg` 20. 안쪽 여백 `spacing.xl` 24. 그라데이션이나 움직이는 배경을 깔지 않는다. 제목과 주 행동이 첫인상이다 |
 | ② 미리보기 | Surface `padding="lg"` > Stack `gap="md"` > Heading·상태 Text·List | 히어로 아래 | 안쪽 20, 요소 사이 `spacing.md` 16, 한 줄 행 최소 56(`layout.rowHeight.singleLine`). 새 기록이 맨 위 |
 | ③ 기능 | Heading level4(h2) + Surface `padding="lg"` ×3 > Stack `gap="sm"` | 미리보기 아래 | 카드 안 `spacing.sm` 12, 카드 사이 24 |
 | ④ FAQ | Heading level4(h2) + Collapsible × n | 기능 아래 | 트리거 최소 44(`control.minTouchTarget`), 트리거 위아래 `spacing.xs` 8(Web) |
@@ -133,11 +133,10 @@ footer의 저장과 같은 동작을 실행한다. Web에서 IME 조합 확정 �
 | --- | --- |
 | [Container](../components/container.md) | 바깥 틀 폭·좌우 여백 |
 | [화면 여백과 너비](../tokens/layout.md) | gutter 선택(`resolveWindowClass`) |
-| [EffectSurface](../components/effect-surface.md) | ① 히어로 배경 장식 |
 | [Heading](../components/heading.md) | 히어로 level3(h1, 24), 영역 제목 level4(h2, 20), 기능 카드 level5(h3, 18) |
 | [Text](../components/text.md) | eyebrow·소개·범위 안내·상태 문구 |
 | [Button](../components/button.md) | 주 행동, 반복 행동, 시트 제출 |
-| [Surface](../components/surface.md) | ② 미리보기, ③ 기능 카드 |
+| [Surface](../components/surface.md) | ① 히어로, ② 미리보기, ③ 기능 카드 |
 | [List](../components/list.md) · [ListRow](../components/list-row.md) | ② 기록 목록 |
 | [Collapsible](../components/collapsible.md) | ④ FAQ |
 | [ScreenLayout](../components/screen-layout.md) · [Grid](../components/grid.md) | 변형의 바깥 틀 · 두 열 ↔ 한 열 |
@@ -167,7 +166,6 @@ import { TextField } from "@hjmds/react/forms";
 import { Notice } from "@hjmds/react/feedback";
 import { Sheet } from "@hjmds/react/overlays";
 import { Collapsible } from "@hjmds/react/collapsible";
-import { EffectSurface } from "@hjmds/react/effect-surface";
 import { List, ListRow } from "@hjmds/react/display";
 import { resolveWindowClass } from "@hjmds/design-contracts/responsive";
 
@@ -175,15 +173,14 @@ const failureKey = { offline: "landing.error.offline", server: "landing.error.se
 const gutter = resolveWindowClass(window.innerWidth) === "compact" ? "compact" : "regular";
 
 <main><Container size="content" gutter={gutter}><Stack gap="xl">
-  {/* 장식과 콘텐츠 여백은 기존 EffectSurface + Surface로 분리한다. */}
-  <EffectSurface descriptor={{ layers: ["mesh", "grain"], seed: "landing", active: false }}><Surface padding="xl">
+  <Surface padding="xl">
     <Stack gap="lg" align="start">
       <Text tone="muted">{t("landing.eyebrow")}</Text>
       <Heading level="level3" semanticLevel={1}>{t("landing.title")}</Heading>
       <Text as="p">{t("landing.intro")}</Text>
       <Button onClick={start}>{t("landing.cta")}</Button>
     </Stack>
-  </Surface></EffectSurface>
+  </Surface>
   <Surface padding="lg"><Stack gap="md">
     <Heading level="level4" semanticLevel={2}>{t("landing.preview")}</Heading>
     {saved ? <Text role="status">{t("landing.saved")}</Text> : null}
@@ -219,7 +216,6 @@ import { Button } from "@hjmds/react-native/actions";
 import { TextField } from "@hjmds/react-native/inputs";
 import { Notice } from "@hjmds/react-native/feedback";
 import { Sheet } from "@hjmds/react-native/overlays";
-import { EffectSurface } from "@hjmds/react-native/effect-surface";
 
 const failureKey = { offline: "landing.error.offline", server: "landing.error.server" } as const;
 const { width } = useWindowDimensions();
@@ -227,13 +223,13 @@ const gutter = resolveWindowClass(width) === "compact" ? "compact" : "regular";
 
 <ScrollView contentContainerStyle={{ paddingVertical: spacing.lg }}>
   <Container size="content" gutter={gutter}><Stack gap="xl">
-    <EffectSurface descriptor={{ layers: ["mesh", "grain"], seed: "landing", active: false }}><Surface padding="xl">
+    <Surface padding="xl">
       <Stack gap="lg">
         <Heading level="level3" semanticLevel={1}>{t("landing.title")}</Heading>
         <Text>{t("landing.intro")}</Text>
         <Button onPress={start}>{t("landing.cta")}</Button>
       </Stack>
-    </Surface></EffectSurface>
+    </Surface>
     {/* 미리보기·기능·FAQ·반복 행동(secondary)·범위 안내: Web과 같은 순서, onPress */}
   </Stack></Container>
   <Sheet keyboardAvoidance scrollable busy={saving} title={t("landing.sheetTitle")} closeLabel={t("common.close")}
@@ -336,10 +332,9 @@ import { ScreenLayout } from "@hjmds/react-native/screens";
 
 | 조건 | 바뀌는 것 |
 | --- | --- |
-| 다크 | EffectSurface 배경은 테마 팔레트의 `bg`를 쓰고 장식 층이 그 위에 그려진다. 나머지는 테마 토큰 |
+| 다크 | 모두 테마 토큰을 따른다 |
 | 좁은 폭 | 한 열 그대로, 폭 600 미만은 gutter `compact` 16. 시트는 아래에 붙고 Native는 키보드 위로 올라간다 |
 | 넓은 폭 Web | 한 열 유지, Container `content` 1200으로 폭을 묶고 gutter `regular` 20 |
-| 모션 줄이기 | 스토리는 `active: false`로 장식 움직임을 끈다. Native는 `visible={false}`로 화면 밖 장식을 멈춘다 |
 | 변형의 두 열 | 열 최소 240을 못 채우면(좁은 폭) Grid가 한 열로 접어 히어로 → 미리보기 순서로 읽힌다. Sheet `footer` 저장은 고정이다 |
 
 ## 플랫폼 차이
@@ -352,7 +347,7 @@ import { ScreenLayout } from "@hjmds/react-native/screens";
 | 시트 `footer` 버튼 | 폭 480 미만은 꽉 찬 폭, 이상은 끝 정렬 | 꽉 찬 폭 |
 | 저장 알림 | `role="status"` | 공개 StatusText. 조건부 저장 결과는 `announceOnMount`로 iOS 첫 결과도 알림 |
 | 실패 알림 | Notice가 자기 역할로 읽힌다 | Notice `announcement="assertive"` 명시(기본 `none`) |
-| 히어로 안쪽 여백 | EffectSurface 내부 Surface `padding="xl"` | 같은 Surface 공개 prop |
+| 히어로 안쪽 여백 | Surface `padding="xl"` | 같은 Surface 공개 prop |
 
 ## 함정
 
@@ -370,4 +365,4 @@ import { ScreenLayout } from "@hjmds/react-native/screens";
 - FAQ는 Collapsible(기본·변형): 2026-10-16 사용자 지적 — 변형 스토리가 `selected` 토글 Button 하나로 펼침을 흉내 내 눌림 토글로 읽혔다.
 - 닫을 때 초안 보존·성공 제출만 한 번 추가: 2026-10-13 실제 예제 검수에서 닫은 뒤 초안 소실과 연속 제출 시 중복 행을 재현했다.
 - 히어로 padding·시트 저장 footer: 2026-10-06 지침과 예제 정합성 수정.
-- Web CTA 내용 폭(`align="start"`): 2026-10-17 화면 리뷰 — 1280 폭에서 두 CTA가 Container 폭(약 1160)으로 늘어났다. 히어로 장식은 EffectSurface `radius`(기본 Surface `lg`)로 잘라 둥근 모서리 밖으로 비치지 않게 했다.
+- Web CTA 내용 폭(`align="start"`): 2026-10-17 화면 리뷰 — 1280 폭에서 두 CTA가 Container 폭(약 1160)으로 늘어났다.

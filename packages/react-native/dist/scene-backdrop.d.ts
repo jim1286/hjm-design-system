@@ -1,14 +1,19 @@
 import { type SceneBackdropDescriptor } from "@hjmds/design-contracts/components/scene-backdrop";
-import { type ReactNode } from "react";
-import { type StyleProp, type ViewStyle } from "react-native";
+import { type SceneClock, type SceneHostProps } from "./internal/scene-host.js";
+import { type SceneBackdropCoreProps } from "./scene-backdrop-core.js";
 export type { SceneBackdropName, SceneBackdropStrength } from "@hjmds/design-contracts/components/scene-backdrop";
-export type SceneBackdropProps = SceneBackdropDescriptor & Readonly<{
-    /** Stands in front of the scene in the normal layout, and gives the backdrop its size. */
-    children?: ReactNode;
-    /** False stops the clock, for a tab or a screen nobody sees. */
-    visible?: boolean;
-    style?: StyleProp<ViewStyle>;
-}>;
-/** SceneBackdrop (beta): a slow scene behind content, on the theme's own ground. One a screen; never in list rows. */
-export declare function SceneBackdrop({ scene, strength, color, children, visible, style }: SceneBackdropProps): import("react").JSX.Element;
+export type { SceneClock };
+export type SceneBackdropProps = (SceneHostProps & SceneBackdropDescriptor & Readonly<{
+    renderScene?: never;
+    sceneKey?: never;
+}>) | (SceneBackdropCoreProps & Readonly<{
+    scene?: never;
+    strength?: never;
+    color?: never;
+}>);
+/**
+ * SceneBackdrop (beta): a slow scene behind content, on the theme's own ground. One a screen; never in list rows. Chosen by
+ * name with `scene`, or drawn by the product with `renderScene`, which ./scene-backdrop-core offers without Skia.
+ */
+export declare function SceneBackdrop(props: SceneBackdropProps): import("react").JSX.Element;
 //# sourceMappingURL=scene-backdrop.d.ts.map

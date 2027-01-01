@@ -2,7 +2,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import type { ReactNode } from "react";
 import { Pressable, Text as NativeText, TextInput, View } from "react-native";
 import { expect, it, vi } from "vitest";
-import { defineHjmDesignProfile, hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
+import { defineHjmDesignProfile } from "@hjmds/design-contracts/design-profile";
 import { HjmNativeProvider } from "../src/provider.js";
 import { Text } from "../src/primitives.js";
 import { Heading } from "../src/heading.js";
@@ -27,6 +27,7 @@ const flatten = (style: unknown): Record<string, unknown> => Array.isArray(style
 const noop = () => undefined;
 const product = defineHjmDesignProfile({ id: "role-product", tokens: { fontFamily: { ui: ["ProductUI"], display: ["ProductDisplay"], reading: ["ProductReading"] } } });
 const nearest = defineHjmDesignProfile({ id: "role-nearest", tokens: { fontFamily: { ui: ["NearestUI"], display: ["NearestDisplay"], reading: ["NearestReading"] } } });
+const defaultProfile = defineHjmDesignProfile();
 const grid = { cells: Array.from({ length: 7 }, (_, index) => ({ date: `2026-09-0${index + 1}` })), weekdayLabels: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const, todayDate: "2026-09-01" };
 const option = (id: string, label: string) => ({ id, label, textValue: label });
 const cases: readonly { name: string; node: ReactNode; labels: readonly string[] }[] = [
@@ -53,7 +54,7 @@ const copy = (children: unknown): string => Array.isArray(children) ? children.m
 it.each(cases)("keeps $name UI labels separate from reading and display families through closest profile changes", ({ node, labels }) => {
   let tree!: ReactTestRenderer;
   try {
-    for (const theme of ["light", "dark"] as const) for (const profile of [product, nearest, hjmDesignPresets.neutral, undefined]) {
+    for (const theme of ["light", "dark"] as const) for (const profile of [product, nearest, defaultProfile, undefined]) {
       const ui = <HjmNativeProvider theme={theme} textScale={1} reducedMotion {...(profile ? { designProfile: product } : {})}>
         <HjmNativeProvider {...(profile ? { designProfile: profile } : {})}><HjmNativeProvider>{node}<Text>Reading sentinel</Text><Heading level="level3">Display sentinel</Heading></HjmNativeProvider></HjmNativeProvider>
       </HjmNativeProvider>;
@@ -86,7 +87,7 @@ it("keeps selected controls and edited drafts when UI and reading families chang
     const bold = press("Bold");
     const choice = press("Choice");
     act(() => { bold.props.onPress(); choice.props.onPress(); editor.props.onChangeText("Kept draft"); });
-    for (const profile of [nearest, hjmDesignPresets.neutral, product]) {
+    for (const profile of [nearest, defaultProfile, product]) {
       act(() => tree.update(render(profile)));
       expect(tree.root.findByType(TextInput)).toBe(editor); expect(editor.props.value).toBe("Kept draft");
       expect(bold.props.accessibilityState.selected).toBe(true); expect(choice.props.accessibilityState.checked).toBe(true);
@@ -101,7 +102,7 @@ it("keeps clickable TopBar titles on UI and static titles on display while prese
   let tree!: ReactTestRenderer; const selectedTitle = vi.fn(); let actionHost: ReturnType<ReactTestRenderer["root"]["find"]> | undefined;
   const content = <><TopBar title="Interactive title" titleAccessibilityLabel="Open title" onTitlePress={selectedTitle} /><TopBar title="Static title" /></>;
   try {
-    for (const profile of [product, nearest, hjmDesignPresets.neutral, undefined]) {
+    for (const profile of [product, nearest, defaultProfile, undefined]) {
       const ui = <HjmNativeProvider textScale={1} reducedMotion {...(profile ? { designProfile: product } : {})}><HjmNativeProvider {...(profile ? { designProfile: profile } : {})}>{content}</HjmNativeProvider></HjmNativeProvider>;
       act(() => { if (tree) tree.update(ui); else tree = create(ui); });
       const hosts = tree.root.findAllByType(NativeText); const interactive = hosts.find(host => host.props.children === "Interactive title")!; const heading = hosts.find(host => host.props.children === "Static title")!;

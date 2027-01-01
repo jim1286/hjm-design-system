@@ -14,6 +14,7 @@ import { textRecipe } from "@hjmds/design-contracts/recipes";
 import { Text } from "./primitives.js";
 import { resolveDatavizDivergingColors } from "@hjmds/design-contracts/dataviz";
 import { useHjmNativeTheme } from "./provider.js";
+import { useGroundFill } from "./internal/surface-fill.js";
 import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import ArrowUp from "lucide-react-native/icons/arrow-up";
@@ -108,7 +109,7 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
   validateDataTableColumns(columns);
   validateDataTableRows(rows);
   validateDataTableSortState(sortState, columns);
-  const theme = useHjmNativeTheme(), { colors } = theme;
+  const theme = useHjmNativeTheme(), { colors } = theme, ground = useGroundFill();
   const density = suppliedDensity ?? resolveDensityDefault(theme.environment.density, { comfortable: dataTableRecipe.defaults.density, compact: "compact" } as const);
   const direction = theme.environment.direction;
   const color = (reference: Parameters<typeof resolveColorReference>[0]) => resolveColorReference(reference, theme.palette);
@@ -276,7 +277,7 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
     if (!summaryRow) return null;
     const owns = part === "pinned" || pinned.length === 0;
     return <View {...(summaryReadable && owns ? { accessible: true, accessibilityLabel: summaryName } : hiddenFromReader(summaryReadable))}
-      style={{ ...(part === "pinned" ? { width: pinnedWidth } : {}), flexDirection: "row", height: rowHeight, borderTopWidth: 1, borderColor: color(dataTableRecipe.header.borderBottom), backgroundColor: color(dataTableRecipe.header.background) }}>
+      style={{ ...(part === "pinned" ? { width: pinnedWidth } : {}), flexDirection: "row", height: rowHeight, borderTopWidth: 1, borderColor: color(dataTableRecipe.header.borderBottom), backgroundColor: ground }}>
       {list.map(column => cell(summaryRow(column.id), column, part === "pinned", true, `summary-${column.id}`))}
     </View>;
   };
@@ -315,7 +316,7 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
   }
   function groupRow(id: string, label: string, part: "pinned" | "scrolling") {
     const showLabel = part === "pinned" || pinned.length === 0;
-    return <View key={`group-${id}`} accessibilityRole={showLabel ? "header" : undefined} style={{ height: 30, borderTopWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom), backgroundColor: color(dataTableFamilyRecipe.groupRow.background) }}>
+    return <View key={`group-${id}`} accessibilityRole={showLabel ? "header" : undefined} style={{ height: 30, borderTopWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom), backgroundColor: ground }}>
       {/* The name spans the table, as Web's `colSpan` cell does, out of flow so it widens no column. Past the pinned part it
           lies over the empty scrolling half of its own row, which keeps the touches. */}
       {showLabel && <View pointerEvents="none" style={{ position: "absolute", start: 0, top: 0, bottom: 0, ...(width > 0 ? { width } : {}), justifyContent: "center", paddingHorizontal: pad.paddingHorizontal / 2 }}>
@@ -324,7 +325,8 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
     </View>;
   }
   const bodyRows = (part: "pinned" | "scrolling") => body.map(item => item.kind === "group" ? groupRow(item.id, item.label, part) : row(rowById.get(item.id)!, part));
-  const headerBackground = color(dataTableRecipe.header.background);
+  // The recipe's canvas (header and group rows) is whatever the table stands on (useGroundFill).
+  const headerBackground = ground;
   const status = asyncState.status;
   const bodyMessage = status === "loading" || status === "error" || rows.length === 0 ? emptyLabel : null;
   // The height is stated because a table with every column pinned has no scrolling header to give it.
@@ -353,7 +355,7 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
         <View>{!fixedHeader && headerRow(scrolling, "scrolling")}{bodyRows("scrolling")}{summary(scrolling, "scrolling")}</View>
       </ScrollView>
       {overflow && !atEnd && <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", end: 0, top: headerSpace, bottom: 0, width: 24, flexDirection: "row" }}>
-        {[0.15, 0.35, 0.55, 0.8].map(alpha => <View key={alpha} style={{ flex: 1, backgroundColor: colors.bg, opacity: alpha }} />)}
+        {[0.15, 0.35, 0.55, 0.8].map(alpha => <View key={alpha} style={{ flex: 1, backgroundColor: ground, opacity: alpha }} />)}
       </View>}
     </View>
   </View>{pinnedRows}</>;
@@ -372,7 +374,7 @@ export function DataTable<ColumnKey extends string = string, RowKey extends stri
         </View>;
       })}</View>
     </ScrollView>
-    <View ref={tableRef} accessibilityLabel={labels.table} onLayout={event => onWidthLayout(event.nativeEvent.layout.width)} style={{ borderRadius: 12, overflow: "hidden", backgroundColor: colors.bg }}>
+    <View ref={tableRef} accessibilityLabel={labels.table} onLayout={event => onWidthLayout(event.nativeEvent.layout.width)} style={{ borderRadius: 12, overflow: "hidden", backgroundColor: ground }}>
       {bodyMessage
         ? <View style={{ minHeight: 120, alignItems: "center", justifyContent: "center", padding: spacing.md }}><Text tone={status === "error" ? "danger" : "muted"} align="center">{bodyMessage}</Text></View>
         : fixedHeader ? <>

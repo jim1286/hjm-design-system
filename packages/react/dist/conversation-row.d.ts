@@ -7,6 +7,8 @@ export type ConversationRowProps = Readonly<{
     unread?: boolean;
     /** The viewer turned this conversation's notifications off: a crossed bell after the title. The host's name says it too. */
     muted?: boolean;
+    /** Short count after the title ("3"): an unnamed group left with one other member reads exactly like the 1:1 with them. */
+    titleBadge?: string;
     avatarAction?: Readonly<{
         label: string;
         onPress(): void;
@@ -15,5 +17,5 @@ export type ConversationRowProps = Readonly<{
     renderBody?: (body: ReactNode) => ReactNode;
 }>;
 /** Presentation inside a router-owned link: the host supplies its full accessible name. */
-export declare function ConversationRow({ title, preview, metadata, avatar, avatarAction, renderBody, unread, muted }: ConversationRowProps): import("react").JSX.Element;
+export declare function ConversationRow({ title, preview, metadata, avatar, avatarAction, renderBody, unread, muted, titleBadge }: ConversationRowProps): import("react").JSX.Element;
 //# sourceMappingURL=conversation-row.d.ts.map

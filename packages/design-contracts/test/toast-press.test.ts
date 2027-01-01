@@ -6,9 +6,9 @@ const message = (extra: Partial<ToastDescriptor> = {}): ToastDescriptor => ({
 });
 
 describe("whole-card Toast activation", () => {
-  it("requires a localized name and callback, and persists like other actionable notices", () => {
+  it("requires a localized name and callback, and lasts as long as other actionable notices", () => {
     const press = { accessibilityLabel: "답장 열기", onPress: vi.fn() };
-    expect(resolveToastDescriptor(message({ press }))).toMatchObject({ press, durationMs: null });
+    expect(resolveToastDescriptor(message({ press }))).toMatchObject({ press, durationMs: 10_000 });
     expect(resolveToastDescriptor(message({ press, durationMs: 4000 })).durationMs).toBe(4000);
     expect(() => resolveToastDescriptor(message({ press: { ...press, accessibilityLabel: " " } }))).toThrow();
     expect(() => resolveToastDescriptor(message({ press: { ...press, onPress: undefined as never } }))).toThrow();

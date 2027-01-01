@@ -1,6 +1,7 @@
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
-import { ContentBelowContext, ContentBelowReporterContext, ScrollEdgeFade, useContentBelowTracker } from "./internal/scroll-edge-fade.js";
+import { BodyOffsetReporterContext, ContentBelowContext, ContentBelowReporterContext, ScrollEdgeFade, useContentBelowTracker } from "./internal/scroll-edge-fade.js";
 import { SurfaceFrameContext } from "./internal/surface-frame.js";
+import { SurfaceFillContext } from "./internal/surface-fill.js";
 import { IdentityAction, IdentityNameAction } from "./internal/identity-action.js";
 import { withAlpha } from "@hjmds/design-contracts/colors";
 import type { ComponentRef } from "react";
@@ -31,7 +32,7 @@ import type { ReactionPickerProps } from "./reaction-picker.js";
 import { Button, IconButton } from "./actions.js";
 import { TextArea } from "./inputs.js";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, Keyboard, PanResponder, Platform, Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions, type AccessibilityActionEvent, type RefreshControlProps, type ScrollViewProps } from "react-native";
+import { AccessibilityInfo, Animated, Keyboard, PanResponder, Platform, Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions, type AccessibilityActionEvent, type LayoutChangeEvent, type RefreshControlProps, type ScrollViewProps } from "react-native";
 import { PressableSurface } from "./internal/pressable-surface.js";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { Spinner } from "./internal/spinner.js";
@@ -48,10 +49,12 @@ import { TitleBadge } from "./internal/title-badge.js";
 import { ScreenFooterContext, ScreenHeaderEdgeReporterContext, resolveScreenBottomPadding } from "./internal/screen-footer.js";
 import { HostInlineInsetContext, ScreenBodyInsetContext, ScreenBodyScrollContext, ScreenBodyViewportContext, type ScreenBodyViewport } from "./internal/screen-body-inset.js";
 import { BottomNavigationInsetContext } from "./internal/bottom-navigation-inset.js";
+import { useBottomNavigationReselect } from "./internal/navigation-reselect.js";
+import { HostTopForgetContext, HostTopTintContext, useHostTopTint, useReportTopTint } from "./internal/host-top-tint.js";
 import { BottomEntryFocusBoundary, InitialFocusProvider, useInitialFocusScope } from "./internal/initial-focus.js";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import { useScreenPullDismiss } from "./internal/screen-dismiss.js";
-import { commentThreadRecipe, isReplySwipe, timestampRevealOffset, canSubmitMessage, validateMessageAttachments, type MessageAttachmentDescriptor, resolveScreenContentState, resolveCompositionStateMinHeight, type CompositionStateHeight, screenPatternRecipe, chatMessageRecipe, composerQuickInsertRecipe, resolveChatMessageGroupDisplay, type ChatMediaLayout, resolveChatReactionSummary, type ChatReactionSummary, typingIndicatorRecipe, chatDateSeparatorRecipe, screenHeaderRecipe, validateScreenExit, resolveScreenHostInsets, screenHostDefaults, type ScreenHostEdge, type ScreenHostSurface, type ChatMessageDescriptor, type MessageComposerDescriptor, type ScreenContentState, type ScreenContentInset, initialFocusDefaults, type ScreenInitialFocus } from "@hjmds/design-contracts/screen-patterns";
+import { commentThreadRecipe, isReplySwipe, timestampRevealOffset, canSubmitMessage, validateMessageAttachments, type MessageAttachmentDescriptor, resolveScreenContentState, resolveCompositionStateMinHeight, type CompositionStateHeight, screenPatternRecipe, chatMessageRecipe, composerQuickInsertRecipe, resolveChatMessageGroupDisplay, type ChatMediaLayout, resolveChatReactionSummary, type ChatReactionSummary, typingIndicatorRecipe, chatDateSeparatorRecipe, screenHeaderRecipe, screenLeadRecipe, type ScreenLeadTone, validateScreenExit, resolveScreenHostInsets, screenHostDefaults, type ScreenHostEdge, type ScreenHostSurface, type ChatMessageDescriptor, type MessageComposerDescriptor, type ScreenContentState, type ScreenContentInset, initialFocusDefaults, type ScreenInitialFocus } from "@hjmds/design-contracts/screen-patterns";
 import { glyph, motion } from "@hjmds/design-contracts/foundations";
 import { ScreenRefreshContext, type ScreenRefreshState } from "./internal/slot-contexts.js";
 import { InheritedTextColorContext } from "./internal/text-colors.js";
@@ -59,6 +62,7 @@ import { Stack, Text } from "./primitives.js";
 import { Heading } from "./heading.js";
 import { List, ListRow, type ListRowProps } from "./data-display.js";
 import type { ListRowPrivateProps } from "./internal/list-row-private.js";
+import { NotificationPortrait, NotificationSentence, actorSentence, spokenUnread, type NotificationBadgeContent } from "./internal/notification-parts.js";
 import type { FieldPrivateProps } from "./internal/field-private.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
 import { steadySize, useMeasureBeforePaint, useMeasureSlotBeforePaint } from "./internal/use-measure-before-paint.js";
@@ -132,9 +136,14 @@ export type ScreenLayoutProps = Readonly<{
   titleLeading?: ReactNode;
   /** Optional navigation for the identity mark; the product owns the destination and translated label. */
   titleLeadingAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>;
-  /** Hide duplicate route names; retain titles that identify a subject or a task. */
+  /**
+   * Hide names the bottom or top navigation already shows; retain titles that identify a subject or a task.
+   */
   titleVisibility?: "visible" | "hidden";
-  /** Centered by default (2026-10-17 user rule); `start` remains available. Extra actions sit at the trailing edge. */
+  /**
+   * `center` (default, 2027-01-01 user decision): small in the middle of the bar, leaving with the content as the body scrolls
+   * (`screenHeaderRecipe.titleAway`). `start`: 24 at the bar's start, for a pane of a wide desktop page.
+   */
   headerAlignment?: "start" | "center";
   /** Host navigation can supply its existing header while the shared shell owns scrolling and state. */
   header?: ReactNode;
@@ -161,6 +170,13 @@ export type ScreenLayoutProps = Readonly<{
    * The leading edge has no free slot (2026-10-17): every product use was a hand-made back button.
    */
   exit?: ScreenExit;
+  /**
+   * The one thing this screen shows first (photo, large number, profile, the product's own object), edge to edge at the
+   * top of the scrolling body. Needs `scroll="screen"`; a list that scrolls itself puts its lead in its own header.
+   */
+  lead?: ReactNode;
+  /** `brand` tints the lead and the bar above it as one region; `plain` (default) leaves the ground to the picture. */
+  leadTone?: ScreenLeadTone;
   actions?: ReactNode;
   notice?: ReactNode;
   footer?: ReactNode;
@@ -190,6 +206,8 @@ export type ScreenLayoutProps = Readonly<{
   safeAreaTop?: number;
   testID?: string;
   scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
+  /** The BottomNavigation destination this screen is: pressing it again while selected scrolls the body to the top. Needs BottomNavigationInsetProvider. */
+  navigationKey?: string;
   /** Native reading route: handle or a new downward pull at the top calls the existing close exit. */
   pullToDismiss?: boolean;
   /**
@@ -252,7 +270,42 @@ function NestedKeyboardOwnersHost({ avoiding, owners, children }: Readonly<{ avo
  */
 let lastOverlayHeaderHeight = 0;
 
-export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility = "visible", headerAlignment = "center", header, headerPosition = "flow", scrollEdgeEffect, contentInset = "default", contentAlignment = "start", surface = "default", presentation: suppliedPresentation, exit, actions, notice, footer, state = { kind: "ready" }, stateAction, loadingIndicator, loadingPlaceholder, children, scroll = "screen", layoutStyle, testID, scrollRef, scrollProps, pullToDismiss = false, keyboardAvoidance = true, safeAreaBottom = 0, safeAreaTop = 0, initialFocus = initialFocusDefaults.screen, onRefresh, refreshing = false, refreshLabel, hjmBodyInlinePadding, hjmExitSlot = false, hjmBodyFollowsKeyboard = false, hjmSingleLineTitle = false }: ScreenLayoutProps & ScreenLayoutPrivateProps) {
+/** The centred title goes up with the content and is gone within `titleAway.distance`; `gone` only stops its touches. */
+function useTitleAway(enabled: boolean) {
+  const { environment } = useHjmNativeTheme();
+  const [offset] = useState(() => new Animated.Value(0));
+  const [gone, setGone] = useState(false);
+  const { distance, rise } = screenHeaderRecipe.titleAway;
+  const onOffset = useCallback((y: number) => { if (!enabled) return; offset.setValue(y); setGone(y >= distance); }, [distance, enabled, offset]);
+  const [leaving] = useState(() => ({
+    opacity: offset.interpolate({ inputRange: [0, distance], outputRange: [1, 0], extrapolate: "clamp" }),
+    translateY: offset.interpolate({ inputRange: [0, distance], outputRange: [0, -rise], extrapolate: "clamp" }),
+  }));
+  return { gone, onOffset, style: enabled ? { opacity: leaving.opacity, ...(environment.reducedMotion ? {} : { transform: [{ translateY: leaving.translateY }] }) } : null };
+}
+/** What the bar answers to: whether anything has gone under it, and whether the lead is gone. State changes only at the two edges. */
+function useTopEdge() {
+  const [scrolled, setScrolled] = useState(false), [leadPassed, setLeadPassed] = useState(false);
+  const end = useRef(Number.POSITIVE_INFINITY), offset = useRef(0);
+  const settle = () => { setScrolled(offset.current > 1); setLeadPassed(offset.current >= end.current); };
+  return {
+    scrolled, leadPassed,
+    onOffset(y: number) { offset.current = y; settle(); },
+    onLeadLayout(event: LayoutChangeEvent) { end.current = event.nativeEvent.layout.y + event.nativeEvent.layout.height; settle(); },
+  };
+}
+function BodyScrollView({ onScroll, ...props }: ScrollViewProps) {
+  const report = useContext(BodyOffsetReporterContext);
+  return <SheetScrollView scrollEventThrottle={16} {...props} onScroll={event => { report?.(event.nativeEvent.contentOffset.y); onScroll?.(event); }} />;
+}
+/**
+ * For a product's own list in a `scroll="content"` ScreenLayout, so that the title leaves with the content:
+ * `<FlatList renderScrollComponent={renderScreenBodyScroll} />`. VirtualList and a screen-scrolled body need nothing.
+ */
+export function renderScreenBodyScroll(props: ScrollViewProps) {
+  return <BodyScrollView {...props} />;
+}
+export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility = "visible", headerAlignment = "center", header, headerPosition = "flow", scrollEdgeEffect, contentInset = "default", contentAlignment = "start", surface = "default", presentation: suppliedPresentation, exit, lead, leadTone = screenLeadRecipe.defaults.tone, actions, notice, footer, state = { kind: "ready" }, stateAction, loadingIndicator, loadingPlaceholder, children, scroll = "screen", layoutStyle, testID, scrollRef, navigationKey, scrollProps, pullToDismiss = false, keyboardAvoidance = true, safeAreaBottom = 0, safeAreaTop = 0, initialFocus = initialFocusDefaults.screen, onRefresh, refreshing = false, refreshLabel, hjmBodyInlinePadding, hjmExitSlot = false, hjmBodyFollowsKeyboard = false, hjmSingleLineTitle = false }: ScreenLayoutProps & ScreenLayoutPrivateProps) {
   if (exit) validateScreenExit(exit, false);
   if (!Number.isFinite(safeAreaTop) || safeAreaTop < 0) throw new RangeError("ScreenLayout safeAreaTop must be non-negative");
   if (!Number.isFinite(safeAreaBottom) || safeAreaBottom < 0) throw new RangeError("ScreenLayout safeAreaBottom must be non-negative");
@@ -263,6 +316,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     if (pullToDismiss) throw new TypeError("ScreenLayout onRefresh cannot be combined with pullToDismiss");
     if (scrollProps?.refreshControl) throw new TypeError("ScreenLayout owns the refresh control with onRefresh; drop scrollProps.refreshControl");
   }
+  if (lead != null && scroll !== "screen") throw new TypeError('ScreenLayout lead requires scroll="screen"');
   const dismissal = useScreenPullDismiss(pullToDismiss && !exit?.disabled, exit?.onPress, testID, exit?.label);
   // A pull-dismiss sheet exposes its close action on the handle, without a second header row.
   const leading = exit && !pullToDismiss ? <ScreenExitButton {...exit} />
@@ -284,6 +338,8 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   const footerRef = useRef<ComponentRef<typeof View>>(null);
   const { height: windowHeight } = useWindowDimensions();
   const bodyScroll = useRef<ComponentRef<typeof ScrollView> | null>(null);
+  const reselectMotion = useHjmNativeTheme().environment.reducedMotion;
+  useBottomNavigationReselect(navigationKey, () => bodyScroll.current?.scrollTo({ y: 0, animated: !reselectMotion }));
   const focusScope = useInitialFocusScope({ mode: initialFocus });
   const focusedInputReveal = useFocusedInputReveal(bodyScroll, { enabled: avoidKeyboard, mode: "keyboard", pendingCut: () => glide.pending((from, to) => bodyRoomLost(from, to)) });
   useRevealWithGlide(focusedInputReveal, glide, liveKeyboardOverlap);
@@ -351,7 +407,13 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   useMeasureBeforePaint(bodyScroll, bodyViewportHeight === null, ({ height }) => { if (height > 0) setBodyViewportHeight(height); });
   const [leadingWidth, setLeadingWidth] = useState(0), [actionsWidth, setActionsWidth] = useState(0);
   const sideWidth = Math.max(leadingWidth, actionsWidth);
-  const centeredHeader = !overlayHeader && header == null && showHeader && headerAlignment === "center";
+  const hostInline = useContext(HostInlineInsetContext);
+  const barCentered = headerAlignment === "center";
+  // A timeline rests at its end, so a chat's subject stays (hjmSingleLineTitle).
+  const titleAway = useTitleAway(header == null && barCentered && !hjmSingleLineTitle);
+  const onTitleOffset = titleAway.onOffset;
+  const scrollEdges = useTopEdge();
+  const centeredHeader = !overlayHeader && header == null && showHeader && barCentered;
   // Equal side columns are measured before the first paint, as the overlay header: from onLayout alone the title was drawn
   // 18 off centre beside a lone exit and then slid into place (2026-12-23). onLayout keeps following later changes.
   const leadingRef = useRef<ComponentRef<typeof View>>(null), actionsRef = useRef<ComponentRef<typeof View>>(null);
@@ -374,23 +436,22 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   useLayoutEffect(() => {
     if (screenScrolled.current && !screenScrolls) belowTracker.leave();
     // A scroller replaced while pulled never reports its return to the top, and the next one starts there.
-    if (screenScrolled.current !== screenScrolls) trackPull(0);
+    if (screenScrolled.current !== screenScrolls) { trackPull(0); onTitleOffset(0); }
     screenScrolled.current = screenScrolls;
-  }, [belowTracker, screenScrolls, trackPull]);
-  const { colors, environment, designProfile } = useHjmNativeTheme();
+  }, [belowTracker, onTitleOffset, screenScrolls, trackPull]);
+  const { colors, palette, environment, designProfile } = useHjmNativeTheme();
   const presentation = suppliedPresentation ?? designProfile?.screens.overview;
   const profileLayout = presentation === undefined ? undefined : resolveDesignProfileScreen(presentation);
   const recipe = screenPatternRecipe;
   const padding = contentInset === "none" ? 0 : recipe.padding;
   // Inside a Sheet the sheet's own inline padding is the gutter; this screen keeps only its vertical padding.
-  const hostInline = useContext(HostInlineInsetContext);
   const inline = hostInline ? 0 : padding;
   // body-edge (review S5#9): list rows supply their own 16pt inset, so the body adds none; ChatScreen's narrower
   // timeline gutter only replaces the shared default gutter.
   const bodyInline = contentInset === "default" && !hostInline ? hjmBodyInlinePadding ?? padding : 0;
   // Icon-only route headers need no title breathing room: otherwise the 60pt
   // heading plus full body inset leaves category tabs detached from navigation.
-  const compactHeader = header == null && showHeader && headerAlignment === "center" && titleVisibility === "hidden" && !hasMark;
+  const compactHeader = header == null && showHeader && barCentered && titleVisibility !== "visible" && !hasMark;
   const headerVerticalPadding = compactHeader ? screenHeaderRecipe.compactPaddingVertical : screenHeaderRecipe.paddingVertical;
   // The centred header's one-line band (44 in both sizes). Its columns centre their content in this band instead of
   // in the row, so a title that wraps grows downward while exit and actions stay where a one-line header puts them
@@ -399,7 +460,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   // body-bleed: a map or canvas body has no gutter on any side; header, notice and footer keep theirs.
   const bleed = contentInset === "body-bleed";
   // A notice can contain navigation tabs; keep its separation from body filters.
-  const bodyPaddingTop = bleed ? 0 : compactHeader && !notice ? Math.min(padding, screenHeaderRecipe.compactBodyTop) : padding;
+  const bodyPaddingTop = bleed || lead != null ? 0 : compactHeader && !notice ? Math.min(padding, screenHeaderRecipe.compactBodyTop) : padding;
   // The last region owns the bottom inset once. A footer uses max(gutter, safe area), never gutter + inset; a body that
   // ends the screen adds its gutter above the inset (see bodyEndPadding).
   // An overlay BottomNavigation covers `navigationInset` of the screen bottom (its safe area included), so the last
@@ -470,6 +531,15 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   const canvas = surface === "transparent" || designProfile?.material.canvas ? "transparent" : surface === "grouped" ? groupedCanvas(colors) : colors.bg;
   // A transparent screen in a Sheet stands on the sheet's colour.
   const ground = canvas === "transparent" ? glideScope?.ground : canvas;
+  const hasLead = lead != null && !resolved.replacesContent;
+  const leadTint = hasLead && leadTone === "brand" ? resolveColorReference(screenLeadRecipe.background, palette) : null;
+  const barTint = leadTint !== null && !scrollEdges.leadPassed ? leadTint : null;
+  // The host keeps the status bar clear and paints it with the page colour, which cut a tinted lead off below the clock
+  // (2027-01-01 Yajalal), and a navigator clips what a screen draws above itself. So the screen tells ScreenHost its tint.
+  const windowTop = useHjmNativeSafeAreaInsets().top ?? 0;
+  const [underStatusBar, setUnderStatusBar] = useState(false);
+  const measureWindowTop = () => { if (windowTop > 0) rootRef.current?.measureInWindow?.((_x, y) => setUnderStatusBar(Math.abs(y - windowTop) < 1)); };
+  useReportTopTint(underStatusBar, barTint);
   const bodyGlide = useBodyGlideScope(glideScope !== null && !screenScrolls && !bodyFollows && !isCentered ? glideScope : null, contentRoomLost, ground);
   const body = placeholder.held || state.kind === "ready" ? <ScreenBodyInsetContext.Provider value={bodyInline}>{placeholder.held ?? ready}</ScreenBodyInsetContext.Provider> : center(<View style={{ alignItems: "center", gap: recipe.stateGap, paddingVertical: profileLayout?.gap ?? recipe.sectionGap, paddingHorizontal: stateInline }}>
     {/* Keep loading copy in Spinner's accessibility name rather than a visible
@@ -499,7 +569,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
   // claim it first) and only while a field holds the keyboard, and ends the typing on release. Until 2026-12-20 a body
   // with no scrolling (a Utilverse 3D draft under its 고치기 field) kept the keyboard whatever was tapped (QA round 35·36).
   const endsTypingOnTap = () => Keyboard.isVisible() && TextInput.State.currentlyFocusedInput() != null;
-  return <Root ref={rootRef} onLayout={() => { keyboardHostLayout(); measureHeaderEdge(); }} onAccessibilityEscape={pullToDismiss ? dismissal.close : undefined} testID={testID} accessibilityLabel={titleVisibility === "hidden" || header ? title : undefined} onTouchStart={focusScope.onTouchStart} style={[{ flex: 1, minHeight: 0, width: "100%", maxWidth: profileLayout?.maxWidth ?? recipe.maxWidth, alignSelf: "center", backgroundColor: canvas, ...(keyboardOverlap > 0 ? { paddingBottom: keyboardOverlap } : {}) }, layoutStyle, ...(pullToDismiss ? [{ transform: [{ translateY: dismissal.offset }] }] : [])]}>
+  return <Root ref={rootRef} onLayout={() => { keyboardHostLayout(); measureHeaderEdge(); measureWindowTop(); }} onAccessibilityEscape={pullToDismiss ? dismissal.close : undefined} testID={testID} accessibilityLabel={titleVisibility !== "visible" || header ? title : undefined} onTouchStart={focusScope.onTouchStart} style={[{ flex: 1, minHeight: 0, width: "100%", maxWidth: profileLayout?.maxWidth ?? recipe.maxWidth, alignSelf: "center", backgroundColor: canvas, ...(keyboardOverlap > 0 ? { paddingBottom: keyboardOverlap } : {}) }, layoutStyle, ...(pullToDismiss ? [{ transform: [{ translateY: dismissal.offset }] }] : [])]}>
     <ScreenRefreshContext.Provider value={refresh}><KeyboardGlideContext.Provider value={null}><KeyboardAvoidanceContext.Provider value={insideAvoidance || avoidKeyboard}><NestedKeyboardOwnersHost avoiding={avoidKeyboard} owners={nestedOwners}><InitialFocusProvider scope={focusScope}>
     {dismissal.handle}
     {scrollEdgeEffect ? <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", top: 0, start: 0, end: 0, height: (overlayHeader ? overlayHeaderHeight : safeAreaTop) + recipe.padding, zIndex: 1 }}>{scrollEdgeEffect}</View> : null}
@@ -507,7 +577,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
         large text), while TopBar is a fixed-height app bar with a single-line title and safe-area top.
         Importing it would also pull navigation.js (tabs/gooey indicator) into every screens graph.
         Hosts that want the app bar pass <TopBar> through `header`. */}
-    {overlayHeader ? <View ref={overlayHeaderRef} pointerEvents="box-none" onLayout={event => { const height = event.nativeEvent.layout.height; setOverlayHeaderHeight(height); if (height > 0) lastOverlayHeaderHeight = height; chromeHeight.current = height; measureHeaderEdge(); }} style={{ position: "absolute", top: 0, start: 0, end: 0, zIndex: 2 }}>{header}</View> : header ?? (!showHeader ? null : headerAlignment === "center" ? <View style={{ minHeight: compactHeader ? screenHeaderRecipe.compactMinHeight : screenHeaderRecipe.minHeight, paddingHorizontal: inline, paddingVertical: headerVerticalPadding, flexDirection: "row", alignItems: "flex-start", gap: recipe.itemGap }}>
+    {overlayHeader ? <View ref={overlayHeaderRef} pointerEvents="box-none" onLayout={event => { const height = event.nativeEvent.layout.height; setOverlayHeaderHeight(height); if (height > 0) lastOverlayHeaderHeight = height; chromeHeight.current = height; measureHeaderEdge(); }} style={{ position: "absolute", top: 0, start: 0, end: 0, zIndex: 2 }}>{header}</View> : header ?? (!showHeader ? null : barCentered ? <View style={{ minHeight: compactHeader ? screenHeaderRecipe.compactMinHeight : screenHeaderRecipe.minHeight, ...(barTint ? { backgroundColor: barTint } : {}), paddingHorizontal: inline, paddingVertical: headerVerticalPadding, flexDirection: "row", alignItems: "flex-start", gap: recipe.itemGap }}>
       {/* Minimum side widths keep intrinsic control rows measurable. A fixed width re-constrained
           the caption to its previous measurement and wrapped the settings version inside 44pt.
           Equal side columns center the title; in-flow controls also contribute their height so
@@ -515,13 +585,13 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
       <View style={{ minWidth: sideWidth, minHeight: headerBand, flexShrink: 0, alignItems: "flex-start", justifyContent: "center" }}>
         <View ref={leadingRef} onLayout={event => { const { width } = event.nativeEvent.layout; setLeadingWidth(held => steadySize(held, width)); }} style={{ alignSelf: "flex-start", flexShrink: 0, flexDirection: "row", alignItems: "center" }}>{leading}</View>
       </View>
-      <View style={{ flex: 1, minWidth: 0, minHeight: headerBand, alignItems: "center", justifyContent: "center", gap: 4 }}>
+      <Animated.View testID="hjm-screen-title" pointerEvents={titleAway.gone ? "none" : "auto"} style={[{ flex: 1, minWidth: 0, minHeight: headerBand, alignItems: "center", justifyContent: "center", gap: 4 }, titleAway.style]}>
         {titleVisibility === "visible" ? <Stack axis="inline" gap="xs" align="center" justify="center" layoutStyle={{flexWrap: hjmSingleLineTitle ? "nowrap" : "wrap", maxWidth: "100%"}}>{markedTitle(<Heading level={screenHeaderRecipe.centeredTitleLevel} semanticLevel={1} align="center" {...(hjmSingleLineTitle ? { numberOfLines: 1 } : {})}>{namedTitle}</Heading>)}{badge}</Stack> : standaloneMark(true)}
-      </View>
+      </Animated.View>
       <View style={{ minWidth: sideWidth, minHeight: headerBand, flexShrink: 0, alignItems: "flex-end", justifyContent: "center" }}>
         <View ref={actionsRef} onLayout={event => { const { width } = event.nativeEvent.layout; setActionsWidth(held => steadySize(held, width)); }} style={{ alignSelf: "flex-end", flexShrink: 0, flexDirection: "row", alignItems: "center", gap: topBarRecipe.gap }}>{actions}</View>
       </View>
-    </View> : <View style={{ flexDirection: profileLayout?.headerAxis ?? "row", flexWrap: "wrap", alignItems: profileLayout ? (profileLayout.centered ? "center" : "flex-start") : "center", paddingVertical: padding, paddingHorizontal: inline, gap: recipe.itemGap }}>
+    </View> : <View style={{ ...(barTint ? { backgroundColor: barTint } : {}), flexDirection: profileLayout?.headerAxis ?? "row", flexWrap: "wrap", alignItems: profileLayout ? (profileLayout.centered ? "center" : "flex-start") : "center", ...(profileLayout ? { paddingVertical: padding } : { minHeight: screenHeaderRecipe.startMinHeight, paddingVertical: screenHeaderRecipe.paddingVertical }), paddingHorizontal: inline, gap: recipe.itemGap }}>
       {/* Reserve a readable title column; wrapping moves actions below it at large text. */}
       {leading}<View style={{ flexGrow: 1, flexShrink: 1, ...(profileLayout?.headerAxis === "column" ? { width: "100%" as const } : { flexBasis: recipe.headerMinWidth * environment.textScale }) }}>
         {/* Same Heading level as Web (screenHeaderRecipe.titleLevel), with or without a design profile. */}
@@ -531,16 +601,23 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     {/* A bleeding body has no top gutter, so the notice keeps its own below it instead of touching the map or canvas
         (2026-12-18 Utilverse draft preview: the entry notice sat flush on the running mini-app). */}
     {notice ? <View style={{ paddingTop: topInset, paddingHorizontal: inline, paddingBottom: bleed ? padding : 0 }}>{notice}</View> : null}
-    <SurfaceFrameContext.Provider value={null}><ContentBelowReporterContext.Provider value={screenScrolls ? null : setContentBelow}>
+    {/* Content passing under the bar dissolves into it instead of being cut by its lower edge (2027-01-01). */}
+    {screenScrolls && !overlayHeader && !scrollEdgeEffect && (header != null || showHeader) && (barTint ?? ground) !== undefined
+      ? <View pointerEvents="none" style={{ height: 0, zIndex: 1 }}><ScrollEdgeFade testID="hjm-screen-top-fade" edge="top" visible={scrollEdges.scrolled} color={(barTint ?? ground)!} /></View> : null}
+    <SurfaceFillContext.Provider value={null}><SurfaceFrameContext.Provider value={null}><ContentBelowReporterContext.Provider value={screenScrolls ? null : setContentBelow}><BodyOffsetReporterContext.Provider value={screenScrolls ? null : onTitleOffset}>
     <FollowingBody enabled={hjmBodyFollowsKeyboard} glide={following} bodyRef={followingBodyRef} onBodyLayout={onBodyLayout}>
-    {screenScrolls ? <SheetScrollView {...scrollProps} {...(refresh ? { refreshControl: <HjmRefreshControl refresh={refresh} /> } : {})} onLayout={event => { const { y, height } = event.nativeEvent.layout; setBodyViewportHeight(height); belowTracker.onViewport(height); focusedInputReveal.onLayoutChange(); if (!hjmBodyFollowsKeyboard && (refresh || reportHeaderEdge)) onBodyLayout(y); }} ref={bodyScroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode} scrollEventThrottle={scrollProps?.scrollEventThrottle ?? 16} onContentSizeChange={(_width, height) => { belowTracker.onContent(height); focusedInputReveal.onLayoutChange(); }} onFocus={focusedInputReveal.focusProps.onFocus} {...cutInset} scrollToOverflowEnabled={glide.rising /* the field's place in the cut body can lie past the end of the taller one */} onScroll={event => { focusedInputReveal.onScroll(event); belowTracker.onOffset(event.nativeEvent.contentOffset.y); if (refresh?.productIndicator) trackPull(event.nativeEvent.contentOffset.y); scrollProps?.onScroll?.(event); }}
+    {screenScrolls ? <SheetScrollView {...scrollProps} {...(refresh ? { refreshControl: <HjmRefreshControl refresh={refresh} /> } : {})} onLayout={event => { const { y, height } = event.nativeEvent.layout; setBodyViewportHeight(height); belowTracker.onViewport(height); focusedInputReveal.onLayoutChange(); if (!hjmBodyFollowsKeyboard && (refresh || reportHeaderEdge)) onBodyLayout(y); }} ref={bodyScroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode} scrollEventThrottle={scrollProps?.scrollEventThrottle ?? 16} onContentSizeChange={(_width, height) => { belowTracker.onContent(height); focusedInputReveal.onLayoutChange(); }} onFocus={focusedInputReveal.focusProps.onFocus} {...cutInset} scrollToOverflowEnabled={glide.rising /* the field's place in the cut body can lie past the end of the taller one */} onScroll={event => { focusedInputReveal.onScroll(event); belowTracker.onOffset(event.nativeEvent.contentOffset.y); onTitleOffset(event.nativeEvent.contentOffset.y); scrollEdges.onOffset(event.nativeEvent.contentOffset.y); if (refresh?.productIndicator) trackPull(event.nativeEvent.contentOffset.y); scrollProps?.onScroll?.(event); }}
       alwaysBounceVertical={pullToDismiss || scrollProps?.alwaysBounceVertical}
       onScrollBeginDrag={event => { dismissal.onScrollBeginDrag(event); scrollProps?.onScrollBeginDrag?.(event); }}
       onScrollEndDrag={event => { dismissal.onScrollEndDrag(event); scrollProps?.onScrollEndDrag?.(event); }}
-      contentContainerStyle={{ flexGrow: 1, padding, paddingTop: bodyPaddingTop + bodyTopInset, paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }} accessibilityState={{ busy: resolved.busy }}><ScreenBodyScrollContext.Provider value="screen"><ScreenBodyViewportContext.Provider value={bodyViewport}>{body}{placeholder.leaving}</ScreenBodyViewportContext.Provider></ScreenBodyScrollContext.Provider></SheetScrollView>
+      contentContainerStyle={{ flexGrow: 1, padding, paddingTop: bodyPaddingTop + bodyTopInset, paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }} accessibilityState={{ busy: resolved.busy }}><ScreenBodyScrollContext.Provider value="screen"><ScreenBodyViewportContext.Provider value={bodyViewport}>{hasLead ? <View onLayout={scrollEdges.onLeadLayout} style={{ marginHorizontal: -bodyInline, marginBottom: screenLeadRecipe.gap,
+          ...(leadTint ? { backgroundColor: leadTint, paddingBottom: screenLeadRecipe.paddingBlock.bottom } : {}) }}>
+        {leadTint ? <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: -screenLeadRecipe.overscroll, height: screenLeadRecipe.overscroll, backgroundColor: leadTint }} /> : null}
+        <View style={leadTint ? { paddingTop: screenLeadRecipe.paddingBlock.top, paddingHorizontal: inline } : null}>{lead}</View>
+      </View> : null}{body}{placeholder.leaving}</ScreenBodyViewportContext.Provider></ScreenBodyScrollContext.Provider></SheetScrollView>
       : <View ref={contentBodyRef} collapsable={false} onLayout={!hjmBodyFollowsKeyboard && (refresh || reportHeaderEdge) ? event => onBodyLayout(event.nativeEvent.layout.y) : undefined} onStartShouldSetResponder={endsTypingOnTap} onResponderRelease={() => Keyboard.dismiss()} style={{ flex: 1, minHeight: 0, padding, paddingTop: bodyPaddingTop + bodyTopInset, paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }}><ScreenBodyScrollContext.Provider value="content"><KeyboardGlideContext.Provider value={bodyGlide}>{body}</KeyboardGlideContext.Provider>{placeholder.leaving}</ScreenBodyScrollContext.Provider></View>}
     </FollowingBody>
-    </ContentBelowReporterContext.Provider></SurfaceFrameContext.Provider>
+    </BodyOffsetReporterContext.Provider></ContentBelowReporterContext.Provider></SurfaceFrameContext.Provider></SurfaceFillContext.Provider>
     {/* Wherever the system spinner is transparent this stands in for it, except beside the body's own loading sign. */}
     {refresh && refresh.productIndicator && (refresh.refreshing || pulled) && !resolved.busy && !placeholder.held ? <View pointerEvents="none" {...(refresh.refreshing ? { accessible: true, accessibilityRole: "progressbar" as const, accessibilityLabel: refreshLabel, accessibilityState: { busy: true }, accessibilityLiveRegion: "polite" as const } : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })} testID="hjm-screen-refresh-indicator" style={{ position: "absolute", top: bodyTop + refresh.progressViewOffset + recipe.refresh.indicatorOffset, start: 0, end: 0, alignItems: "center", zIndex: 1 }}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{loadingIndicator}</View></View> : null}
     {/* The footer owns the bar (fade, padding, surface) unless contentInset="none" hands every inset to the host;
@@ -575,9 +652,13 @@ export type ScreenHostProps = Readonly<{
  */
 export function ScreenHost({ children, edges = screenHostDefaults.edges, surface = screenHostDefaults.surface, testID }: ScreenHostProps) {
   const { colors } = useHjmNativeTheme();
+  const { tint, report, forget } = useHostTopTint();
   const padding = resolveScreenHostInsets(edges, useHjmNativeSafeAreaInsets());
   if (surface !== "default" && surface !== "transparent") throw new TypeError(`Unsupported ScreenHost surface: ${String(surface)}`);
-  return <View testID={testID} style={{ flex: 1, minHeight: 0, width: "100%", backgroundColor: surface === "transparent" ? "transparent" : colors.bg, paddingTop: padding.top, paddingRight: padding.right, paddingBottom: padding.bottom, paddingLeft: padding.left }}>{children}</View>;
+  return <View testID={testID} style={{ flex: 1, minHeight: 0, width: "100%", backgroundColor: surface === "transparent" ? "transparent" : colors.bg, paddingTop: padding.top, paddingRight: padding.right, paddingBottom: padding.bottom, paddingLeft: padding.left }}>
+    {tint !== null && padding.top > 0 ? <View testID="hjm-screen-host-tint" pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: padding.top, backgroundColor: tint }} /> : null}
+    <HostTopTintContext.Provider value={report}><HostTopForgetContext.Provider value={forget}>{children}</HostTopForgetContext.Provider></HostTopTintContext.Provider>
+  </View>;
 }
 
 /**
@@ -634,23 +715,29 @@ export function NotificationInboxScreen({ filters, children, notice, rowPresenta
     notice={notice || filters ? <Stack gap="sm">{notice}{filters}</Stack> : undefined}>{children}</ScreenLayout>;
 }
 
+/** Read/unread is the ground for the eye and localized copy for assistive technology; rendering never marks an item read. */
 export type NotificationItemProps = Omit<ListRowProps, "description" | "selected" | "titleStyle"> & Readonly<{
-  /** The member's name inside the sentence. Pressing it runs `leadingAction`, as pressing the picture does (2026-12-31). */
+  /** The member's name inside `title`, drawn strong. With `leadingAction`, pressing it opens the same profile as the picture (2026-12-31). */
   actorName?: string;
   read: boolean;
+  /** Localized state, and the kind where the product adds it. Spoken with the row, not drawn (2027-01-01). */
   statusLabel: string;
+  /** Drawn right after the title. */
   timestamp: string;
   description?: string;
-  /** Localized name of the unread dot. When given, an unread item draws the dot after the status·time line. */
+  /** Localized name of the unread state, spoken with an unread row unless `statusLabel` already says it. */
   unreadLabel?: string;
+  /** Kind of the notification on the corner of `leading`; same contract as NotificationRow `avatarBadge`. */
+  avatarBadge?: NotificationBadgeContent;
 }>;
-export function NotificationItem({ actorName, read, statusLabel, timestamp, description, unreadLabel, ...props }: NotificationItemProps) {
+export function NotificationItem({ actorName, read, statusLabel, timestamp, description, unreadLabel, avatarBadge, leading, ...props }: NotificationItemProps) {
   if (unreadLabel !== undefined && unreadLabel.trim().length === 0) throw new TypeError("NotificationItem unreadLabel must not be empty");
-  // Status·time is a separate muted caption, as on Web, not a second description line.
-  const privateProps: ListRowPrivateProps = { hjmTitleEmphasis: read ? "regular" : "strong", hjmMeta: `${statusLabel} · ${timestamp}`,
-    ...(actorName && props.leadingAction ? { hjmTitle: actorSentence(props.title, actorName, props.leadingAction) } : {}),
-    ...(!read && unreadLabel !== undefined ? { hjmUnreadLabel: unreadLabel } : {}) };
-  return <ListRow {...props} /* Unread weight and meta: renderer-private inputs, not deprecated titleStyle (list-row-private.ts). */ {...privateProps}
+  const unreadName = spokenUnread(!read, unreadLabel, statusLabel);
+  const privateProps: ListRowPrivateProps = { hjmUnread: !read, hjmSpokenMeta: `${statusLabel} · ${timestamp}`, hjmPortrait: Boolean(leading),
+    hjmSentence: { content: actorSentence(props.title, actorName, props.leadingAction), time: timestamp },
+    ...(unreadName === undefined ? {} : { hjmSpokenUnread: unreadName }) };
+  return <ListRow {...props} {...(leading === undefined ? {} : { leading: leading ? <NotificationPortrait badge={avatarBadge} unread={!read}>{leading}</NotificationPortrait> : leading })}
+    /* Renderer-private inputs, not deprecated titleStyle (list-row-private.ts). */ {...privateProps}
     {...(description === undefined ? {} : { description })} />;
 }
 
@@ -1042,27 +1129,25 @@ export function CompositionLayout({title, titleSize = "default", headingLevel = 
   </Stack>;
 }
 
-/**
- * The actor's name in a notification sentence as a second place to press for their profile. The row is one control, so
- * the name adds no control of its own: the picture beside it already names the same action for assistive technology.
- */
-function actorSentence(sentence: string, actorName: string | undefined, action: Readonly<{ onPress(): void; disabled?: boolean }> | undefined): ReactNode {
-  const at = actorName && action ? sentence.indexOf(actorName) : -1;
-  if (!actorName || !action || at < 0) return sentence;
-  return <>{sentence.slice(0, at)}<Text suppressHighlighting onPress={event => { event.stopPropagation(); if (!action.disabled) action.onPress(); }}>{actorName}</Text>{sentence.slice(at + actorName.length)}</>;
-}
-
 export type NotificationRowProps = Readonly<{
-  /** The member's name inside the sentence. Pressing it runs `avatarAction`, as pressing the picture does (2026-12-31). */
+  /** The member's name inside a string `preview`, drawn strong. With `avatarAction`, pressing it opens the same profile as the picture (2026-12-31). */
   actorName?: string;
   /** Text and inline emphasis only; interactive content belongs outside the row. */
   preview: ReactNode;
+  /** Localized time, drawn right after the sentence; a long sentence is cut before it, never the time. */
   metadata: string;
+  /** What the notification is about (the reply, the comment), on one line under the sentence. */
+  detail?: string;
   avatar: ReactNode;
   avatarAction?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>;
-  avatarBadge?: ReactNode;
+  /** Kind of the notification: `{ render, tone }` for a Lucide glyph on a tone (a like is `danger`), or any node. HJM owns size, place and ring. */
+  avatarBadge?: NotificationBadgeContent;
   thumbnail?: ReactNode;
+  /** One control of its own, such as a small 팔로우 Button. It never activates the row. Use it with `action`, not inside an outer Pressable. */
+  trailing?: ReactNode;
   unread?: boolean;
+  /** Localized name of the unread state. The ground shows it; assistive technology hears this after `action.label`. */
+  unreadLabel?: string;
   /** The section/list supplies the boundary; HJM aligns its divider with the preview column. */
   separator?: boolean;
   /** One optional command around the passive preview; the product retains routing/permission decisions. */
@@ -1071,27 +1156,34 @@ export type NotificationRowProps = Readonly<{
 }>;
 
 /** Optional shared command host; passive previews remain compatible with existing router/gesture hosts. */
-export function NotificationRow({ preview, actorName, metadata, avatar, avatarAction, avatarBadge, thumbnail, unread = false, separator = false, action }: NotificationRowProps) {
-  const r = notificationRecipe, { colors, tokens } = useHjmNativeTheme();
+export function NotificationRow({ preview, actorName, metadata, detail, avatar, avatarAction, avatarBadge, thumbnail, trailing, unread = false, unreadLabel, separator = false, action }: NotificationRowProps) {
+  const r = notificationRecipe, { colors, palette, tokens } = useHjmNativeTheme();
   if (action && !action.label.trim()) throw new TypeError("NotificationRow action requires a localized label");
-  const portrait = <View style={{width:r.avatarSize,height:r.avatarSize,flexShrink:0}}>
-    <View style={{width:"100%",height:"100%",overflow:"hidden",borderRadius:r.avatarSize/2}}>{avatar}</View>
-    {avatarBadge?<View style={{position:"absolute",bottom:0,right:0,alignItems:"center",justifyContent:"center",width:r.avatarBadgeSize,height:r.avatarBadgeSize,borderRadius:r.avatarBadgeSize/2,backgroundColor:colors.surface,borderWidth:2,borderColor:colors.surface}}>{avatarBadge}</View>:null}
-  </View>;
-  const copy = <View style={{flex:1,minWidth:0,gap:r.contentGap}}><Text numberOfLines={r.previewLines}>{typeof preview === "string" ? actorSentence(preview, actorName, avatarAction) : preview}</Text>
-    <View style={{flexDirection:"row",alignItems:"center",gap:r.contentGap}}><Text variant="caption" tone="muted">{metadata}</Text>{unread?<View testID="hjm-unread-dot" style={{width:r.unreadSize,height:r.unreadSize,borderRadius:r.unreadSize/2,flexShrink:0,backgroundColor:colors.contentBrand}}/>:null}</View>
+  if (unreadLabel !== undefined && !unreadLabel.trim()) throw new TypeError("NotificationRow unreadLabel must not be empty");
+  const spoken = spokenUnread(unread, unreadLabel, action?.label ?? "");
+  const portrait = <NotificationPortrait badge={avatarBadge} unread={unread}>{avatar}</NotificationPortrait>;
+  const copy = <View style={{flex:1,minWidth:0,gap:r.contentGap}}>
+    {/* The sentence fills a row's width; straight in this column its flexGrow would take height instead. */}
+    <View style={{flexDirection:"row"}}><NotificationSentence sentence={typeof preview === "string" ? actorSentence(preview, actorName, avatarAction) : preview} time={metadata} lines={r.previewLines}
+      spoken={action || !spoken || typeof preview !== "string" ? undefined : `${preview}, ${metadata}, ${spoken}`} /></View>
+    {detail?<Text tone="muted" numberOfLines={r.detailLines}>{detail}</Text>:null}
   </View>;
   const image = thumbnail?<View style={{width:r.thumbnailSize,height:r.thumbnailSize,flexShrink:0,overflow:"hidden",borderRadius:tokens.radius.sm}}>{thumbnail}</View>:null;
   const divider = separator?<View testID="hjm-notification-separator" style={{position:"absolute",top:0,start:r.separatorInsetStart,end:0,borderTopWidth:1,borderColor:colors.border}}/>:null;
-  const rowStyle = {flexDirection:"row" as const,alignItems:"center" as const,gap:r.gap,paddingVertical:r.paddingBlock,paddingHorizontal:r.paddingInline,width:"100%" as const,minWidth:0};
+  const rowStyle = {flexDirection:"row" as const,alignItems:"center" as const,gap:r.gap,paddingVertical:r.paddingBlock,paddingHorizontal:r.paddingInline,width:"100%" as const,minWidth:0,...(unread?{backgroundColor:resolveColorReference(r.unreadBackground,palette)}:{})};
   const activate = () => {if(action&&!action.disabled)action.onActivate();};
   const opacity = (pressed:boolean) => action?.disabled?r.interaction.disabledOpacity:pressed?r.interaction.pressedOpacity:1;
+  const commandLabel = action && (spoken ? `${action.label}, ${spoken}` : action.label);
   // Separate destinations share the same visual parts, with sibling controls rather than nested Pressables.
-  if (avatarAction) return <View style={rowStyle}>{divider}<IdentityAction action={avatarAction}>{portrait}</IdentityAction>
-    {action?<Pressable accessibilityRole="button" accessibilityLabel={action.label} accessibilityState={{disabled:action.disabled===true}} disabled={action.disabled} onPress={activate} style={({pressed})=>({flex:1,minWidth:0,minHeight:r.avatarSize,opacity:opacity(pressed)})}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{flex:1,flexDirection:"row",alignItems:"center",gap:r.gap}}>{copy}{image}</View></Pressable>:<View style={{flex:1,flexDirection:"row",alignItems:"center",gap:r.gap}}>{copy}{image}</View>}
-  </View>;
+  if (avatarAction || trailing) {
+    const inner = <>{avatarAction?null:portrait}{copy}{image}</>;
+    return <View style={rowStyle}>{divider}{avatarAction?<IdentityAction action={avatarAction}>{portrait}</IdentityAction>:null}
+      {action?<Pressable accessibilityRole="button" accessibilityLabel={commandLabel} accessibilityState={{disabled:action.disabled===true}} disabled={action.disabled} onPress={activate} style={({pressed})=>({flex:1,minWidth:0,minHeight:r.avatarSize,opacity:opacity(pressed)})}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{flex:1,flexDirection:"row",alignItems:"center",gap:r.gap}}>{inner}</View></Pressable>:<View style={{flex:1,flexDirection:"row",alignItems:"center",gap:r.gap}}>{inner}</View>}
+      {trailing?<View testID="hjm-notification-trailing" style={{flexShrink:0,minHeight:r.avatarSize,justifyContent:"center"}}>{trailing}</View>:null}
+    </View>;
+  }
   const content = <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={rowStyle}>{divider}{portrait}{copy}{image}</View>;
-  return action?<Pressable accessible accessibilityRole="button" accessibilityLabel={action.label} accessibilityState={{disabled:action.disabled===true}} disabled={action.disabled} onPress={activate} style={({pressed})=>({width:"100%",opacity:opacity(pressed)})}>{content}</Pressable>:content;
+  return action?<Pressable accessible accessibilityRole="button" accessibilityLabel={commandLabel} accessibilityState={{disabled:action.disabled===true}} disabled={action.disabled} onPress={activate} style={({pressed})=>({width:"100%",opacity:opacity(pressed)})}>{content}</Pressable>:content;
 }
 
 export type IconTileProps = Readonly<{

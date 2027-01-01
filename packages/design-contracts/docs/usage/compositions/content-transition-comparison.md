@@ -12,7 +12,7 @@
 
 ## 언제 쓰나
 
-동일 내용의 전환 표현을 테마와 비교하거나 단계별 입력·완료·복구를 검토할 때 쓴다.
+같은 내용의 전환 표현을 비교하거나 단계별 입력·완료·복구를 검토할 때 쓴다.
 Motion Primitives Transition Panel의 두 제공 예제를 실제 검토한 후보 단위 등록이다.
 11개 사이트 전체 조사 완료나 모든 환경 검증을 뜻하지 않는다. 제품은 Showcase를 import하지 않고
 아래 공개 API에 자기 문구·데이터·완료 callback을 공급한다.
@@ -22,19 +22,19 @@ Motion Primitives Transition Panel의 두 제공 예제를 실제 검토한 후�
 | 컴포넌트 | 역할 | 지침 |
 | --- | --- | --- |
 | Heading | 비교 구역의 의미 있는 제목 | [제목](../components/heading.md) |
-| Provider | 10개 테마의 내용 전환 기본값 상속 | [프로필 계약](../../design-profile.md) |
+| Provider | 앱 프로필의 내용 전환 기본값 상속 | [프로필 계약](../../design-profile.md) |
 | Tabs·TabPanel | 수동 활성화와 선택 패널의 의미 | [탭](../components/tabs.md) |
 | ContentTransition | 현재 본문 하나의 등장과 높이 전환 | [내용 전환](../components/content-transition.md) |
 | OnboardingScreen | 이전·다음·마지막 완료와 진행 표시 | [안내 화면](../components/onboarding-screen.md) |
 | TextField | 제품 상태에 보관한 같은 초안 | [텍스트 입력](../components/field.md) |
 | SegmentedControl | 한 번에 하나의 전환 표현 선택 | [선택 입력](../components/segmented-control.md) |
-| PreviewTools(`SegmentedControl presentation="pills"` 테마 10개, 실패 예약 Chip) | 예제 전용 비교 도구. 제품 행동처럼 보이지 않게 "미리보기 도구" 아래에 둔다 | [단일 선택](../components/segmented-control.md) |
+| PreviewTools(`SegmentedControl presentation="pills"` 기본/제품 예시, 실패 예약 Chip) | 예제 전용 비교 도구. 제품 행동처럼 보이지 않게 "미리보기 도구" 아래에 둔다 | [단일 선택](../components/segmented-control.md) |
 | Button·Notice | 다시 비교·복구 결과 | [버튼](../components/button.md) · [알림](../components/notice.md) |
 
 ## 배치
 
 ```text
-설명 → 미리보기 도구(테마 pills, 단계 비교면 실패 예약) → [전환 표현] 보이는 이름 + pills(줄바꿈)
+설명 → 미리보기 도구(프로필 pills, 단계 비교면 실패 예약) → [전환 표현] 보이는 이름 + pills(줄바꿈)
 탭 비교: 탭 목록 → 현재 패널 → 제목/내용/같은 초안
 단계 비교: 안내 제목/설명/진행 → 본문 전환/초안 → 고정 이전·다음·완료
 마지막 단계: 실패 알림 → 같은 완료로 재시도(예약은 미리보기 도구에서)
@@ -52,7 +52,7 @@ Motion Primitives Transition Panel의 두 제공 예제를 실제 검토한 후�
 ## 흐름과 상태
 
 1. 초안을 입력하고 탭을 바꾼다. Tabs는 수동 활성화여서 Web 화살표는 포커스만 이동하고 Enter/Space로 선택한다.
-2. 테마를 순회하거나 나타남·떠오름·옆으로·확대·즉시를 선택한다. `preset` 생략은 테마 기본값, 명시 값은 우선한다.
+2. 프로필을 바꾸거나 나타남·떠오름·옆으로·확대·즉시를 선택한다. `preset` 생략은 프로필 기본값, 명시 값은 우선한다.
 3. 단계별 완료 스토리에서 다음·이전으로 이동한다. 화면 전체를 key로 다시 마운트하지 않고 본문만 전환한다.
 4. 미리보기 도구의 "완료 실패 재현"을 켜고 마지막 단계에서 기록 확인을 누른다. 초안을 유지한 실패 알림 뒤 같은 완료를 다시 누른다.
 5. 완료 시점의 확인 결과를 별도로 보관한다. 같은 예제의 탭 모드에서 초안을 수정해도 이미 확인한 결과는 바뀌지 않는다. 다시 비교하면 현재 초안을 유지한 첫 단계로 돌아가며 Web은 초안 입력에 초점을 옮긴다. 완료는 로컬 fixture이며 서버 저장·라우팅 완료로 안내하지 않는다.

@@ -10,7 +10,7 @@
 
 ## 언제 쓰나
 
-같은 데이터와 기능을 유지하면서 테마별 행·카드·격자와 도구 배치를 선택하는 목록 화면에 쓴다.
+같은 데이터와 기능을 유지하면서 제품 프로필에 따라 행·카드·격자와 도구 배치를 선택하는 목록 화면에 쓴다.
 
 기본 공개 API는 npm 1.15.0에 있다. 글자 역할·종이 줄 간격·토큰 소비 개선은 1.16.0 변경이다. 실제 설치 버전과 기기 검증은 별도로 확인한다.
 
@@ -28,7 +28,7 @@
 | --- | --- | --- | --- |
 | `OverviewScreen` | 프로필 기반 목록 화면, supplemental | `@hjmds/react/design-profile` | `@hjmds/react-native/design-profile` |
 
-root barrel에 넣지 않는다. Native 질감은 기존 optional `react-native-svg` host가 필요하다. 프로필 레지스트리는 renderer core에 번들하지 않는다.
+root barrel에 넣지 않는다. Native 질감은 기존 optional `react-native-svg` host가 필요하다. 프로필 모듈은 renderer core에 번들하지 않는다.
 
 ## 최소 사용 예
 
@@ -37,7 +37,7 @@ root barrel에 넣지 않는다. Native 질감은 기존 optional `react-native-
 import { HjmProvider } from "@hjmds/react/provider";
 import { OverviewScreen } from "@hjmds/react/design-profile";
 import { defineHjmDesignProfile } from "@hjmds/design-contracts/design-profile";
-const design = defineHjmDesignProfile({ extends: "forest", id: "app-forest" });
+const design = defineHjmDesignProfile({ id: "my-app", compositions: { collection: "cards", toolbar: "collapsible" }, screens: { overview: "landscape" } });
 <HjmProvider designProfile={design}>
   <OverviewScreen title={t("records.title")} toolbarLabel={t("records.tools")}
     toolbar={<RecordTools />} items={records.map(record => ({ id: record.id, children: <RecordSummary record={record} /> }))}
@@ -78,4 +78,4 @@ ScreenLayout의 ready/loading/empty/error와 stateAction을 그대로 사용한�
 ## 근거
 
 - 2026-10-17 구성 리뷰: dashboard 표현에서 도구만 왼쪽 반폭에 붙어 가운데 header·footer와 정렬 축이 섞였다.
-- 2026-10-17 사용자 검토: 도구만 읽기 폭이고 목록은 화면 폭이라 카드 행이 입력보다 넓어 좌우 끝이 어긋났다(1024px에서 카드 48–976, 입력 152–872). 도구와 목록을 한 열로 묶고, 그 열에서 grid 3열이 실제로 나오도록 최소 열 폭을 열 폭에서 유도했다. rows는 작은 테두리 상자를 쌓아 cards와 구분되지 않았고 에디토리얼의 규칙선을 표현할 수 없어 규칙선 목록으로 바꿨다. 항목 host(Surface)는 모든 구성에서 같아 테마를 바꿔도 항목 내용이 다시 마운트되지 않는다.
+- 2026-10-17 사용자 검토: 도구만 읽기 폭이고 목록은 화면 폭이라 카드 행이 입력보다 넓어 좌우 끝이 어긋났다(1024px에서 카드 48–976, 입력 152–872). 도구와 목록을 한 열로 묶고, 그 열에서 grid 3열이 실제로 나오도록 최소 열 폭을 열 폭에서 유도했다. rows는 작은 테두리 상자를 쌓아 cards와 구분되지 않아 규칙선 목록으로 바꿨다. 항목 host(Surface)는 모든 구성에서 같아 테마를 바꿔도 항목 내용이 다시 마운트되지 않는다.

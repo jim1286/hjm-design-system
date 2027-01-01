@@ -4,6 +4,7 @@ import { Clock } from "lucide";
 import { datePickerRecipe } from "@hjmds/design-contracts/components/date-picker";
 import { iconRecipe } from "@hjmds/design-contracts/recipes";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { FieldInsideStack, fieldInsideClass } from "./internal/field-inside.js";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type Ref, type RefObject } from "react";
 import { timePickerDraft, timePickerItems, timePickerParts, timePickerRowText, timePickerText, resolveTimePickerPart, selectTimePickerPart, resolveTimePickerValue, resolveTimePickerWheelIndex, resolveTimePickerRestIndex, resolveTimePickerStart, readTimePickerValue, validateTimePicker, createTimePickerMotion, isTimePickerRow, timePickerRecipe, type TimePickerDraft, type TimePickerHandle, type TimePickerMotion, type TimePickerOptions, type TimePickerPart } from "@hjmds/design-contracts/components/time-picker";
 import { Button } from "./actions.js";
@@ -90,8 +91,8 @@ export function TimePicker({ ref, ...given }: TimePickerProps) {
     {presentation === "field" ? <Button disabled={locked || resolved === null} onClick={commit}>{labels.confirm}</Button> : null}
   </div>;
   return <div className={`hjm-time-picker ${className ?? ""}`} style={layoutStyle} data-disabled={disabled || undefined}>
-    {presentation === "inline" ? panel : <><span className="hjm-time-picker__label">{labels.label}{required ? <span aria-hidden="true"> *</span> : null}</span><Popover title={labels.label} closeLabel={labels.cancel} closeIcon={<Icon name="close" />} open={open} onOpenChange={setOpen} initialFocusRef={firstRef}
-      trigger={<button type="button" className="hjm-time-picker__trigger" disabled={locked} aria-label={`${labels.label}, ${shown}`} aria-invalid={!!error}><LucideGlyph node={Clock} size={iconRecipe.sizes[datePickerRecipe.sizes.medium.glyph]} /><span data-placeholder={value === null || undefined}>{shown}</span></button>}>{panel}</Popover></>}
+    {presentation === "inline" ? panel : <Popover title={labels.label} closeLabel={labels.cancel} closeIcon={<Icon name="close" />} open={open} onOpenChange={setOpen} initialFocusRef={firstRef}
+      trigger={<button type="button" className={`hjm-time-picker__trigger ${fieldInsideClass}`} disabled={locked} aria-label={`${labels.label}, ${shown}`} aria-invalid={!!error}><LucideGlyph node={Clock} size={iconRecipe.sizes[datePickerRecipe.sizes.medium.glyph]} /><FieldInsideStack label={labels.label} required={required}><span data-placeholder={value === null || undefined}>{shown}</span></FieldInsideStack></button>}>{panel}</Popover>}
     {description ? <span className="hjm-time-picker__description">{description}</span> : null}
     {error ? <span role="alert" className="hjm-time-picker__error">{error}</span> : null}
   </div>;

@@ -1,7 +1,7 @@
 import { carouselRecipe, type CarouselSelection } from "@hjmds/design-contracts/components/carousel";
 // This proof file is listed by test/executed-scenarios.json; the workspace checker validates its cases against that registry.
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { AccessibilityInfo, ScrollView, View } from "react-native";
+import { AccessibilityInfo, Animated, ScrollView, View } from "react-native";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { Carousel, type CarouselProps } from "../src/carousel.js";
 import { IconButton } from "../src/actions.js";
@@ -24,6 +24,76 @@ async function render(props: Partial<Omit<CarouselProps, "currentKey" | "default
 const position = () => renderer.root.findAllByType(View).find((node) => node.props.accessibilityRole === "adjustable")!;
 const next = () => renderer.root.findAllByType(IconButton).find((node) => node.props.label === "다음")!;
 
+const frame = () => renderer.root.findAllByType(View).find((node) => node.props.onMoveShouldSetResponder)!;
+/** A slide's place on screen: the shared track value plus the slide's own place on the strip. */
+const placeOf = (index: number) => {
+  const style = [renderer.root.findAllByType(Animated.View)[index]!.props.style].flat().reduce((all, part) => ({ ...all, ...(part || {}) }), {});
+  return style.transform ? style.transform[0].translateX.current + style.transform[1].translateX : undefined;
+};
+const measure = (width = 300) => act(() => frame().props.onLayout({ nativeEvent: { layout: { width } } }));
+/** Touches down and takes the responder at `dx`; the 10 that locked it is not travel. */
+function grab(dx: number) {
+  act(() => frame().props.onTouchStart());
+  expect(frame().props.onMoveShouldSetResponder({}, { dx, dy: 2, numberActiveTouches: 1 })).toBe(true);
+  act(() => frame().props.onResponderGrant({}, { dx: 0 }));
+}
+const drag = (dx: number) => act(() => frame().props.onResponderMove({}, { dx }));
+const letGo = (vx = 0) => act(() => frame().props.onResponderRelease({}, { vx }));
+
+describe("Native Carousel drag", () => {
+  const three = [...slides, { id: "c", label: "마지막 소식" }];
+  it.each([["ltr", 1], ["rtl", -1]] as const)("keeps the slides under the finger and turns the page without moving them (%s)", async (direction, sign) => {
+    await render({ slides: three }, direction); measure();
+    grab(-10 * sign); drag(-160 * sign);
+    expect(placeOf(0)).toBeCloseTo(-160 * sign);
+    expect(placeOf(1)).toBeCloseTo(140 * sign);
+    expect(placeOf(2)).toBeUndefined();
+    let atCommit: number | undefined;
+    vi.spyOn(Animated, "spring").mockImplementationOnce(() => { atCommit = placeOf(1); return { start() {}, stop() {}, reset() {} } as never; });
+    letGo();
+    expect(position().props.accessibilityValue.now).toBe(2);
+    expect(atCommit).toBeCloseTo(140 * sign);
+  });
+  it("settles on the next slide's place with the finger's speed, and drops the neighbours once it rests", async () => {
+    await render({ slides: three }); measure();
+    const settle = vi.spyOn(Animated, "spring");
+    grab(-10); drag(-60); letGo(-2);
+    expect(settle.mock.calls[0]![1]).toMatchObject({ toValue: -300, velocity: -2000, stiffness: 760, damping: 52, useNativeDriver: true });
+    expect(position().props.accessibilityValue.now).toBe(2);
+    expect([placeOf(0), placeOf(1), placeOf(2)]).toEqual([undefined, 0, undefined]);
+  });
+  it("holds back at an end and returns to a slide the owner keeps", async () => {
+    await render({ slides: three }); measure();
+    grab(10); drag(100);
+    expect(placeOf(0)).toBeCloseTo((100 * 300 * 0.55) / 355);
+    letGo(3);
+    expect(position().props.accessibilityValue.now).toBe(1); expect(placeOf(0)).toBeCloseTo(0);
+    const change = vi.fn();
+    act(() => renderer.unmount());
+    await render({ slides: three, currentKey: "a", onCurrentKeyChange: change }); measure();
+    grab(-10); drag(-200); letGo();
+    expect(change).toHaveBeenCalledExactlyOnceWith("b");
+    expect(position().props.accessibilityValue.now).toBe(1); expect(placeOf(0)).toBeCloseTo(0);
+  });
+  it("leaves a touch that set out vertically to the page", async () => {
+    await render(); measure();
+    act(() => frame().props.onTouchStart());
+    expect(frame().props.onMoveShouldSetResponder({}, { dx: 3, dy: 12, numberActiveTouches: 1 })).toBe(false);
+    expect(frame().props.onMoveShouldSetResponder({}, { dx: 60, dy: 14, numberActiveTouches: 1 })).toBe(false);
+  });
+  it("turns without tracking under reduced motion", async () => {
+    await render({}, "ltr", true); measure();
+    grab(-10); drag(-34);
+    expect(placeOf(0)).toBe(0); expect(placeOf(1)).toBeUndefined();
+    letGo(); expect(position().props.accessibilityValue.now).toBe(2); expect(placeOf(1)).toBe(0);
+  });
+  it("needs the rotation labels only with autoplay", async () => {
+    const labels = { previous: "이전", next: "다음", navigation: "소식 이동" };
+    await render({ labels }); expect(position().props.accessibilityValue.now).toBe(1);
+    await expect(render({ labels, autoplay: { intervalMs: 1000 } })).rejects.toThrow(/pause and resume/);
+  });
+});
+
 describe("Native Carousel", () => {
   it("keeps bounded slide content scrollable while navigation remains outside it", async () => {
     await render({ slideMaxHeight: 180, swipeEnabled: false });
@@ -39,17 +109,16 @@ describe("Native Carousel", () => {
   });
   it("reserveHeight keeps every slide in the layout, so the controls do not move", async () => {
     await render({ reserveHeight: true });
-    const inert = renderer.root.findAllByType(View).find((node) => node.props.accessibilityElementsHidden && node.props.pointerEvents === "none")!;
-    expect(inert.props.style).toMatchObject({ opacity: 0, width: "100%", marginEnd: "-100%" });
-    expect(inert.props.style.display).toBeUndefined();
+    const inert = renderer.root.findAllByType(Animated.View).find((node) => node.props.accessibilityElementsHidden)!;
+    expect(inert.props.style[0]).toMatchObject({ opacity: 0, width: "100%", marginEnd: "-100%" });
+    expect(inert.props.style[0].display).toBeUndefined();
   });
   it("keeps hidden content out of the accessibility tree and clamps adjustable actions", async () => {
     vi.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
     const announce = vi.spyOn(AccessibilityInfo, "announceForAccessibility");
     await render();
-    // Slides only: the drawn previous/next chevrons are hidden decoration too.
-    const hidden = renderer.root.findAllByType(View).filter((node) => node.props.accessibilityElementsHidden && node.props.pointerEvents === "none");
-    expect(hidden).toHaveLength(1); expect(hidden[0]!.props.importantForAccessibility).toBe("no-hide-descendants");
+    const hidden = renderer.root.findAllByType(Animated.View).filter((node) => node.props.accessibilityElementsHidden);
+    expect(hidden).toHaveLength(1); expect(hidden[0]!.props.pointerEvents).toBe("none"); expect(hidden[0]!.props.importantForAccessibility).toBe("no-hide-descendants");
     act(() => position().props.onAccessibilityAction({ nativeEvent: { actionName: "increment" } }));
     expect(position().props.accessibilityValue.now).toBe(2);
     expect(announce).toHaveBeenCalledWith("2/2 다음 소식");
@@ -85,14 +154,6 @@ describe("Native Carousel", () => {
     expect(renderer.root.findAllByType(View).some((node) => node.props.accessibilityLabel === copy)).toBe(true);
     const navButtons = renderer.root.findAllByType(IconButton);
     expect(navButtons.some((node) => node.props.label === copy)).toBe(true);
-  });
-  it.each(["ltr", "rtl"] as const)("moves one card for a deliberate horizontal swipe in %s", async (direction) => {
-    await render({}, direction);
-    const track = renderer.root.findAllByType(View).find((node) => node.props.onMoveShouldSetResponder)!;
-    expect(track.props.onMoveShouldSetResponder({}, { dx: 5, dy: 70 })).toBe(false);
-    expect(track.props.onMoveShouldSetResponder({}, { dx: 60, dy: 5 })).toBe(true);
-    act(() => track.props.onResponderRelease({}, { dx: direction === "ltr" ? -60 : 60 }));
-    expect(position().props.accessibilityValue.now).toBe(2);
   });
   it("leaves horizontal gestures to content while retaining button and adjustable navigation", async () => {
     await render({ swipeEnabled: false });

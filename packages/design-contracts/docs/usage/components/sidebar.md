@@ -89,7 +89,7 @@ Native: 없음. 폰은 BottomNavigation, 태블릿 split view는 navigator가 �
 | `size` | `regular` 260 · `compact` 220 | `regular` | 펼친 폭 단계(`sidebarRecipe.sizes`). 그룹 없이 짧은 라벨 3~5개인 셸 rail은 `compact`. 개발 소스·미게시 |
 | `onCollapsedChange` | `(collapsed: boolean) => void` | — | 접기 버튼을 누를 때 |
 | `collapseLabels` | `{ collapse: string; expand: string }` | — | 줄 때만 접기 버튼을 그린다 |
-| `appearance` | `standard` · `bounce` · `hook` · `proximity` | `standard` | 장식만 바뀌고 링크 영역·키보드 순서는 같다. provider의 동작 줄이기에서는 움직임이 꺼지고, provider가 없으면 움직임 없이 그린다 |
+| `appearance` | `standard` · `bounce` · `hook` · `proximity` | `standard` | `bounce`·`proximity`는 지원 중단 예정이라 새로 쓰지 않는다. 장식만 바뀌고 링크 영역·키보드 순서는 같다. provider의 동작 줄이기에서는 움직임이 꺼지고, provider가 없으면 움직임 없이 그린다 |
 | `onNavigate` | `(id: Id) => void` | — | 항목을 누를 때 알림. 이동은 `href` 또는 `renderLink`의 router가 한다 |
 | `renderLink` | `(props: SidebarLinkRenderProps) => ReactElement` | 일반 `<a>` | client router 어댑터. props(`href`·`className`·`aria-current`·접힘 `aria-label`·`onClick`·`children` 등)를 모두 자기 링크에 펼친다. 비활성·`destination` 없는 항목은 어댑터를 거치지 않는다. `BottomNavigation.renderLink`와 같은 계약. 개발 소스·미게시 |
 | `renderIcon` | `(item) => ReactNode` | — | 접힌 레일에 필수 |

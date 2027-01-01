@@ -49,7 +49,8 @@ import {
   type ReactNode,
   type TextareaHTMLAttributes,
 } from "react";
-import { FieldDisabledOpacityContext } from "./internal/slot-contexts.js";
+import { FieldDisabledOpacityContext, FieldLabelPlacementContext } from "./internal/slot-contexts.js";
+import { FieldInsideStack, fieldInsideClass, isVisibleFieldLabel, pressFieldFrame } from "./internal/field-inside.js";
 import { composeRefs, classNames, isAriaInvalid, useControllableState } from "./internal.js";
 import { useInitialFocusTarget } from "./internal/initial-focus.js";
 import { Icon } from "./supplemental-display.js";
@@ -79,6 +80,8 @@ type FieldFrameProps = HTMLAttributes<HTMLDivElement> &
     align?: FieldAlign;
     /** Component recipe override of fieldRecipe.disabledOpacity (OtpField). */
     disabledOpacity?: number;
+    /** The control draws the label inside its own frame (fieldRecipe.inside), so this frame does not draw it above. */
+    labelInside?: boolean;
     children: ReactNode;
     /** Canonical layout-only placement on the field frame (`.hjm-field`), not the input. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
@@ -99,6 +102,7 @@ function FieldFrame({
   shape = fieldRecipe.defaults.shape,
   align = fieldRecipe.defaults.align,
   disabledOpacity,
+  labelInside = false,
   className,
   children,
   layoutStyle,
@@ -110,6 +114,7 @@ function FieldFrame({
   const state = disabled ? "disabled" : error || invalid ? "invalid" : focused ? "focused" : "idle";
   const inheritedOpacity = useContext(FieldDisabledOpacityContext);
   const recipeOpacity = disabledOpacity ?? inheritedOpacity;
+  const placement = useContext(FieldLabelPlacementContext);
   return (
     <div
       {...props}
@@ -130,7 +135,7 @@ function FieldFrame({
       data-shape={shape}
       data-align={align}
     >
-      {label !== undefined && label !== null ? (
+      {label !== undefined && label !== null && !labelInside && placement !== "inside" ? (
         <label className="hjm-field__label" htmlFor={controlId}>
           {label}
           {required ? <span aria-hidden="true"> *</span> : null}
@@ -163,7 +168,7 @@ export type FieldControlProps = Readonly<{
 
 export type FieldProps = Omit<
   FieldFrameProps,
-  "children" | "descriptionId" | "errorId" | "disabledOpacity"
+  "children" | "descriptionId" | "errorId" | "disabledOpacity" | "labelInside"
 > &
   Readonly<{
     label: ReactNode;
@@ -377,6 +382,8 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
     const [countedValue, setDraft] = useDraftValue(props.value, props.defaultValue);
     const count = useCharacterCount(characterCount, countedValue, ownMaxLength);
     const countId = `${ids.controlId}-count`;
+    const placement = useContext(FieldLabelPlacementContext);
+    const labelInside = placement !== "above" && isVisibleFieldLabel(label);
     const control = useRef<HTMLInputElement>(null);
     useInitialFocusTarget(control, initialFocusTarget);
     const handleFocus = (event: FocusEvent<HTMLInputElement>) => {
@@ -387,10 +394,38 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
       setFocused(false);
       onBlur?.(event);
     };
+    const editor = (
+      <input
+        {...props}
+        ref={composeRefs(control, ref)}
+        id={ids.controlId}
+        className={classNames("hjm-field__input", className)}
+        required={required}
+        disabled={disabled}
+        {...(count.maxLength === undefined ? {} : { maxLength: count.maxLength })}
+        aria-invalid={error || count.state?.status === "over" ? true : ariaInvalid}
+        aria-label={ariaLabel}
+        aria-describedby={describedBy(
+          [ariaDescribedBy, count.state ? countId : undefined].filter(Boolean).join(" ") || undefined,
+          description,
+          error,
+          ids.descriptionId,
+          ids.errorId,
+        )}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+        onChange={(event) => {
+          setDraft(event.currentTarget.value);
+          onChange?.(event);
+          onValueChange?.(event.currentTarget.value);
+        }}
+      />
+    );
     return (
       <FieldFrame
         controlId={ids.controlId}
         label={label}
+        labelInside={labelInside}
         description={description}
         error={error}
         required={required ?? false}
@@ -405,33 +440,9 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
         {...(description ? { descriptionId: ids.descriptionId } : {})}
         {...(error ? { errorId: ids.errorId } : {})}
       >
-        <div className="hjm-field__control">
+        <div className={classNames("hjm-field__control", labelInside && fieldInsideClass)} {...(labelInside ? { onMouseDown: pressFieldFrame } : {})}>
           {leading ? <span className="hjm-field__affix">{leading}</span> : null}
-          <input
-            {...props}
-            ref={composeRefs(control, ref)}
-            id={ids.controlId}
-            className={classNames("hjm-field__input", className)}
-            required={required}
-            disabled={disabled}
-            {...(count.maxLength === undefined ? {} : { maxLength: count.maxLength })}
-            aria-invalid={error || count.state?.status === "over" ? true : ariaInvalid}
-            aria-label={ariaLabel}
-            aria-describedby={describedBy(
-              [ariaDescribedBy, count.state ? countId : undefined].filter(Boolean).join(" ") || undefined,
-              description,
-              error,
-              ids.descriptionId,
-              ids.errorId,
-            )}
-            onFocus={handleFocus}
-            onBlur={handleBlur}
-            onChange={(event) => {
-              setDraft(event.currentTarget.value);
-              onChange?.(event);
-              onValueChange?.(event.currentTarget.value);
-            }}
-          />
+          {labelInside ? <FieldInsideStack label={label} required={required ?? false} htmlFor={ids.controlId}>{editor}</FieldInsideStack> : editor}
           {trailing ? <span className="hjm-field__affix">{trailing}</span> : null}
         </div>
         {count.state ? <CharacterCountRow id={countId} state={count.state} announcement={count.announcement} /> : null}
@@ -504,6 +515,8 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
     const [countedValue, setDraft] = useDraftValue(props.value, props.defaultValue);
     const count = useCharacterCount(characterCount, countedValue, ownMaxLength);
     const countId = `${ids.controlId}-count`;
+    const placement = useContext(FieldLabelPlacementContext);
+    const labelInside = placement !== "above" && isVisibleFieldLabel(label);
     const control = useRef<HTMLTextAreaElement>(null);
     useInitialFocusTarget(control, initialFocusTarget);
     // Bounds are expressed in lines so the recipe keeps line height and padding.
@@ -515,10 +528,44 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
         ? {}
         : { "--hjm-field-max-visible-lines": maxVisibleLines }),
     } as CSSProperties;
+    const editor = (
+      <textarea
+        {...props}
+        ref={composeRefs(control, ref)}
+        id={ids.controlId}
+        className={classNames("hjm-field__input", className)}
+        style={{ ...style, ...lineBounds, ...(contentFontFamily ? { fontFamily: contentFontFamily } : {}) }}
+        required={required}
+        disabled={disabled}
+        {...(count.maxLength === undefined ? {} : { maxLength: count.maxLength })}
+        aria-invalid={error || count.state?.status === "over" ? true : ariaInvalid}
+        aria-label={ariaLabel}
+        aria-describedby={describedBy(
+          [ariaDescribedBy, count.state ? countId : undefined].filter(Boolean).join(" ") || undefined,
+          description,
+          error,
+          ids.descriptionId,
+          ids.errorId,
+        )}
+        onChange={(event) => {
+          setDraft(event.currentTarget.value);
+          onChange?.(event);
+        }}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
+      />
+    );
     return (
       <FieldFrame
         controlId={ids.controlId}
         label={label}
+        labelInside={labelInside}
         description={description}
         error={error}
         required={required ?? false}
@@ -533,39 +580,9 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
         {...(description ? { descriptionId: ids.descriptionId } : {})}
         {...(error ? { errorId: ids.errorId } : {})}
       >
-        <div className="hjm-field__control hjm-field__control--multiline">
+        <div className={classNames("hjm-field__control hjm-field__control--multiline", labelInside && fieldInsideClass)} {...(labelInside ? { onMouseDown: pressFieldFrame } : {})}>
           {leadingAction ? <span className="hjm-field__leading">{leadingAction}</span> : null}
-          <textarea
-            {...props}
-            ref={composeRefs(control, ref)}
-            id={ids.controlId}
-            className={classNames("hjm-field__input", className)}
-            style={{ ...style, ...lineBounds, ...(contentFontFamily ? { fontFamily: contentFontFamily } : {}) }}
-            required={required}
-            disabled={disabled}
-            {...(count.maxLength === undefined ? {} : { maxLength: count.maxLength })}
-            aria-invalid={error || count.state?.status === "over" ? true : ariaInvalid}
-            aria-label={ariaLabel}
-            aria-describedby={describedBy(
-              [ariaDescribedBy, count.state ? countId : undefined].filter(Boolean).join(" ") || undefined,
-              description,
-              error,
-              ids.descriptionId,
-              ids.errorId,
-            )}
-            onChange={(event) => {
-              setDraft(event.currentTarget.value);
-              onChange?.(event);
-            }}
-            onFocus={(event) => {
-              setFocused(true);
-              onFocus?.(event);
-            }}
-            onBlur={(event) => {
-              setFocused(false);
-              onBlur?.(event);
-            }}
-          />
+          {labelInside ? <FieldInsideStack label={label} required={required ?? false} htmlFor={ids.controlId}>{editor}</FieldInsideStack> : editor}
           {trailing ? <span className="hjm-field__trailing">{trailing}</span> : null}
         </div>
         {count.state ? <CharacterCountRow id={countId} state={count.state} announcement={count.announcement} /> : null}
@@ -638,6 +655,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(
     const canClear = value.length > 0 && !disabled && !props.readOnly;
     return (
       <FieldDisabledOpacityContext.Provider value={searchFieldRecipe.states.disabledOpacity}>
+      <FieldLabelPlacementContext.Provider value="above">
       <TextField
         {...props}
         ref={composeRefs(inputRef, forwardedRef)}
@@ -678,6 +696,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(
           ) : trailing
         }
       />
+      </FieldLabelPlacementContext.Provider>
       </FieldDisabledOpacityContext.Provider>
     );
   },

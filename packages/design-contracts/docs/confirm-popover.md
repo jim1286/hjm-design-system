@@ -70,7 +70,8 @@ ConfirmPopover가 AlertDialog가 이미 점유한 문제(파괴적 동작의 안
 
 ## 만들지 않은 것
 
-`src/confirm-popover.ts`, `test/confirm-popover.test.ts`는 없다. 제품이
+`src/confirm-popover.ts`, `test/confirm-popover.test.ts`는 없다. 되돌릴 수 있는
+동작은 바로 실행하고 `실행 취소` Toast를 주는 것이 먼저다. 그래도 제품이
 "가벼운 확인"을 원하면 Popover 콘텐츠에 두 버튼을 직접 구성하고, "파괴적
 동작"이면 AlertDialog를 쓴다 — 둘 사이의 선택 기준은 이 문서와 `docs/popover.md`가
 이미 명시한 그대로다: **되돌릴 수 있으면 Popover, 없으면 AlertDialog.**

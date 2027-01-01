@@ -75,8 +75,8 @@ import { Button } from "@hjmds/react-native/actions";
 ## 축과 기본값
 
 `tone`을 생략한 카드는 그림자로 뜬 `raised`다(2026-12-31 사용자 결정, 미게시). 2026-12-23 전면 개편에서 가는 테두리의
-평면 카드로 바꿨으나 흰 화면에서 빈 틀처럼 보여 되돌렸다. 평면 카드가 필요하면 `tone="default"`를 명시한다. `raised`는 그림자로만 구분하고, 그림자가 보이지 않는 어두운 테마에서는
-선을 그린다. 그림자는 바깥 프레임에, 콘텐츠의 둥근 모서리 클리핑은 안쪽에 유지한다.
+평면 카드로 바꿨으나 흰 화면에서 빈 틀처럼 보여 되돌렸다. 평면 카드가 필요하면 `tone="default"`를 명시한다.
+밝은 테마의 `raised`는 넓고 옅은 브랜드색 그림자로 뜨고, 어두운 테마에서는 선 없이 한 단계 밝은 `surface` 면이 된다. 뜬 시트 안처럼 그 면이 구분되지 않는 곳에서만 선을 그린다(`cardRecipe.lift`, `resolveCardLift`). 자기 `raised` 그림자를 가진 프로필은 그 그림자를 쓴다. 기본 부품의 완성도를 높이자는 2027-01-01 사용자 결정이다(미게시). 그림자는 바깥 프레임에, 콘텐츠의 둥근 모서리 클리핑은 안쪽에 유지한다.
 
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
@@ -85,7 +85,7 @@ import { Button } from "@hjmds/react-native/actions";
 | `badgesAlign` | `start` · `center` | `start` | 미게시. 들판 대표 카드처럼 그림 아래의 배지 묶음을 가운데 배치할 때 `center` 사용. 줄바꿈된 행에도 적용 |
 | `bordered` | `boolean` | 생략 시 Surface가 tone에 맞게 정함 | [Surface `bordered`](surface.md)와 같다 |
 | `padding` | spacing 이름 | `md`(16) | — |
-| `radius` | radius 이름 | tone이 정함: `filled`를 포함해 `lg`(foundation 16) | 선택한 designProfile의 같은 radius 역할로 frame과 media clip을 함께 변경 |
+| `radius` | radius 이름 | 모든 tone이 카드 모서리 20(`resolveCardRadius`: `lg`의 1.25배, 미게시 2027-01-01) | 선택한 designProfile의 같은 radius 역할로 frame과 media clip을 함께 변경 |
 | `selected` | `boolean` | `false` | `true`면 tone이 `selected`로 바뀐다(`cardRecipe.selectedTone`). 흰 면은 그대로 두고 테두리만 브랜드색이다. 이 테두리가 선택 표시라 `bordered={false}`여도 그린다 |
 | `headingLevel`(Web만) | `2` · `3` · `4` | `3` | 제목이 `h3`로 렌더되므로 문서 위계에 맞춰 고른다 |
 | `title` · `description` · `leading` · `media` · `badges` · `actions` · `children` | `ReactNode` | — | 슬롯. 순서는 HJM이 고정한다 |
@@ -200,10 +200,10 @@ shared-element 효과와 일반 상세 Dialog는 다르며, 전자를 제공한�
 
 ### 프로필 표면 질감(1.15.0 추가)
 
-선택한 `designProfile.material.surface`를 자동으로 읽는다. glass는 지원하는 Web에서 실제 배경 흐림,
-clay는 안쪽 그림자를 사용한다. Native는 루트 Provider의 선택형 `surfaceEffects` host와 inset capability를
+앱이 넣은 `designProfile.material.surface`를 자동으로 읽는다. `blurStrength`는 지원하는 Web에서 실제 배경 흐림을,
+`insetShadows`는 안쪽 그림자를 그린다. Native는 루트 Provider의 선택형 `surfaceEffects` host와 inset capability를
 한 번 등록한다. 사용할 수 없거나 투명도 줄이기 설정이면 불투명 표면을 유지한다. 효과와 입력은 서로 다른
-subtree라 질감을 바꾸거나 host가 실패해도 본문/초안은 유지한다. [범위·등록·대비 계약](../../design-profile.md#surfacecard의-유리클레이-질감)을 따른다.
+subtree라 질감을 바꾸거나 host가 실패해도 본문/초안은 유지한다. [범위·등록·대비 계약](../../design-profile.md#surfacecard의-흐림과-안쪽-그림자)을 따른다.
 
 ## 배치
 

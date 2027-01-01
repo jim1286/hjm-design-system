@@ -4,7 +4,7 @@
 
 ## @hjmds/react
 
-고유 공개 컴포넌트 및 provider 이름 261개. 재노출된 이름은 한 번만 센다.
+고유 공개 컴포넌트 및 provider 이름 267개. 재노출된 이름은 한 번만 센다.
 
 | 공개 API | 계약 | 역할 | import 경로 |
 | --- | --- | --- | --- |
@@ -96,6 +96,7 @@
 | EditorScreen | EditorScreen | canonical | ./screen-flows |
 | EffectSurface | 별도 보조 기능 | supplemental | ./effect-surface |
 | EmptyState | EmptyState | canonical | root, ./feedback |
+| EnterStagger | 별도 보조 기능 | supplemental | ./content-transition |
 | EntryFocusBoundary | 별도 보조 기능 | supplemental | ./screens |
 | EventAttendanceCard | 별도 보조 기능 | supplemental | ./social-compositions |
 | ExpandableSearch | 별도 보조 기능 | supplemental | ./communication |
@@ -104,6 +105,7 @@
 | FilePicker | FilePicker | canonical | root, ./file-picker, ./forms |
 | FilterRecovery | 별도 보조 기능 | supplemental | ./collection-editing |
 | FilterSheet | SearchScreen | companion-or-alternative | ./screen-flows |
+| FlapText | 별도 보조 기능 | supplemental | ./flap-text |
 | FloatingActionButton | FloatingActionButton | canonical | root, ./floating-action-button |
 | FolderPreview | Collapsible | optional-extension | ./folder-preview |
 | FollowListScreen | 별도 보조 기능 | supplemental | ./follow-list |
@@ -133,6 +135,7 @@
 | ItemSummary | 별도 보조 기능 | supplemental | ./item-summary |
 | JourneyProgress | 별도 보조 기능 | supplemental | ./journey-progress |
 | Layout | Layout | canonical | root, ./layout |
+| LikeButton | 별도 보조 기능 | supplemental | ./like-button |
 | LineChart | Chart | companion-or-alternative | ./chart |
 | LineScore | DataTable | companion-or-alternative | ./data-table |
 | Link | Link | canonical | root, ./actions |
@@ -171,6 +174,7 @@
 | OverviewScreen | 별도 보조 기능 | supplemental | ./design-profile |
 | PageIndicator | PageIndicator | canonical | root, ./carousel |
 | Pagination | Pagination | canonical | root, ./navigation, ./pagination |
+| PaperPiece | 별도 보조 기능 | supplemental | ./paper-piece |
 | PasswordField | PasswordField | canonical | root, ./forms, ./password-field |
 | PasswordRulesField | 별도 보조 기능 | supplemental | ./task-controls |
 | PendingContent | Spinner | companion-or-alternative | root, ./feedback |
@@ -201,7 +205,9 @@
 | Result | Result | canonical | root, ./feedback |
 | SavedItemsScreen | 별도 보조 기능 | supplemental | ./saved-items |
 | ScatterChart | Chart | companion-or-alternative | ./chart |
+| SceneBackdrop | 별도 보조 기능 | supplemental | ./scene-backdrop |
 | ScreenLayout | ScreenLayout | canonical | ./screens |
+| ScriptedScene | 별도 보조 기능 | supplemental | ./scripted-scene |
 | ScrollProgress | Progress | optional-extension | ./scroll-progress |
 | SearchField | SearchField | canonical | root, ./forms |
 | SearchScreen | SearchScreen | canonical | ./screen-flows |
@@ -272,7 +278,7 @@
 
 ## @hjmds/react-native
 
-고유 공개 컴포넌트 및 provider 이름 281개. 재노출된 이름은 한 번만 센다.
+고유 공개 컴포넌트 및 provider 이름 286개. 재노출된 이름은 한 번만 센다.
 
 | 공개 API | 계약 | 역할 | import 경로 |
 | --- | --- | --- | --- |
@@ -370,6 +376,7 @@
 | FilePicker | FilePicker | canonical | root, ./file-picker, ./inputs |
 | FilterRecovery | 별도 보조 기능 | supplemental | ./collection-editing |
 | FilterSheet | SearchScreen | companion-or-alternative | ./screen-flows |
+| FlapText | 별도 보조 기능 | supplemental | ./flap-text |
 | FlipCard | 별도 보조 기능 | supplemental | ./flip-card |
 | FloatingActionButton | FloatingActionButton | canonical | root, ./floating-action-button |
 | FolderPreview | Collapsible | optional-extension | ./folder-preview |
@@ -411,6 +418,7 @@
 | KeyboardMotionProvider | 별도 보조 기능 | supplemental | ./keyboard-controller |
 | LaunchScene | 별도 보조 기능 | supplemental | ./launch-scene |
 | Layout | Layout | canonical | root, ./primitives |
+| LikeButton | 별도 보조 기능 | supplemental | ./like-button |
 | LineChart | Chart | companion-or-alternative | ./chart |
 | LineScore | DataTable | companion-or-alternative | ./data-table |
 | Link | Link | canonical | root, ./actions, ./bottom-cta |
@@ -451,6 +459,7 @@
 | OverviewScreen | 별도 보조 기능 | supplemental | ./design-profile |
 | PageIndicator | PageIndicator | canonical | root, ./carousel |
 | Pagination | Pagination | canonical | root, ./pagination |
+| PaperPiece | 별도 보조 기능 | supplemental | ./paper-piece |
 | PasswordField | PasswordField | canonical | root, ./inputs, ./password-field |
 | PasswordRulesField | 별도 보조 기능 | supplemental | ./task-controls |
 | PatternBoard | 별도 보조 기능 | supplemental | ./pattern-board |
@@ -485,10 +494,12 @@
 | SavedItemsScreen | 별도 보조 기능 | supplemental | ./saved-items |
 | ScatterChart | Chart | companion-or-alternative | ./chart |
 | SceneBackdrop | 별도 보조 기능 | supplemental | ./scene-backdrop |
+| SceneBackdropCore | 별도 보조 기능 | supplemental | ./scene-backdrop-core |
 | ScratchReveal | 별도 보조 기능 | supplemental | ./scratch-reveal |
 | ScreenHost | ScreenLayout | companion-or-alternative | ./screens |
 | ScreenLayout | ScreenLayout | canonical | ./screens |
 | ScreenRefreshControl | ScreenLayout | companion-or-alternative | ./screens |
+| ScriptedScene | 별도 보조 기능 | supplemental | ./scripted-scene |
 | ScrollProgress | Progress | optional-extension | ./scroll-progress |
 | SearchField | SearchField | canonical | root, ./inputs |
 | SearchScreen | SearchScreen | canonical | ./screen-flows |

@@ -103,7 +103,7 @@ type ActionChipProps = Readonly<{
 
 type SelectionChipProps = Readonly<{
   selectionMode: "single" | "multiple";
-  /** `brand` paints the selected chip with the opaque primary plate; `neutral` (default) uses the shared selection gray. */
+  /** Kept for compatibility: a selected chip is the solid primary plate in both values. */
   selectionTone?: "neutral" | "brand";
   selected: boolean;
   onSelectedChange: (selected: boolean) => void;
@@ -960,7 +960,7 @@ const FilledSegmentedControl = forwardRef<
     onValueChange,
     size = segmentedControlRecipe.defaults.size,
     presentation = "connected",
-    // 2026-10-23 user review: filled brand selection is the default; neutral remains opt-in.
+    // `brand` writes the chosen label in the brand colour; `neutral` keeps the same thumb with the text colour (2027-01-01).
     selectionTone = "brand",
     textEmphasis = "strong",
     selectionMotion: suppliedSelectionMotion,

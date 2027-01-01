@@ -1,5 +1,47 @@
 # @hjmds/react-native
 
+## 2.12.0
+
+### Minor Changes
+
+- Basic parts look like what they do. Buttons are capsules by default; a theme with tighter corners keeps its own. A field with a visible label carries it inside a 56 frame. Cards lift with a soft brand shadow at radius 20, and are a lighter plate on dark. Chips, segmented grooves and tags are pale brand plates without a line, a chosen chip is the solid brand plate, and the segmented thumb is white and raised. Badge gains `variant="soft"`, which is the new default; pass `filled` for a solid plate. Notice, AlertDialog marks, soft badges and tags share clear status grounds (`resolveStatusSurface`). Progress has a tinted track, a round end and a readable amount.
+
+  Actions side by side share one width and the dismissing one keeps an outline. AlertDialog centres its mark and copy, keeps `[cancel][confirm]` in one row on phones, and takes `icon` on React Native too.
+
+  Notification rows put the person first: the name is the emphasised run, the time follows the sentence, the kind sits on the portrait, and unread is the row ground alone. `NotificationRow` takes `detail`, `trailing` and `unreadLabel`; `NotificationItem` takes `avatarBadge`, and its `statusLabel` is now read by assistive technology only.
+
+  Icon buttons are circles by default, `SplitAction` is one joined capsule, `ToggleGroup` wears the Chip's plates, and finished steps are a pale brand mark. Status grounds in every recipe resolve through a new `statusSurface` colour reference. The automatic warning mark of a danger menu item appears only in menus whose items have glyphs. Horizontal card rails leave room for the card shadow.
+
+  `ProfileScreen` draws its edit action as an outlined full-width button. `PermissionScreen` takes `icon`, and Web `EmptyState` takes `illustration`. Filter recovery and empty searches show a matching icon.
+
+  Tables, counter badges and stacked avatars fill with the card they stand on instead of the canvas, so a dark theme's card no longer shows a darker box behind them.
+
+- Screens get one lead and the controls answer the hand (2027-01-01 user decision).
+
+  - ScreenLayout: `lead` and `leadTone` for the screen's main thing. The centred title leaves with the content as the body scrolls and returns at the top; exit and actions stay, and a chat keeps its subject. Native `renderScreenBodyScroll` connects a product list in a `scroll="content"` screen. `navigationKey` with BottomNavigationInsetProvider returns to the top when the selected tab is pressed again (`useBottomNavigationReselect` for lists).
+  - The bare back and close marks start on the screen gutter. Native ScreenHost carries a `brand` lead on under the status bar.
+  - Avatar fallbacks, unread rows, settings icons and hover use a light brand or seeded tint instead of grey (`tintSeed`, `resolveAvatarTint`). EmptyState takes `preview`, and `icon` on Native.
+  - Carousel slides follow the finger. Toasts with an action close after 10 seconds unless `durationMs: null`. Result and CompletionScreen draw Lucide icons and enter once. New LikeButton (`/like-button`).
+  - Native `haptics` on HjmNativeProvider: a product plays them in one place, and a product that adopts it removes its own calls on the same controls.
+  - Web Sheet gains `renderSurface`, and Web EnterStagger exists.
+  - Deprecated, still working: GridReveal, GravityLetters, ScrollProgress, ProgressiveBlur, MorphingMenu, NativeContextMenu, CarouselMotion, shared transition and liquid toast entries, Web Sheet detents.
+
+- HJM ships one theme. The ten built-in design profiles are removed together with `hjmDesignPresets`, `HjmDesignPreset` and the `extends` option of `defineHjmDesignProfile`. Products hand in their own colours with `brandPalette`, or colours plus corners, shadow, type and material with `designProfile`; anything left out is the HJM default. `defineHjmDesignProfile()` with no input is that default.
+
+  This removes public names in a minor release at the owner's explicit request: no product used them except one surface material, which now lives in that product.
+
+- SceneBackdrop takes the product's own scene with `renderScene`, on Web too (`@hjmds/react/scene-backdrop`) and on Native without Skia (`@hjmds/react-native/scene-backdrop-core`), with `sceneKey`, `stillTime`, `frameIntervalMs`, `resolutionScale`, `paused`, `lowPower` and `accessibilityLabel`. New FlapText (beta, `/flap-text`): a split-flap board for a time, a score or a code. Web BottomNavigation capsule gains `renderSurface`, as Native.
+- New ScriptedScene and `useSceneClock` (beta, `/scripted-scene`): one clock for a moment played once, with named beats, a touch to skip, a leaving phase, pausing in the background, reduced motion and an announcement. New PaperPiece (beta, `/paper-piece`): a ticket with a tear-off stub, a perforated stamp or a toothed receipt drawn by one outline. ContentTransition gains `preset="stamp"` with `stamp` and `onLand`. LaunchScene shares the scene helpers; its API is unchanged.
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @hjmds/design-contracts@2.12.0
+
 ## 2.11.2
 
 ### Patch Changes

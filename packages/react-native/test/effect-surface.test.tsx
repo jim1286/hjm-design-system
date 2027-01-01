@@ -11,17 +11,18 @@ import { TextField } from "../src/inputs.js";
 import { OverviewScreen } from "../src/design-profile.js";
 import { defineHjmDesignProfile } from "@hjmds/design-contracts/design-profile";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-it("propagates the paper canvas through the public screen across all reference profiles without replacing its draft", () => {
+it("propagates a product canvas through the public screen and clears it with the profile without replacing its draft", () => {
   let tree!: ReactTestRenderer;
-  const presets = ["paper", "forest", "minimal", "editorial", "brutalist", "glass", "aurora", "terminal", "clay", "retro", "neutral"] as const;
-  const themed = (preset: typeof presets[number]) => <HjmNativeProvider designProfile={defineHjmDesignProfile({ extends: preset })} reducedMotion><OverviewScreen title="Notes" toolbarLabel="Note tools" toolbar={<TextField label="Draft" defaultValue="initial" />} items={[{ id: "one", children: <Text>One</Text> }]} /></HjmNativeProvider>;
+  const ruled = defineHjmDesignProfile({ id: "ruled", material: { canvas: { layers: ["grain", "ruled"], ruledSpacing: 24, active: false } } });
+  const mesh = defineHjmDesignProfile({ id: "mesh", material: { canvas: { layers: ["mesh"], active: false } } });
+  const themed = (profile: typeof ruled) => <HjmNativeProvider designProfile={profile} reducedMotion><OverviewScreen title="Notes" toolbarLabel="Note tools" toolbar={<TextField label="Draft" defaultValue="initial" />} items={[{ id: "one", children: <Text>One</Text> }]} /></HjmNativeProvider>;
   try {
-    act(() => { tree = create(themed("paper")); }); const input = tree.root.findByType(TextInput);
+    act(() => { tree = create(themed(ruled)); }); const input = tree.root.findByType(TextInput);
     act(() => input.props.onChangeText("kept"));
-    for (const preset of presets) {
-      act(() => tree.update(themed(preset)));
+    for (const profile of [ruled, mesh, defineHjmDesignProfile(), ruled]) {
+      act(() => tree.update(themed(profile)));
       expect(tree.root.findByType(TextInput)).toBe(input); expect(input.props.value).toBe("kept");
-      expect(tree.root.findAllByProps({ testID: "hjm-effect-ruled" }).length > 0).toBe(preset === "paper");
+      expect(tree.root.findAllByProps({ testID: "hjm-effect-ruled" }).length > 0).toBe(profile === ruled);
     }
   } finally { act(() => tree.unmount()); }
 });

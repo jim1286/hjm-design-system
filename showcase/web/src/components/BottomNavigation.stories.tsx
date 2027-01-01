@@ -55,7 +55,7 @@ function OverlayInsetPreview() {
   return <Stage height={420}>
     <BottomNavigationInsetProvider>
       <div style={{ display: "flex", blockSize: "100%" }}>
-        <ScreenLayout title={overlayInsetExample.title}>
+        <ScreenLayout title={overlayInsetExample.title} navigationKey={prominentDestinationExample.initial}>
           <Stack gap="sm">
             {Array.from({ length: overlayInsetExample.count }, (_, index) => <Text key={index}>{overlayInsetExample.row(index + 1)}</Text>)}
             <Text tone="muted">{overlayInsetExample.last}</Text>

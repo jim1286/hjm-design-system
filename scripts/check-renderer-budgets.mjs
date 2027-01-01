@@ -806,6 +806,10 @@ async function checkRenderer(renderer) {
         "./swipe-deck": ["react-native-reanimated", "react-native-worklets", "react-native-gesture-handler"],
         // The launch clock runs on the UI thread while the app mounts underneath (2026-12-23).
         "./launch-scene": ["react-native-reanimated", "react-native-worklets"],
+        "./scripted-scene": ["react-native-reanimated", "react-native-worklets"],
+        // A product draws its scene with SVG or Views here, so Skia stays forbidden (2027-01-01).
+        "./scene-backdrop-core": ["react-native-reanimated", "react-native-worklets"],
+        "./flap-text": ["react-native-reanimated"],
         // Their touch has to beat a scroll view's, which only a native recognizer can (internal/owned-touch.tsx, 2026-12-22).
         "./swipe-area": ["react-native-gesture-handler"],
         "./drawing-pad": ["react-native-gesture-handler"],

@@ -214,7 +214,7 @@ export declare const calendarRecipe: {
         readonly gap: 8;
         readonly monthLabel: {
             readonly textVariant: "title";
-            readonly fontWeight: "500";
+            readonly fontWeight: "600";
             readonly color: Readonly<{
                 source: "theme";
                 key: "text";

@@ -44,7 +44,7 @@ export function OverviewScreen({ items, toolbar, toolbarLabel, collection: suppl
           {/* The card Surface owns the rounded frame; the material layer sits in its padded content box, so a rounded
               effect clipped the first glyph of edge-aligned text (clay/glass, 2026-10-17 after EffectSurface radius default lg).
               The rule slot stays in place (null when unused) so switching collections never remounts item content. */}
-          {items.map((item, index) => <Surface key={item.id} padding={itemLayout.padding} tone={itemLayout.tone} bordered={itemLayout.bordered} radius="lg">
+          {items.map((item, index) => <Surface key={item.id} padding={itemLayout.padding} tone={itemLayout.tone} bordered={itemLayout.bordered}>
             {itemLayout.ruled && index > 0 ? <Divider decorative layoutStyle={{ marginBottom: itemLayout.ruleGap }} /> : null}
             <EffectSurface radius="none" descriptor={designProfile?.material.card ?? { layers: ["mesh"], intensity: 0, active: false }} className="hjm-profile-card-effect">{item.children}</EffectSurface>
           </Surface>)}

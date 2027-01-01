@@ -1,5 +1,6 @@
 import { type CornerAccessoryPlacement } from "@hjmds/design-contracts/recipes";
 import { type ScreenInitialFocus, type IconTileArtwork, type IconTileFrame, type IconTileShape, type IconTileSize } from "@hjmds/design-contracts/screen-patterns";
+import { type NotificationBadgeContent } from "./internal/notification-parts.js";
 import { type ComposerLengthFeedback } from "@hjmds/design-contracts/communication";
 import { type DesignProfileScreenPresentation } from "@hjmds/design-contracts/design-profile-layout";
 import { type MessageMenuAction } from "./internal/message-reactions.js";
@@ -8,7 +9,7 @@ export type { MediaAlbum, MediaAlbumPageStatusProps } from "./internal/media-alb
 export { MediaAlbumPageStatus } from "./internal/media-album.js";
 import type { ReactionPickerProps } from "./reaction-picker.js";
 import { type Ref, type ReactNode } from "react";
-import { type MessageAttachmentDescriptor, type CompositionStateHeight, type ChatMediaLayout, type ChatReactionSummary, type ChatMessageDescriptor, type MessageComposerDescriptor, type ScreenContentState, type ScreenContentInset } from "@hjmds/design-contracts/screen-patterns";
+import { type MessageAttachmentDescriptor, type CompositionStateHeight, type ChatMediaLayout, type ChatReactionSummary, type ScreenLeadTone, type ChatMessageDescriptor, type MessageComposerDescriptor, type ScreenContentState, type ScreenContentInset } from "@hjmds/design-contracts/screen-patterns";
 import { type ScreenExit } from "./internal/screen-exit.js";
 import { type ListRowProps } from "./display.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
@@ -36,9 +37,16 @@ export type ScreenLayoutProps = Readonly<{
         onPress(): void;
         disabled?: boolean;
     }>;
-    /** Hide duplicate route names; retain titles that identify a subject or a task. */
+    /**
+     * Hide names the bottom or top navigation already shows; retain titles that identify a subject or a task.
+     */
     titleVisibility?: "visible" | "hidden";
-    /** Centered by default (2026-10-17 user rule); `start` remains available. Extra actions sit at the trailing edge. */
+    /** The BottomNavigation destination this screen is: pressing it again while selected scrolls the body to the top. Needs BottomNavigationInsetProvider. */
+    navigationKey?: string;
+    /**
+     * `center` (default, 2027-01-01 user decision): small in the middle of the bar, leaving with the content as the body scrolls
+     * (`screenHeaderRecipe.titleAway`). `start`: 24 at the bar's start, for a pane of a wide desktop page.
+     */
     headerAlignment?: "start" | "center";
     /** Preserve host navigation while the shared shell owns content and state. */
     header?: ReactNode;
@@ -61,6 +69,13 @@ export type ScreenLayoutProps = Readonly<{
      * The leading edge has no free slot (2026-10-17): every product use was a hand-made back button.
      */
     exit?: ScreenExit;
+    /**
+     * The one thing this screen shows first (photo, large number, profile, the product's own object), edge to edge at the
+     * top of the scrolling body. Needs `scroll="screen"`; a list that scrolls itself puts its lead in its own header.
+     */
+    lead?: ReactNode;
+    /** `brand` tints the lead and the bar above it as one region; `plain` (default) leaves the ground to the picture. */
+    leadTone?: ScreenLeadTone;
     actions?: ReactNode;
     notice?: ReactNode;
     footer?: ReactNode;
@@ -88,7 +103,7 @@ export type ScreenLayoutProps = Readonly<{
     initialFocus?: ScreenInitialFocus;
 }>;
 /** Shared screen shell. Routing, data, permission checks and mutation state remain product-owned. */
-export declare function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility, headerAlignment, header, contentInset, contentAlignment, surface, presentation: suppliedPresentation, exit, actions, notice, footer, state, stateAction, loadingIndicator, loadingPlaceholder, children, scroll, as: Element, className, layoutStyle, initialFocus }: ScreenLayoutProps): import("react").JSX.Element;
+export declare function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility, headerAlignment, header, contentInset, contentAlignment, surface, presentation: suppliedPresentation, exit, lead, leadTone, actions, notice, footer, state, stateAction, loadingIndicator, loadingPlaceholder, children, navigationKey, scroll, as: Element, className, layoutStyle, initialFocus }: ScreenLayoutProps): import("react").JSX.Element;
 /**
  * Style for a product scroller that owns the body with `scroll="content"`: it reaches across the body gutter
  * (`--hjm-screen-body-inline`) and pads it back, so items stay on the gutter while the clip moves to the screen edges and
@@ -125,7 +140,7 @@ export type ConversationListScreenProps = Omit<ScreenLayoutProps, "contentInset"
     search?: ReactNode;
     notice?: ReactNode;
 }>;
-export declare function ConversationListScreen({ search, notice, ...props }: ConversationListScreenProps): import("react").JSX.Element;
+export declare function ConversationListScreen({ search, notice, initialFocus, ...props }: ConversationListScreenProps): import("react").JSX.Element;
 export type NotificationInboxScreenProps = Omit<ScreenLayoutProps, "children"> & Readonly<{
     filters?: ReactNode;
     /** NotificationRow owns its gutter; NotificationItem uses the screen gutter. */
@@ -133,20 +148,22 @@ export type NotificationInboxScreenProps = Omit<ScreenLayoutProps, "children"> &
     children: ReactNode;
 }>;
 export declare function NotificationInboxScreen({ filters, children, notice, rowPresentation, ...props }: NotificationInboxScreenProps): import("react").JSX.Element;
-/** Read/unread is announced in localized copy as well as emphasis; rendering never marks an item read. */
+/** Read/unread is the ground for the eye and localized copy for assistive technology; rendering never marks an item read. */
 export type NotificationItemProps = Omit<ListRowProps, "description" | "selected"> & Readonly<{
+    /** The member's name inside a string `title`, drawn strong. With `leadingAction`, pressing it opens the same profile as the picture (2026-12-31). */
+    actorName?: string;
     read: boolean;
+    /** Localized state, and the kind where the product adds it. Spoken with the row, not drawn (2027-01-01). */
     statusLabel: string;
+    /** Drawn right after the title. */
     timestamp: string;
     description?: ReactNode;
-    /**
-     * Localized name of the unread dot. When given, an unread item draws the dot after the status·time line
-     * (notificationRowRecipe.unreadSize, content brand — the NotificationRow mark). Spint drew a "•" glyph in
-     * `trailing` because the item only changed weight and meta (2026-10-23).
-     */
+    /** Localized name of the unread state, spoken with an unread row unless `statusLabel` already says it. */
     unreadLabel?: string;
+    /** Kind of the notification on the corner of `leading`; same contract as NotificationRow `avatarBadge`. */
+    avatarBadge?: NotificationBadgeContent;
 }>;
-export declare function NotificationItem({ read, statusLabel, timestamp, description, unreadLabel, title, className, ...props }: NotificationItemProps): import("react").JSX.Element;
+export declare function NotificationItem({ actorName, read, statusLabel, timestamp, description, unreadLabel, avatarBadge, title, titleLines, leading, className, ...props }: NotificationItemProps): import("react").JSX.Element;
 export type ChatScreenProps = Omit<ScreenLayoutProps, "footer" | "titleLeading" | "titleLeadingAction"> & Readonly<{
     composer: ReactNode;
     /** Shown while the reader is away from the latest message; the host owns scroll position and visibility. */
@@ -342,18 +359,28 @@ export type CompositionLayoutProps = Readonly<{
 }>;
 export declare function CompositionLayout({ title, titleSize, headingLevel, description, badge, leading, actions, notice, children, footer, aside, footerAside, state, stateAction, stateHeight, loadingIndicator, loadingPlaceholder, layoutStyle }: CompositionLayoutProps): import("react").JSX.Element;
 export type NotificationRowProps = Readonly<{
+    /** The member's name inside a string `preview`, drawn strong. With `avatarAction`, pressing it opens the same profile as the picture (2026-12-31). */
+    actorName?: string;
     /** Text and inline emphasis only; interactive content belongs outside the row. */
     preview: ReactNode;
+    /** Localized time, drawn right after the sentence; a long sentence is cut before it, never the time. */
     metadata: string;
+    /** What the notification is about (the reply, the comment), on one line under the sentence. */
+    detail?: string;
     avatar: ReactNode;
     avatarAction?: Readonly<{
         label: string;
         onPress(): void;
         disabled?: boolean;
     }>;
-    avatarBadge?: ReactNode;
+    /** Kind of the notification: `{ render, tone }` for a Lucide glyph on a tone (a like is `danger`), or any node. HJM owns size, place and ring. */
+    avatarBadge?: NotificationBadgeContent;
     thumbnail?: ReactNode;
+    /** One control of its own, such as a small 팔로우 Button. It never activates the row. Use it with `action`, not inside an outer link. */
+    trailing?: ReactNode;
     unread?: boolean;
+    /** Localized name of the unread state. The ground shows it; assistive technology hears this after `action.label`. */
+    unreadLabel?: string;
     /** The section/list supplies the boundary; HJM aligns its divider with the preview column. */
     separator?: boolean;
     /** One optional command around the passive preview; the product retains routing/permission decisions. */
@@ -366,7 +393,7 @@ export type NotificationRowProps = Readonly<{
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** Optional shared command host; passive previews remain compatible with existing router/gesture hosts. */
-export declare function NotificationRow({ preview, metadata, avatar, avatarAction, avatarBadge, thumbnail, unread, separator, action, layoutStyle }: NotificationRowProps): import("react").JSX.Element;
+export declare function NotificationRow({ preview, actorName, metadata, detail, avatar, avatarAction, avatarBadge, thumbnail, trailing, unread, unreadLabel, separator, action, layoutStyle }: NotificationRowProps): import("react").JSX.Element;
 export type IconTileProps = Readonly<{
     /**
      * Icon artwork. A function receives the rendered edge (`IconTileArtwork`) so fixed-size artwork such as an image
@@ -421,11 +448,20 @@ export type ChatDateSeparatorProps = Readonly<{
     label: string;
     /** Machine-readable value for the Web `<time>` element; Native ignores it. */
     dateTime?: string;
+    /**
+     * Members named in a system line ("A invited B"), each opening their profile (2026-12-31, Instagram). List them in the
+     * order the label names them; a name the label does not carry is left out.
+     */
+    links?: readonly Readonly<{
+        text: string;
+        label: string;
+        onPress(): void;
+    }>[];
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /**
  * Centered date (or time) row between ChatScreen timeline groups (2026-10-18 Utilverse chat drew a caption). Grouping
  * rules stay with the product; the next message keeps its own group gap, so this row adds only the space before it.
  */
-export declare function ChatDateSeparator({ label, dateTime, layoutStyle }: ChatDateSeparatorProps): import("react").JSX.Element;
+export declare function ChatDateSeparator({ label, dateTime, links, layoutStyle }: ChatDateSeparatorProps): import("react").JSX.Element;
 //# sourceMappingURL=screens.d.ts.map

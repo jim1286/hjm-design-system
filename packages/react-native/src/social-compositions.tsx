@@ -31,7 +31,8 @@ function FollowProfileBody(props: FollowProfileCardProps) {
   // Capture the proposal once; changing server counts during the request must not add the delta twice.
   const displayed: FollowProfileState = action.active ?? props.state;
   return <Card title={props.name} description={props.description} leading={props.avatarAction?<IdentityAction action={props.avatarAction}>{props.avatar ?? <Avatar name={props.name} decorative />}</IdentityAction>:props.avatar ?? <Avatar name={props.name} decorative />}>
-    <Stack gap="md"><AnimatedStatistic descriptor={{ id: "social-count", label: props.labels.count }} value={displayed.count} locale={props.locale} />
+    <Stack gap="md">{/* compact: the count supports the name above it, it does not outsize it. */}
+      <AnimatedStatistic density="compact" descriptor={{ id: "social-count", label: props.labels.count }} value={displayed.count} locale={props.locale} />
       <Button selected={displayed.following} loading={action.pending} loadingLabel={props.labels.pending} disabled={props.disabled === true}
         onPress={() => { const proposal = resolveFollowProposal(props.state, !props.state.following); void action.run(proposal, () => props.onFollowChange(proposal.following)); }}>
         {displayed.following ? props.labels.following : props.labels.follow}
@@ -59,9 +60,10 @@ function EventAttendanceBody(props: EventAttendanceCardProps) {
   const locked = props.disabled === true || action.pending;
   return <Card title={props.title} description={props.description}><Stack gap="md">
     <Text>{props.dateLabel}</Text>
-    <AnimatedStatistic descriptor={{ id: "social-count", label: props.labels.count }} value={displayed.count} locale={props.locale} />
+    {/* How many and who is one fact, so the count stays with the faces. */}
+    <Stack gap="xs"><AnimatedStatistic density="compact" descriptor={{ id: "social-count", label: props.labels.count }} value={displayed.count} locale={props.locale} />
     {/* A long name wraps beside its avatar inside the card instead of overflowing it (2026-10-23 layout audit). */}
-    <Stack axis="inline" gap="lg" wrap>{props.participants.map(person => <Stack key={person.id} axis="inline" gap="xs" align="center" layoutStyle={{maxWidth: "100%"}}>{person.avatarAction?<IdentityAction action={person.avatarAction}>{person.avatar ?? <Avatar name={person.name} decorative />}</IdentityAction>:person.avatar ?? <Avatar name={person.name} decorative />}<Text style={{flexShrink: 1}}>{person.name}</Text></Stack>)}</Stack>
+    <Stack axis="inline" gap="lg" wrap>{props.participants.map(person => <Stack key={person.id} axis="inline" gap="xs" align="center" layoutStyle={{maxWidth: "100%"}}>{person.avatarAction?<IdentityAction action={person.avatarAction}>{person.avatar ?? <Avatar name={person.name} size="touch" decorative />}</IdentityAction>:person.avatar ?? <Avatar name={person.name} size="touch" decorative />}<Text style={{flexShrink: 1}}>{person.name}</Text></Stack>)}</Stack></Stack>
     {/* One answer out of several is a radio choice; selected primary Buttons gave the card three primaries.
         RadioGroup (not SegmentedControl) keeps the "no answer yet" state that responseId=null needs; plain keeps
         three short answers on one line inside the card. */}

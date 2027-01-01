@@ -1,7 +1,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it } from "vitest";
-import { hjmDesignPresets, type HjmDesignProfile } from "@hjmds/design-contracts/design-profile";
+import { defineHjmDesignProfile, type HjmDesignProfile } from "@hjmds/design-contracts/design-profile";
+import { productProfile } from "./fixtures/product-profile.js";
 import { HjmProvider } from "../src/provider.js";
 import { Tabs, type TabsAppearance } from "../src/navigation.js";
 import "../src/styles.css";
@@ -13,9 +14,10 @@ const items = [
   { id: "history", label: "Long history label", panel: "History" },
   { id: "details", label: "Details", panel: "Details" },
 ];
+const defaultProfile = defineHjmDesignProfile();
 const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 
-it("inherits all ten profiles without replacing visited drafts or explicit appearance", async () => {
+it("inherits the profile selection motion without replacing visited drafts or explicit appearance", async () => {
   const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
   const render = (profile?: HjmDesignProfile, appearance?: TabsAppearance, vertical = false) => root.render(
     <HjmProvider {...(profile ? { designProfile: profile } : {})}>
@@ -26,16 +28,16 @@ it("inherits all ten profiles without replacing visited drafts or explicit appea
     await act(() => render()); const draft = host.querySelector<HTMLInputElement>("input")!; draft.value = "kept draft";
     const history = host.querySelectorAll<HTMLButtonElement>('[role="tab"]')[2]!;
     await act(() => history.click());
-    for (const profile of Object.values(hjmDesignPresets)) {
+    for (const [profile, appearance] of [[defaultProfile, "slide"], [productProfile, "standard"]] as const) {
       await act(() => render(profile));
-      expect(host.querySelector(".hjm-tabs")?.getAttribute("data-appearance")).toBe(profile.interactions.selectionMotion === "slide" ? "slide" : "standard");
+      expect(host.querySelector(".hjm-tabs")?.getAttribute("data-appearance")).toBe(appearance);
       expect(host.querySelector("input")).toBe(draft); expect(draft.value).toBe("kept draft");
       expect(history.getAttribute("aria-selected")).toBe("true");
       expect(host.querySelectorAll('[role="tabpanel"]')).toHaveLength(2);
     }
-    await act(() => render(hjmDesignPresets.forest, "standard")); expect(host.querySelector(".hjm-tabs__indicator")).toBeNull();
-    await act(() => render(hjmDesignPresets.paper, "gooey")); expect(host.querySelector(".hjm-tabs__gooey")).not.toBeNull();
-    await act(() => render(hjmDesignPresets.forest, "slide", true)); expect(host.querySelector(".hjm-tabs__indicator")).toBeNull();
+    await act(() => render(defaultProfile, "standard")); expect(host.querySelector(".hjm-tabs__indicator")).toBeNull();
+    await act(() => render(productProfile, "gooey")); expect(host.querySelector(".hjm-tabs__gooey")).not.toBeNull();
+    await act(() => render(defaultProfile, "slide", true)); expect(host.querySelector(".hjm-tabs__indicator")).toBeNull();
     // Without a profile the indicator moves too (2026-12-23).
     await act(() => render()); expect(host.querySelector(".hjm-tabs")?.getAttribute("data-appearance")).toBe("slide");
     expect(host.querySelector("input")).toBe(draft);
@@ -45,7 +47,7 @@ it("inherits all ten profiles without replacing visited drafts or explicit appea
 it("keeps keyboard semantics and continues rapid selection from its current visual position", async () => {
   const host = document.createElement("div"); host.style.width = "620px"; document.body.append(host); const root = createRoot(host);
   const render = (reducedMotion = false, direction: "ltr" | "rtl" = "ltr") => root.render(
-    <HjmProvider designProfile={hjmDesignPresets.forest} reducedMotion={reducedMotion} direction={direction}>
+    <HjmProvider designProfile={defaultProfile} reducedMotion={reducedMotion} direction={direction}>
       <Tabs label="Sections" items={items} mountPolicy="visited" layout="fitted" />
     </HjmProvider>,
   );

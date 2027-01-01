@@ -35,6 +35,7 @@ import {
   actionGroupRecipe,
   alertDialogRecipe,
   dialogRecipe,
+  resolveStatusSurface,
   sheetRecipe,
   type DialogSize,
 } from "@hjmds/design-contracts/recipes";
@@ -72,8 +73,9 @@ import { isDevelopment } from "./internal/diagnostics.js";
 import { OverlayPresenter, WindowModal, useOverlayKeyboardViewport, useOverlaySafeAreaInsets } from "./internal/overlay-containment.js";
 import { WindowStatusBar } from "./internal/window-status-bar.js";
 import { OverlayNestingContext, ParkedQuestionsContext, type ParkedQuestions } from "./internal/overlay-nesting.js";
-import { useRegionViewport } from "./internal/overlay-region-context.js";
+import OctagonAlert from "lucide-react-native/icons/octagon-alert";
 import X from "lucide-react-native/icons/x";
+import { GlyphAppearanceProvider, IconInkProvider } from "./internal/glyph-appearance.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
@@ -90,6 +92,7 @@ import { useOverlayGate } from "./internal/overlay-gate.js";
 import { motionCurve, releaseEasing, resolveOverlayEdgeWidth, usePopupMotion } from "./internal/overlay-motion.js";
 import { ScrollEdgeFade } from "./internal/scroll-edge-fade.js";
 import { DialogFrame } from "./internal/dialog-frame.js";
+import { ActionRow } from "./internal/action-row.js";
 import { holdsOnlyActions, SheetFooterActions } from "./internal/sheet-footer-actions.js";
 
 // A close glyph is icon artwork, not body copy: Lucide's X at a fixed size stays inside IconButton's frame.
@@ -264,47 +267,33 @@ function OverlayActions({
   primaryAction,
   secondaryAction,
   busy,
-  stacked = false,
   onAction,
   pendingAction,
 }: Readonly<{
   primaryAction?: OverlayAction;
   secondaryAction?: OverlayAction;
   busy: boolean;
-  stacked?: boolean;
   onAction: (action: OverlayAction) => void;
   pendingAction: OverlayAction | null;
 }>) {
-  const { environment } = useHjmNativeTheme();
-  if (!primaryAction && !secondaryAction) return null;
   const renderAction = (action: OverlayAction, fallbackTone: ButtonTone) => (
-    <View style={{ flex: stacked ? undefined : 1, width: stacked ? "100%" : undefined }}>
-      <Button
-        {...(action.accessibilityHint === undefined
-          ? {}
-          : { accessibilityHint: action.accessibilityHint })}
-        disabled={busy || action.disabled === true}
-        loading={pendingAction === action}
-        onPress={() => onAction(action)}
-        tone={action.tone ?? fallbackTone}
-      >
-        {action.label}
-      </Button>
-    </View>
+    <Button
+      {...(action.accessibilityHint === undefined
+        ? {}
+        : { accessibilityHint: action.accessibilityHint })}
+      disabled={busy || action.disabled === true}
+      loading={pendingAction === action}
+      onPress={() => onAction(action)}
+      tone={action.tone ?? fallbackTone}
+    >
+      {action.label}
+    </Button>
   );
   return (
-    <View
-      style={{
-        direction: environment.direction,
-        flexDirection: stacked ? "column" : "row",
-        gap: stacked ? actionGroupRecipe.stackedGap : actionGroupRecipe.inlineGap,
-      }}
-    >
-      {/* Stacked, primary renders first so visual and screen-reader order match AlertDialog's confirm-first rule (2026-12-09). */}
-      {stacked && primaryAction ? renderAction(primaryAction, "primary") : null}
-      {secondaryAction ? renderAction(secondaryAction, "secondary") : null}
-      {!stacked && primaryAction ? renderAction(primaryAction, "primary") : null}
-    </View>
+    <ActionRow confirmFirst>
+      {secondaryAction ? renderAction(secondaryAction, actionGroupRecipe.sideBySide.dismissTone) : null}
+      {primaryAction ? renderAction(primaryAction, "primary") : null}
+    </ActionRow>
   );
 }
 
@@ -433,9 +422,6 @@ export function Dialog({
   const surfaceShadow = designProfile?.tokens.shadow.floating ?? dialogRecipe.content.shadow;
   const accessibleTitle = resolveOverlayAccessibleTitle(title, accessibilityTitle);
   const viewportPadding = useDialogViewportPadding();
-  // The card's room is the region the dialog is presented in (a mini-app body inside an OverlayRegion is narrower than
-  // the window), so its button stacking follows that width; outside a region it is the window (2026-12-08).
-  const { width: viewportWidth } = useRegionViewport();
   // `visible` is also false while another screen is in front; `opened` stays the owner's word (as Sheet).
   const [opened, changeOpen] = useReasonedOpenState({
     ...(open === undefined ? {} : { open }),
@@ -604,7 +590,6 @@ export function Dialog({
   const contentBackground = resolveColorReference(surface === "elevated" ? dialogRecipe.content.elevatedBackground : dialogRecipe.content.background, palette);
   const contentBorder = resolveColorReference(dialogRecipe.content.border, palette);
   const contentBorderWidth = resolveOverlayEdgeWidth(dialogRecipe.content, environment.theme, surfaceShadow.opacity > 0, surface === "elevated");
-  const stackActions = environment.textScale >= 1.6 || viewportWidth < 480;
 
   return (
     <InitialFocusProvider scope={focusScope}>
@@ -736,7 +721,6 @@ export function Dialog({
                   busy={busy}
                   onAction={runAction}
                   pendingAction={actionPending}
-                  stacked={stackActions}
                   {...(primaryAction === undefined ? {} : { primaryAction })}
                   {...(secondaryAction === undefined ? {} : { secondaryAction })}
                 />
@@ -769,6 +753,12 @@ export type AlertDialogProps = NativeModalProps &
     request: AlertDialogRequest;
     /** Product eligibility (for example a retry cooldown); cancel remains available. */
     confirmDisabled?: boolean;
+    /**
+     * The action's own glyph (trash, log out) in the tinted circle above the title. Decorative: the title says it. A glyph
+     * given no colour or size takes the slot's (`useGlyphAppearance`); a bare Lucide component reads none, so draw it with the
+     * function form. Left out, `danger` shows an alert mark; `null` shows none.
+     */
+    icon?: ReactNode | ((glyph: Readonly<{ size: number; color: string }>) => ReactNode);
     size?: DialogSize;
     returnFocusRef?: RefObject<ComponentRef<typeof View> | null>;
     /** The callback rendered when the question was answered, so a later target cannot receive its answer. */
@@ -841,6 +831,7 @@ export function AlertDialog({
   onOpenChange,
   request,
   confirmDisabled = false,
+  icon,
   size = alertDialogRecipe.defaults.size,
   returnFocusRef,
   onResult,
@@ -857,8 +848,6 @@ export function AlertDialog({
   // The profile floating role is shared with Web. Modal lifecycle, inset and
   // action state remain recipe-owned; changing decoration must not replace them.
   const surfaceShadow = designProfile?.tokens.shadow.floating ?? alertDialogRecipe.content.shadow;
-  // Button stacking follows the region the alert is presented in, the window outside one (as Dialog, 2026-12-08).
-  const { width: viewportWidth } = useRegionViewport();
   const [opened, changeOpen, refused] = useReasonedOpenState({
     ...(open === undefined ? {} : { open }),
     ...(defaultOpen === undefined ? {} : { defaultOpen }),
@@ -917,6 +906,9 @@ export function AlertDialog({
   /** Confirmed, or on its way out. The question on screen, its action and its `onResult` stay those that were answered. */
   const answered = phase.status !== "idle" && phase.status !== "error";
   const question = answered ? session.request : request;
+  // The mark belongs to the question: both stay as they were while the dialog leaves.
+  const shownIcon = useRef(icon);
+  if (!answered) shownIcon.current = icon;
   const track = useCallback((target: AlertDialogSession) => {
     answers.set(target, { onResult: onResultRef.current, sealed: false, closed: false, stillHere: null, left: false, confirmed: () => undefined, done: false });
     return target;
@@ -1147,9 +1139,6 @@ export function AlertDialog({
   };
   const resolvedTone = question.tone ?? alertDialogRecipe.defaults.tone;
   const sizeRecipe = alertDialogRecipe.sizes[size];
-  const stackActions =
-    viewportWidth < alertDialogRecipe.actions.stackBelow ||
-    environment.textScale >= 1.6;
   const contentBackground = resolveColorReference(
     surface === "elevated" ? alertDialogRecipe.content.elevatedBackground : alertDialogRecipe.content.background,
     palette,
@@ -1160,22 +1149,33 @@ export function AlertDialog({
   );
   const contentBorderWidth = resolveOverlayEdgeWidth(alertDialogRecipe.content, environment.theme, surfaceShadow.opacity > 0, surface === "elevated");
   const errorColor = resolveColorReference(alertDialogRecipe.error.color, palette);
+  const markColor = resolveColorReference(alertDialogRecipe.tones[resolvedTone].icon, palette);
+  const markSize = glyph[alertDialogRecipe.icon.glyph];
+  const productMark = shownIcon.current;
+  const mark = productMark === undefined
+    ? alertDialogRecipe.defaultMarks[resolvedTone] === "alert" ? <LucideGlyph icon={OctagonAlert} size={markSize} color={markColor} /> : null
+    : typeof productMark === "function" ? productMark({ size: markSize, color: markColor }) : productMark;
 
   // The shared Button owns height, padding, spinner, profile shape and raised face, as in Web's AlertDialog and Dialog's
   // OverlayActions. Hand-drawn Pressables here kept their own measurements and showed no spinner (2026-12-23 B-10).
-  const actionLayout = stackActions ? undefined : { flex: 1, minWidth: alertDialogRecipe.actions.minButtonWidth };
-  const confirmAction = (
-    <Button
-      ref={confirmRef}
-      disabled={confirmDisabled}
-      disableWhileLoading
-      loading={busy}
-      onPress={confirm}
-      tone={resolvedTone === "danger" ? "danger" : "primary"}
-      {...(actionLayout ? { layoutStyle: actionLayout } : {})}
-    >
-      {question.confirmLabel}
-    </Button>
+  const actions = (
+    <ActionRow confirmFirst>
+      {question.mode === "confirm" ? (
+        <Button ref={cancelRef} disabled={busy} onPress={() => cancel("cancel-action")} tone={actionGroupRecipe.sideBySide.dismissTone}>
+          {question.cancelLabel}
+        </Button>
+      ) : null}
+      <Button
+        ref={confirmRef}
+        disabled={confirmDisabled}
+        disableWhileLoading
+        loading={busy}
+        onPress={confirm}
+        tone={resolvedTone === "danger" ? "danger" : "primary"}
+      >
+        {question.confirmLabel}
+      </Button>
+    </ActionRow>
   );
 
   return (
@@ -1239,10 +1239,30 @@ export function AlertDialog({
               gap={alertDialogRecipe.content.gap}
               bodyGap={spacing.xs}
               body={<>
-                <Text accessibilityRole="header" tone="primary" variant={alertDialogRecipe.title.textVariant} style={{ fontWeight: alertDialogRecipe.title.fontWeight }}>{question.title}</Text>
-                <Text tone="muted">{question.description}</Text>
+                {mark ? (
+                  <View
+                    accessible={false}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    style={{
+                      alignItems: "center",
+                      alignSelf: "center",
+                      backgroundColor: resolveStatusSurface(alertDialogRecipe.surfaces[resolvedTone], environment.theme, palette),
+                      borderRadius: tokens.radius[alertDialogRecipe.icon.radius],
+                      height: alertDialogRecipe.icon.containerSize,
+                      justifyContent: "center",
+                      marginBottom: alertDialogRecipe.icon.gap - spacing.xs,
+                      width: alertDialogRecipe.icon.containerSize,
+                    }}
+                  >
+                    <GlyphAppearanceProvider color={markColor} size={markSize}><IconInkProvider color={markColor}>{mark}</IconInkProvider></GlyphAppearanceProvider>
+                  </View>
+                ) : null}
+                <Text accessibilityRole="header" align={alertDialogRecipe.align} tone="primary" variant={alertDialogRecipe.title.textVariant} style={{ fontWeight: alertDialogRecipe.title.fontWeight }}>{question.title}</Text>
+                <Text align={alertDialogRecipe.align} tone="muted">{question.description}</Text>
                 {error ? (
                   <Text
+                    align={alertDialogRecipe.align}
                     accessibilityLiveRegion="assertive"
                     accessibilityRole="alert"
                     style={{ color: errorColor }}
@@ -1251,34 +1271,7 @@ export function AlertDialog({
                   </Text>
                 ) : null}
               </>}
-              actions={
-                <View
-                  style={{
-                    direction: environment.direction,
-                    flexDirection: stackActions ? "column" : "row",
-                    gap: stackActions
-                      ? alertDialogRecipe.actions.stackedGap
-                      : alertDialogRecipe.actions.gap,
-                  }}
-                >
-                  {/* Stacked, the confirm action renders first so visual, VoiceOver/TalkBack and
-                      focus-traversal order agree (recipe actions.stackedOrder). Reversing with
-                      column-reverse was rejected: it would leave the reading order upside down. */}
-                  {stackActions ? confirmAction : null}
-                  {question.mode === "confirm" ? (
-                    <Button
-                      ref={cancelRef}
-                      disabled={busy}
-                      onPress={() => cancel("cancel-action")}
-                      tone="secondary"
-                      {...(actionLayout ? { layoutStyle: actionLayout } : {})}
-                    >
-                      {question.cancelLabel}
-                    </Button>
-                  ) : null}
-                  {stackActions ? null : confirmAction}
-                </View>
-              }
+              actions={actions}
             />
           </Animated.View>
           </Animated.View>
@@ -2084,7 +2077,7 @@ export function Sheet({
 
   const footerStyle = { gap: sheetRecipe.footer.gap, flexShrink: 0, paddingTop: sheetRecipe.footer.paddingTop } as const;
   // The Sheet owns the inset; composing BottomCTA must not inset the action a second time.
-  const footerContent = footer ? <ScreenFooterContext.Provider value={{ bottomPadding: endPadding }}><SheetFooterActions narrow={/* A side panel is at most 420 wide. */ side || windowWidth < sheetRecipe.footer.fillBelow}>{footer}</SheetFooterActions></ScreenFooterContext.Provider> : null;
+  const footerContent = footer ? <ScreenFooterContext.Provider value={{ bottomPadding: endPadding }}><SheetFooterActions>{footer}</SheetFooterActions></ScreenFooterContext.Provider> : null;
 
   return (
     <InitialFocusProvider scope={focusScope}>

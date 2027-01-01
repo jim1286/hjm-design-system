@@ -47,11 +47,12 @@ it.each(["light", "dark"] as const)("resolves the neutral role in tabs, navigati
       expect(toggle.props.accessibilityState?.selected).toBe(true);
       // A chosen card is marked by its brand line; the neutral selection fill does not reach it (2026-12-24).
       expect(tree.root.findAllByType(View).filter(node => node.props.testID === "card").map(style).some(value => value.backgroundColor === expected)).toBe(false);
-      expect(style(tree.root.findByType(ToggleGroup).findByType(Pressable)).backgroundColor).toBe(expected);
       const tab = controls.find(node => node.props.accessibilityRole === "tab" && node.props.accessibilityState?.selected)!;
       expect(style(tab).backgroundColor).toBe(expected);
       const primary = controls.find(node => node.props.accessibilityLabel === "Save")!;
       expect(style(primary).backgroundColor).not.toBe(expected);
+      // A pressed toggle is the solid brand plate, as a chosen Chip is (2027-01-01).
+      expect(style(tree.root.findByType(ToggleGroup).findByType(Pressable)).backgroundColor).toBe(style(primary).backgroundColor);
       const solid = tree.root.findAllByType(Tabs)[1]!.findAllByType(Pressable).find(node => node.props.accessibilityState?.selected)!;
       expect(style(solid).backgroundColor).toBe(style(primary).backgroundColor);
     }

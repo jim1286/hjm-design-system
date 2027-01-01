@@ -79,6 +79,7 @@ import { ActivityChip } from "@hjmds/react-native/activity-chip";
 | --- | --- | --- |
 | 크기 | 최소 높이 44(`control.minTouchTarget`), 최대 폭 180, 미디어 28, 모서리 full | `activityChipRecipe.root`·`media` |
 | 간격 | 미디어와 라벨 사이 `spacing.xxs` 4. 안쪽 여백 시작 `spacing.xxs` 4(미디어 있을 때, 없으면 `spacing.sm` 12)·끝 `spacing.sm` 12 | `activityChipRecipe.root`, `.hjm-activity-chip` |
+| 면 | 평소에는 쉬는 [Chip](chip.md)과 같은 옅은 색조 면에 선이 없고, `emphasis`는 `primary` 면이다(2027-01-01, 미게시) | `chipRecipe.states.idle` |
 | 순서·정렬 | [미디어][라벨]. TopBar의 `trailing` 첫 자리 또는 제목이 없는 헤더의 빈 자리에 하나만 둔다 | 구성 [백그라운드 작업 상태](../compositions/activity-status.md) |
 | 고정·스크롤 | 헤더와 함께 고정된다. 작업이 없으면 칩을 렌더하지 않는다(빈 자리 유지) | 구성 예제 |
 | 좁은 폭·큰 글자 | 폭은 180에서 멈추고 라벨은 한 줄 줄임표. 큰 글자에서는 높이가 늘어난다(44는 바닥값) | `label.maxLines` 1, `minHeight` |

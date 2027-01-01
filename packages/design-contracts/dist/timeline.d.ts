@@ -100,8 +100,8 @@ export declare const timelineRecipe: {
     readonly item: {
         readonly padding: 12;
         readonly emphasisBackground: Readonly<{
-            source: "accent";
-            key: "info";
+            source: "statusSurface";
+            key: import("./status-surface.js").StatusSurfaceTone;
             alpha?: number;
         }>;
         /**

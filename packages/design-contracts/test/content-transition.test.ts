@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { resolveContentTransition, resolveOriginTransition, type TransitionRect } from "../src/content-transition.js";
+import { resolveContentTransition, resolveOriginTransition, resolveStampTransition, type TransitionRect } from "../src/content-transition.js";
 it("mirrors only inline travel and preserves the final content geometry", () => {
   expect(resolveContentTransition("slide", "rtl").translateX).toBe(-resolveContentTransition("slide", "ltr").translateX);
   expect(resolveContentTransition("rise", "rtl")).toEqual(resolveContentTransition("rise", "ltr"));
@@ -61,4 +61,10 @@ it("slows a reveal's flicker from stagger.step to motion.fast and never lands on
   expect(resolveRevealFrames(["라면"], "라면")).toEqual([]);
   expect(() => resolveRevealFrames(["김밥", " "], "라면")).toThrow(TypeError);
   expect(() => resolveRevealFrames(["김밥"], "")).toThrow(TypeError);
+});
+it("lets a stamp come from higher or later, but never from its own size or below", () => {
+  expect(resolveStampTransition()).toEqual({ fromScale: 1.35, tiltDeg: -12, delayMs: 0 });
+  expect(resolveStampTransition({ fromScale: 2, tiltDeg: 0, delayMs: 120 })).toEqual({ fromScale: 2, tiltDeg: 0, delayMs: 120 });
+  expect(() => resolveStampTransition({ fromScale: 1 })).toThrow(RangeError);
+  expect(() => resolveStampTransition({ delayMs: -1 })).toThrow(RangeError);
 });

@@ -2,11 +2,12 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { revealFocused } from "./internal/reveal-focused.js";
 import { useLoadingPlaceholder } from "./internal/loading-placeholder.js";
-import { IdentityAction } from "./internal/identity-action.js";
+import { IdentityAction, IdentityNameAction } from "./internal/identity-action.js";
 import { cornerAccessoryPlacements } from "@hjmds/design-contracts/recipes";
 import { iconTileRecipe, notificationRowRecipe as notificationRecipe, initialFocusDefaults } from "@hjmds/design-contracts/screen-patterns";
 import { BottomEntryFocusBoundary, InitialFocusScope } from "./internal/initial-focus.js";
-import { iconButtonRecipe, listRowRecipe } from "@hjmds/design-contracts/recipes";
+import { iconButtonRecipe } from "@hjmds/design-contracts/recipes";
+import { NotificationPortrait, NotificationSentence, actorSentence, spokenUnread } from "./internal/notification-parts.js";
 import { resolveComposerLimit } from "@hjmds/design-contracts/communication";
 import { Progress } from "./feedback.js";
 import { resolveDesignProfileScreen } from "@hjmds/design-contracts/design-profile-layout";
@@ -19,10 +20,11 @@ import { LucideGlyph } from "./internal/lucide-glyph.js";
 // Loading/failed page rendered inside `mediaAlbum.renderPage` (2026-10-18); comment rows use the same component.
 export { MediaAlbumPageStatus } from "./internal/media-album.js";
 import { Button, IconButton } from "./actions.js";
+import { useBottomNavigationReselect } from "./internal/navigation-reselect.js";
 import { useOptionalHjmTheme } from "./provider.js";
 import { TextArea } from "./forms.js";
-import { useId, useLayoutEffect, useRef, useState } from "react";
-import { isReplySwipe, timestampRevealOffset, shouldSubmitMessageKey, canSubmitMessage, validateMessageAttachments, resolveScreenContentState, resolveCompositionStateMinHeight, screenPatternRecipe, chatMessageRecipe, composerQuickInsertRecipe, resolveChatMessageGroupDisplay, resolveChatReactionSummary, typingIndicatorRecipe, chatDateSeparatorRecipe, screenHeaderRecipe, validateScreenExit } from "@hjmds/design-contracts/screen-patterns";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { isReplySwipe, timestampRevealOffset, shouldSubmitMessageKey, canSubmitMessage, validateMessageAttachments, resolveScreenContentState, resolveCompositionStateMinHeight, screenPatternRecipe, chatMessageRecipe, composerQuickInsertRecipe, resolveChatMessageGroupDisplay, resolveChatReactionSummary, typingIndicatorRecipe, chatDateSeparatorRecipe, screenHeaderRecipe, screenLeadRecipe, validateScreenExit } from "@hjmds/design-contracts/screen-patterns";
 import { Heading } from "./heading.js";
 import { Spinner } from "./internal/spinner.js";
 import { bottomCtaRecipe, topBarRecipe } from "@hjmds/design-contracts/recipes";
@@ -50,18 +52,61 @@ function placeholderOptions(state, children) {
         children,
     };
 }
+/** Marks the screen node when content has gone under its bar and when the lead has left, so scrolling re-renders nothing. */
+function useTopEdge(body, lead, enabled) {
+    useEffect(() => {
+        const scroller = body.current, screen = scroller?.parentElement;
+        if (!enabled || !scroller || !screen)
+            return undefined;
+        const measure = () => {
+            screen.toggleAttribute("data-scrolled", scroller.scrollTop > 1);
+            const end = lead.current;
+            screen.toggleAttribute("data-lead-passed", end !== null && scroller.scrollTop >= end.offsetTop + end.offsetHeight);
+        };
+        measure();
+        scroller.addEventListener("scroll", measure, { passive: true });
+        return () => scroller.removeEventListener("scroll", measure);
+    }, [body, enabled, lead]);
+}
+/**
+ * The centred title leaves with the content (screenHeaderRecipe.titleAway). Scroll events do not bubble, so the body listens
+ * in the capture phase and hears a `scroll="content"` list too; a small scroller inside (a rail, a text field) is not the page.
+ */
+function useTitleAway(body, enabled) {
+    useEffect(() => {
+        const host = body.current, screen = host?.parentElement;
+        if (!enabled || !host || !screen)
+            return undefined;
+        const put = (top) => {
+            const away = Math.min(1, Math.max(0, top / screenHeaderRecipe.titleAway.distance));
+            screen.style.setProperty("--hjm-screen-title-away", String(away));
+            screen.toggleAttribute("data-title-away", away === 1);
+        };
+        const follow = (event) => {
+            const scroller = event.target;
+            if (scroller instanceof HTMLElement && (scroller === host || (scroller.scrollHeight > scroller.clientHeight && scroller.clientHeight > host.clientHeight / 2)))
+                put(scroller.scrollTop);
+        };
+        put(host.scrollTop);
+        host.addEventListener("scroll", follow, { passive: true, capture: true });
+        return () => { host.removeEventListener("scroll", follow, { capture: true }); screen.style.removeProperty("--hjm-screen-title-away"); screen.removeAttribute("data-title-away"); };
+    }, [body, enabled]);
+}
 /** Shared screen shell. Routing, data, permission checks and mutation state remain product-owned. */
-export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility = "visible", headerAlignment = "center", header, contentInset = "default", contentAlignment = "start", surface = "default", presentation: suppliedPresentation, exit, actions, notice, footer, state = { kind: "ready" }, stateAction, loadingIndicator, loadingPlaceholder, children, scroll = "screen", as: Element = "main", className, layoutStyle, initialFocus = initialFocusDefaults.screen }) {
+export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility = "visible", headerAlignment = "center", header, contentInset = "default", contentAlignment = "start", surface = "default", presentation: suppliedPresentation, exit, lead, leadTone = screenLeadRecipe.defaults.tone, actions, notice, footer, state = { kind: "ready" }, stateAction, loadingIndicator, loadingPlaceholder, children, navigationKey, scroll = "screen", as: Element = "main", className, layoutStyle, initialFocus = initialFocusDefaults.screen }) {
     const id = useId();
     const placeholder = useLoadingPlaceholder(placeholderOptions(state, loadingPlaceholder));
     if (exit)
         validateScreenExit(exit, false);
+    if (lead != null && scroll !== "screen")
+        throw new TypeError('ScreenLayout lead requires scroll="screen"');
     const leading = exit ? _jsx(ScreenExitButton, { ...exit }) : null;
     const hasMark = titleLeading !== undefined && titleLeading !== null && titleLeading !== false;
     const showHeader = titleVisibility === "visible" || hasMark || !!leading || !!actions;
     // Same header band as Native (screenHeaderRecipe): a fixed 52 band (48 icon-only) so the title sits at the same
     // height with or without exit/actions buttons (2026-10-17: Web grew 58→76 when a 44 button was present).
-    const compactHeader = header == null && headerAlignment === "center" && titleVisibility === "hidden" && !hasMark;
+    const barCentered = headerAlignment === "center";
+    const compactHeader = header == null && barCentered && titleVisibility !== "visible" && !hasMark;
     // The one-line band inside that header (44 in both sizes), as Native: each column centres in it, so a wrapped title
     // grows downward while exit and actions keep their one-line place (2026-12-12 Utilverse device QA).
     const headerBand = compactHeader ? screenHeaderRecipe.compactMinHeight - screenHeaderRecipe.compactPaddingVertical * 2 : screenHeaderRecipe.minHeight - screenHeaderRecipe.paddingVertical * 2;
@@ -76,8 +121,19 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     const bodyScroll = resolved.replacesContent ? "screen" : scroll;
     const bodyRef = useRef(null);
     const footerRef = useRef(null);
+    const stillMotion = useOptionalHjmTheme()?.environment.reducedMotion;
+    useBottomNavigationReselect(navigationKey, () => {
+        const body = bodyRef.current;
+        // A bounded shell scrolls its body; an unbounded one lets the document scroll.
+        const target = body && body.scrollTop > 0 ? body : window;
+        target.scrollTo({ top: 0, behavior: stillMotion ? "auto" : "smooth" });
+    });
     // A transparent screen shows the host's wallpaper, which a fade to the page colour would smear.
     useContentBelow(bodyRef, footerRef, Boolean(footer) && surface !== "transparent" && !designProfile?.material.canvas);
+    const hasLead = lead != null && !resolved.replacesContent;
+    const leadRef = useRef(null);
+    useTopEdge(bodyRef, leadRef, bodyScroll === "screen");
+    useTitleAway(bodyRef, header == null && barCentered);
     const lastBodyFocus = useRef(null);
     useLayoutEffect(() => {
         // Replacing a focused retry/input removes its DOM node. Keep keyboard users
@@ -101,10 +157,10 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
         ? _jsxs(Stack, { axis: "inline", gap: "xs", align: "center", justify: justify, wrap: true, children: [mark
                     // A mark labels its title: one non-wrapping group whose heading shrinks and wraps beside the mark. In the wrapping
                     // row the heading's max-content basis dropped a long title under a lone mark (2026-10-23, as CompositionLayout).
-                    ? _jsxs(Stack, { axis: "inline", gap: "xs", align: "center", layoutStyle: { flexShrink: 1, minWidth: 0, maxWidth: "100%" }, children: [mark, _jsx(Heading, { level: level, semanticLevel: 1, id: id, layoutStyle: { minWidth: 0 }, children: title })] })
+                    ? _jsxs(Stack, { axis: "inline", gap: "xs", align: "center", layoutStyle: { flexShrink: 1, minWidth: 0, maxWidth: "100%" }, children: [mark, _jsx(Heading, { level: level, semanticLevel: 1, id: id, layoutStyle: { minWidth: 0 }, children: titleLeadingAction ? _jsx(IdentityNameAction, { action: titleLeadingAction, children: title }) : title })] })
                     : _jsx(Heading, { level: level, semanticLevel: 1, id: id, children: title }), titleBadge] })
         : mark ? _jsx("div", { role: "heading", "aria-level": 1, "aria-label": title, style: { display: "flex", justifyContent: justify === "center" ? "center" : "flex-start" }, children: mark }) : null;
-    return _jsx(Element, { "aria-labelledby": header || titleVisibility === "hidden" ? undefined : id, "aria-label": header || titleVisibility === "hidden" ? title : undefined, "data-content-inset": contentInset, "data-presentation": presentation, className: classNames("hjm-screen", className), style: { backgroundColor: surface === "transparent" || designProfile?.material.canvas ? "transparent" : surface === "grouped" ? "var(--hjm-canvas-grouped, var(--hjm-color-bg))" : undefined, "--hjm-screen-width": `${profileLayout?.maxWidth ?? recipe.maxWidth}px`, "--hjm-screen-padding": `${contentInset === "none" ? 0 : recipe.padding}px`, "--hjm-screen-gap": `${profileLayout?.gap ?? recipe.sectionGap}px`, "--hjm-screen-item-gap": `${recipe.itemGap}px`, "--hjm-screen-state-gap": `${recipe.stateGap}px`, "--hjm-screen-header-min": `${recipe.headerMinWidth}px`, ...layoutStyle }, children: _jsx(SurfaceFrameContext.Provider, { value: null, children: _jsxs(InitialFocusScope, { mode: initialFocus, children: [header ?? (showHeader ? headerAlignment === "center" ? _jsxs("header", { className: "hjm-screen__header", style: { display: "grid", gridTemplateColumns: "minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr)", alignItems: "start", boxSizing: "border-box", minBlockSize: compactHeader ? screenHeaderRecipe.compactMinHeight : screenHeaderRecipe.minHeight, paddingBlock: compactHeader ? screenHeaderRecipe.compactPaddingVertical : screenHeaderRecipe.paddingVertical }, children: [_jsx("div", { style: { display: "flex", alignItems: "center", minBlockSize: headerBand }, children: leading }), _jsx("div", { className: "hjm-screen__heading", style: { display: "flex", flexDirection: "column", justifyContent: "center", minBlockSize: headerBand, textAlign: "center", minWidth: 0 }, children: titleRow(screenHeaderRecipe.centeredTitleLevel, "center") }), _jsx("div", { style: { justifySelf: "end", display: "flex", alignItems: "center", minBlockSize: headerBand, gap: topBarRecipe.gap }, children: actions })] }) : _jsxs("header", { className: "hjm-screen__header", style: profileLayout ? { flexDirection: profileLayout.headerAxis, alignItems: profileLayout.centered ? "center" : undefined, textAlign: profileLayout.centered ? "center" : undefined } : undefined, children: [leading, _jsx("div", { className: "hjm-screen__heading", children: titleRow(screenHeaderRecipe.titleLevel, profileLayout?.centered ? "center" : "start") }), _jsx("div", { style: { display: "flex", alignItems: "center", gap: topBarRecipe.gap }, children: actions })] }) : null), notice ? _jsx("div", { className: "hjm-screen__notice", children: notice }) : null, _jsxs("div", { ref: bodyRef, role: "region", "aria-label": title, tabIndex: bodyScroll === "content" ? -1 : 0, onFocusCapture: event => { lastBodyFocus.current = event.target; }, onBlurCapture: event => {
+    return _jsx(Element, { "aria-labelledby": header || titleVisibility !== "visible" ? undefined : id, "aria-label": header || titleVisibility !== "visible" ? title : undefined, "data-content-inset": contentInset, "data-ground": surface === "transparent" || designProfile?.material.canvas ? "none" : undefined, "data-lead-tone": hasLead ? leadTone : undefined, "data-presentation": presentation, className: classNames("hjm-screen", className), style: { backgroundColor: surface === "transparent" || designProfile?.material.canvas ? "transparent" : surface === "grouped" ? "var(--hjm-canvas-grouped, var(--hjm-color-bg))" : undefined, ...(surface === "grouped" ? { "--hjm-screen-ground": "var(--hjm-canvas-grouped, var(--hjm-color-bg))" } : {}), "--hjm-screen-width": `${profileLayout?.maxWidth ?? recipe.maxWidth}px`, "--hjm-screen-padding": `${contentInset === "none" ? 0 : recipe.padding}px`, "--hjm-screen-gap": `${profileLayout?.gap ?? recipe.sectionGap}px`, "--hjm-screen-item-gap": `${recipe.itemGap}px`, "--hjm-screen-state-gap": `${recipe.stateGap}px`, "--hjm-screen-header-min": `${recipe.headerMinWidth}px`, ...layoutStyle }, children: _jsx(SurfaceFrameContext.Provider, { value: null, children: _jsxs(InitialFocusScope, { mode: initialFocus, children: [header ?? (showHeader ? barCentered ? _jsxs("header", { className: "hjm-screen__header", "data-title": "center", style: { display: "grid", gridTemplateColumns: "minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr)", alignItems: "start", boxSizing: "border-box", minBlockSize: compactHeader ? screenHeaderRecipe.compactMinHeight : screenHeaderRecipe.minHeight, paddingBlock: compactHeader ? screenHeaderRecipe.compactPaddingVertical : screenHeaderRecipe.paddingVertical }, children: [_jsx("div", { style: { display: "flex", alignItems: "center", minBlockSize: headerBand }, children: leading }), _jsx("div", { className: "hjm-screen__heading", style: { display: "flex", flexDirection: "column", justifyContent: "center", minBlockSize: headerBand, textAlign: "center", minWidth: 0 }, children: titleRow(screenHeaderRecipe.centeredTitleLevel, "center") }), _jsx("div", { style: { justifySelf: "end", display: "flex", alignItems: "center", minBlockSize: headerBand, gap: topBarRecipe.gap }, children: actions })] }) : _jsxs("header", { className: "hjm-screen__header", "data-title": profileLayout ? undefined : "start", style: profileLayout ? { flexDirection: profileLayout.headerAxis, alignItems: profileLayout.centered ? "center" : undefined, textAlign: profileLayout.centered ? "center" : undefined } : undefined, children: [leading, _jsx("div", { className: "hjm-screen__heading", children: titleRow(screenHeaderRecipe.titleLevel, profileLayout?.centered ? "center" : "start") }), _jsx("div", { style: { display: "flex", alignItems: "center", gap: topBarRecipe.gap }, children: actions })] }) : null), notice ? _jsx("div", { className: "hjm-screen__notice", children: notice }) : null, _jsxs("div", { ref: bodyRef, role: "region", "aria-label": title, tabIndex: bodyScroll === "content" ? -1 : 0, onFocusCapture: event => { lastBodyFocus.current = event.target; }, onBlurCapture: event => {
                             if (event.target === event.currentTarget)
                                 event.currentTarget.removeAttribute("data-focus-landing");
                             // A connected input blurred to the document intentionally relinquishes
@@ -112,7 +168,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
                             if (event.relatedTarget ? !event.currentTarget.contains(event.relatedTarget) : event.target.isConnected) {
                                 lastBodyFocus.current = null;
                             }
-                        }, className: "hjm-screen__body", "data-content-alignment": contentAlignment, "data-scroll": bodyScroll, "data-replacement": resolved.replacesContent || undefined, "aria-busy": resolved.busy || undefined, children: [placeholder.held ?? (state.kind === "ready" ? (contentAlignment === "center" ? _jsx("div", { className: "hjm-screen__centered-content", children: children }) : children) : _jsxs("div", { className: "hjm-screen__state", children: [resolved.busy ? (loadingIndicator ? _jsx("div", { role: "status", "aria-busy": "true", "aria-label": [state.title, state.description].filter(Boolean).join(". "), children: _jsx("div", { "aria-hidden": "true", children: loadingIndicator }) }) : _jsx(Spinner, { label: [state.title, state.description].filter(Boolean).join(". ") })) : _jsx(ScreenStateCopy, { state: state }), stateAction] })), placeholder.leaving] }), footer ? _jsx("footer", { ref: footerRef, className: "hjm-screen__footer", style: { "--hjm-bottom-cta-fade": `${bottomCtaRecipe.fade.height}px` }, children: _jsx(ScreenFooterContext.Provider, { value: contentInset === "none" ? null : { bottomPadding: "max(var(--hjm-screen-padding), env(safe-area-inset-bottom, 0px))" }, children: _jsx(BottomEntryFocusBoundary, { children: footer }) }) }) : null] }) }) });
+                        }, className: "hjm-screen__body", "data-content-alignment": contentAlignment, "data-scroll": bodyScroll, "data-replacement": resolved.replacesContent || undefined, "aria-busy": resolved.busy || undefined, children: [hasLead ? _jsx("div", { ref: leadRef, className: "hjm-screen__lead", "data-tone": leadTone, children: _jsx("div", { className: "hjm-screen__lead-content", children: lead }) }) : null, placeholder.held ?? (state.kind === "ready" ? (contentAlignment === "center" ? _jsx("div", { className: "hjm-screen__centered-content", children: children }) : children) : _jsxs("div", { className: "hjm-screen__state", children: [resolved.busy ? (loadingIndicator ? _jsx("div", { role: "status", "aria-busy": "true", "aria-label": [state.title, state.description].filter(Boolean).join(". "), children: _jsx("div", { "aria-hidden": "true", children: loadingIndicator }) }) : _jsx(Spinner, { label: [state.title, state.description].filter(Boolean).join(". ") })) : _jsx(ScreenStateCopy, { state: state }), stateAction] })), placeholder.leaving] }), footer ? _jsx("footer", { ref: footerRef, className: "hjm-screen__footer", style: { "--hjm-bottom-cta-fade": `${bottomCtaRecipe.fade.height}px` }, children: _jsx(ScreenFooterContext.Provider, { value: contentInset === "none" ? null : { bottomPadding: "max(var(--hjm-screen-padding), env(safe-area-inset-bottom, 0px))" }, children: _jsx(BottomEntryFocusBoundary, { children: footer }) }) }) : null] }) }) });
 }
 /**
  * Style for a product scroller that owns the body with `scroll="content"`: it reaches across the body gutter
@@ -127,20 +183,18 @@ export function SettingsScreen({ profile, sections, footnote, ...props }) {
     // Keep semantic section headings while using the smaller settings label role.
     return _jsx(ScreenLayout, { surface: sections.some(section => section.rows) ? "grouped" : "default", ...props, children: _jsxs(Stack, { gap: "md", children: [profile, sections.map(section => _jsx(Section, { className: "hjm-settings-section", title: _jsx(Text, { variant: "label", emphasis: "strong", tone: "muted", children: section.title }), description: section.description, children: section.rows ? _jsxs(Stack, { gap: "xs", children: [_jsx(List, { label: section.title, children: section.rows }), section.children] }) : section.children }, section.id)), footnote ? _jsx(Text, { variant: "caption", tone: "muted", children: footnote }) : null] }) });
 }
-export function ConversationListScreen({ search, notice, ...props }) {
-    return _jsx(ScreenLayout, { ...props, contentInset: "body-edge", notice: search || notice ? _jsxs(Stack, { gap: "sm", children: [search, notice] }) : undefined });
+export function ConversationListScreen({ search, notice, initialFocus = "none", ...props }) {
+    // The list is what the reader came for; entry must not open the search field (2027-01-01 Yajalal).
+    return _jsx(ScreenLayout, { ...props, initialFocus: initialFocus, contentInset: "body-edge", notice: search || notice ? _jsxs(Stack, { gap: "sm", children: [search, notice] }) : undefined });
 }
 export function NotificationInboxScreen({ filters, children, notice, rowPresentation = "item", ...props }) {
     return _jsx(ScreenLayout, { ...props, ...(rowPresentation === "preview" ? { contentInset: "body-edge" } : {}), notice: notice || filters ? _jsxs(Stack, { gap: "sm", children: [notice, filters] }) : undefined, children: children });
 }
-export function NotificationItem({ read, statusLabel, timestamp, description, unreadLabel, title, className, ...props }) {
+export function NotificationItem({ actorName, read, statusLabel, timestamp, description, unreadLabel, avatarBadge, title, titleLines, leading, className, ...props }) {
     if (unreadLabel !== undefined && unreadLabel.trim().length === 0)
         throw new TypeError("NotificationItem unreadLabel must not be empty");
-    const meta = _jsxs(Text, { variant: "caption", tone: "muted", children: [statusLabel, " \u00B7 ", timestamp] });
-    const dot = !read && unreadLabel !== undefined
-        ? _jsx("span", { role: "img", "aria-label": unreadLabel, "data-hjm-unread-dot": "true", style: { inlineSize: notificationRecipe.unreadSize, blockSize: notificationRecipe.unreadSize, borderRadius: "50%", flexShrink: 0, background: "var(--hjm-color-content-brand)" } })
-        : null;
-    return _jsx(ListRow, { ...props, className: classNames("hjm-notification-item", className), "data-unread": !read || undefined, title: _jsx(Text, { variant: listRowRecipe.title.textVariant, emphasis: read ? "regular" : "strong", children: title }), description: _jsxs(Stack, { gap: "xxs", children: [description, dot ? _jsxs("span", { style: { display: "flex", alignItems: "center", gap: notificationRecipe.contentGap }, children: [meta, dot] }) : meta] }) });
+    const spoken = [spokenUnread(!read, unreadLabel, statusLabel), statusLabel].filter(Boolean).join(", ");
+    return _jsx(ListRow, { ...props, className: classNames("hjm-notification-item", className), "data-unread": !read || undefined, leading: leading ? _jsx(NotificationPortrait, { badge: avatarBadge, children: leading }) : leading, title: _jsxs(_Fragment, { children: [_jsx(NotificationSentence, { time: timestamp, lines: titleLines, children: typeof title === "string" ? actorSentence(title, actorName, props.leadingAction) : title }), _jsx(VisuallyHidden, { children: `, ${spoken}` })] }), description: description });
 }
 /** Caller supplies a virtualized timeline and keyboard-aware composer; no implicit auto-scroll or send. */
 export function ChatScreen({ composer, jumpToLatest, avatar, avatarAction, scroll = "content", ...props }) {
@@ -165,15 +219,24 @@ export function MessageComposer({ leading, quickInserts, value, label, sendLabel
     const exceeds = (text) => maxLength !== undefined && text.length > maxLength;
     const canSend = !sendDisabled && !exceeds(value) && canSubmitMessage({ value, label, sendLabel, disabled, pending, attachmentCount: attachments.length + (additionalContent ? 1 : 0) });
     const locked = disabled || pending;
+    // Sending empties the field and the attach button takes the send button's place, so the second tap of a double tap
+    // opened the photo picker (2027-01-01 Utilverse QA).
+    const sentAt = useRef(0);
+    const doublePressWindow = 800;
     const sendDiameter = iconButtonRecipe.sizes[sendPresentation === "circle" ? "small" : "medium"].diameter;
     // A bounded corner radius keeps multiline/large-text content inside the field instead of a tall pill.
     const hasContent = !!value.trim() || attachments.length > 0 || additionalContent;
     // Drawn once: a kept button is not repeated at the end of the attachment strip.
     const keepsAttach = !!sendIcon && !!attachmentAction?.persistent;
-    const attach = attachmentAction ? _jsx(IconButton, { label: attachmentAction.label, tone: "ghost", disabled: locked || attachmentAction.disabled, onClick: attachmentAction.onPress, children: attachmentAction.icon }) : null;
-    const send = sendIcon ? _jsx(IconButton, { label: sendLabel, size: sendPresentation === "circle" ? "small" : "medium", shape: "circle", tone: sendPresentation === "circle" ? "primary" : "ghost", disabled: !canSend, loading: pending, onClick: () => { if (canSend)
-            onSend(value); }, children: sendIcon }) : _jsx(Button, { disabled: !canSend, loading: pending, onClick: () => { if (canSend)
-            onSend(value); }, children: sendLabel });
+    const attach = attachmentAction ? _jsx(IconButton, { label: attachmentAction.label, tone: "ghost", disabled: locked || attachmentAction.disabled, onClick: () => { if (Date.now() - sentAt.current > doublePressWindow)
+            attachmentAction.onPress(); }, children: attachmentAction.icon }) : null;
+    const send = sendIcon ? _jsx(IconButton, { label: sendLabel, size: sendPresentation === "circle" ? "small" : "medium", shape: "circle", tone: sendPresentation === "circle" ? "primary" : "ghost", disabled: !canSend, loading: pending, onClick: () => { if (canSend) {
+            sentAt.current = Date.now();
+            onSend(value);
+        } }, children: sendIcon }) : _jsx(Button, { disabled: !canSend, loading: pending, onClick: () => { if (canSend) {
+            sentAt.current = Date.now();
+            onSend(value);
+        } }, children: sendLabel });
     // Readonly pending input preserves the keyboard/focus for receipt failure recovery; disabling it would blur desktop chat.
     // Enter is opt-in and IME-safe; receipt-driven clearing and failed-send recovery belong to the host.
     const composerBody = _jsxs(_Fragment, { children: [attachments.length ? _jsxs("div", { className: "hjm-message-composer__attachments", onFocus: revealFocused, children: [attachments.map(item => _jsxs("div", { className: "hjm-message-composer__attachment", children: [_jsx("div", { className: "hjm-message-composer__preview", children: item.preview }), _jsx("span", { className: "hjm-message-composer__remove", children: _jsx(IconButton, { label: item.removeLabel, tone: "ghost", size: "small", disabled: locked || item.disabled, onClick: () => { if (!locked && !item.disabled)
@@ -235,7 +298,7 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
         // Clip the swiped row and its hidden time, but leave the portrait's 44 target (6px around the drawn 32) reachable.
         style: { ...layoutStyle, position: "relative", overflow: "clip", overflowClipMargin: (iconButtonRecipe.sizes.medium.diameter - chatMessageRecipe.avatarSize) / 2, marginBlockStart: display.spacingBefore,
             // Reserve tip room only where it protrudes (own trailing edge, or leading edge without an avatar column).
-            ...(bubbleTail ? (direction === "outgoing" ? { paddingInlineEnd: chatMessageRecipe.tailWidth } : avatar ? {} : { paddingInlineStart: chatMessageRecipe.tailWidth }) : {}), touchAction: revealTime || replyAction ? "pan-y" : undefined }, "aria-label": author, children: [revealTime ? _jsx("time", { style: { position: "absolute", ...(direction === "outgoing" ? { right: 0, justifyContent: "flex-end" } : { left: 0 }), top: 0, bottom: 0, width: 80, display: "flex", alignItems: "center", opacity: offset !== 0 ? 1 : 0, pointerEvents: "none" }, children: _jsx(Text, { variant: "caption", tone: "muted", children: timestamp }) }) : null, _jsxs("div", { className: "hjm-chat-message", style: { transform: `translateX(${offset}px)`, transition: start.current || theme?.environment.reducedMotion ? "none" : "transform var(--hjm-motion-normal, 200ms) ease-out", "--hjm-message-max-width": screenPatternRecipe.messageMaxWidth, "--hjm-chat-avatar-size": `${chatMessageRecipe.avatarSize}px` }, "data-direction": direction, "data-tail": (bubbleTail && contentSurface === "bubble" && display.showTail) || undefined, "data-content-surface": contentSurface === "none" || photoOnly ? "none" : undefined, children: [avatar ? _jsx("div", { className: "hjm-chat-message__avatar", "aria-hidden": display.showAvatar ? undefined : true, children: display.showAvatar ? avatarAction ? _jsx(IdentityAction, { action: avatarAction, visibleSize: chatMessageRecipe.avatarSize, children: avatar }) : avatar : null }) : null, _jsxs("div", { className: "hjm-chat-message__content", children: [author && display.showAuthor && direction !== "outgoing" ? _jsx(Text, { variant: "caption", tone: "muted", children: author }) : null, _jsxs("div", { className: "hjm-chat-message__body", children: [reactionMenu ? _jsxs(MessageReactions, { ...reactionMenu, mediaHold: mediaHold, menuRef: menu, interactiveContent: interactiveContent || mediaAlbum !== undefined || (mediaLayout === "stack" && media.length > 1), ...(timestamp ? { menuTitle: timestamp } : {}), ...(replyAction && !replyAction.disabled ? { replyAction } : {}), children: [quoteBlock, mediaBlock, photoOnly ? null : children] }) : _jsxs("div", { className: "hjm-chat-message__bubble", "data-photo-only": photoOnly || undefined, children: [quoteBlock, mediaBlock, photoOnly ? null : children] }), (!revealTime && visibleTime) || deliveryLabel || actions || summaryButton ? _jsxs("div", { className: "hjm-chat-message__meta", "data-beside-controls": (photoOnly && mediaAlbum !== undefined && mediaAlbum.count > 1) || undefined, children: [summaryButton, (!revealTime && visibleTime) || deliveryLabel ? _jsx(Text, { variant: "caption", tone: "muted", children: [revealTime ? "" : visibleTime, deliveryLabel].filter(Boolean).join(" · ") }) : null, actions] }) : null] })] })] })] });
+            ...(bubbleTail ? (direction === "outgoing" ? { paddingInlineEnd: chatMessageRecipe.tailWidth } : avatar ? {} : { paddingInlineStart: chatMessageRecipe.tailWidth }) : {}), touchAction: revealTime || replyAction ? "pan-y" : undefined }, "aria-label": author, children: [revealTime ? _jsx("time", { style: { position: "absolute", ...(direction === "outgoing" ? { right: 0, justifyContent: "flex-end" } : { left: 0 }), top: 0, bottom: 0, width: 80, display: "flex", alignItems: "center", opacity: offset !== 0 ? 1 : 0, pointerEvents: "none" }, children: _jsx(Text, { variant: "caption", tone: "muted", children: timestamp }) }) : null, _jsxs("div", { className: "hjm-chat-message", style: { transform: `translateX(${offset}px)`, transition: start.current || theme?.environment.reducedMotion ? "none" : "transform var(--hjm-motion-normal, 200ms) ease-out", "--hjm-message-max-width": screenPatternRecipe.messageMaxWidth, "--hjm-chat-avatar-size": `${chatMessageRecipe.avatarSize}px` }, "data-direction": direction, "data-tail": (bubbleTail && contentSurface === "bubble" && display.showTail) || undefined, "data-content-surface": contentSurface === "none" || photoOnly ? "none" : undefined, children: [avatar ? _jsx("div", { className: "hjm-chat-message__avatar", "aria-hidden": display.showAvatar ? undefined : true, children: display.showAvatar ? avatarAction ? _jsx(IdentityAction, { action: avatarAction, visibleSize: chatMessageRecipe.avatarSize, children: avatar }) : avatar : null }) : null, _jsxs("div", { className: "hjm-chat-message__content", children: [author && display.showAuthor && direction !== "outgoing" ? _jsx(Text, { variant: "caption", tone: "muted", children: avatarAction ? _jsx(IdentityNameAction, { action: avatarAction, children: author }) : author }) : null, _jsxs("div", { className: "hjm-chat-message__body", children: [reactionMenu ? _jsxs(MessageReactions, { ...reactionMenu, mediaHold: mediaHold, menuRef: menu, interactiveContent: interactiveContent || mediaAlbum !== undefined || (mediaLayout === "stack" && media.length > 1), ...(timestamp ? { menuTitle: timestamp } : {}), ...(replyAction && !replyAction.disabled ? { replyAction } : {}), children: [quoteBlock, mediaBlock, photoOnly ? null : children] }) : _jsxs("div", { className: "hjm-chat-message__bubble", "data-photo-only": photoOnly || undefined, children: [quoteBlock, mediaBlock, photoOnly ? null : children] }), (!revealTime && visibleTime) || deliveryLabel || actions || summaryButton ? _jsxs("div", { className: "hjm-chat-message__meta", "data-beside-controls": (photoOnly && mediaAlbum !== undefined && mediaAlbum.count > 1) || undefined, children: [summaryButton, (!revealTime && visibleTime) || deliveryLabel ? _jsx(Text, { variant: "caption", tone: "muted", children: [revealTime ? "" : visibleTime, deliveryLabel].filter(Boolean).join(" · ") }) : null, actions] }) : null] })] })] })] });
 }
 /**
  * Empty, error and restricted copy, shared by ScreenLayout and CompositionLayout (as Native; screenPatternRecipe.stateCopyGap).
@@ -257,23 +320,29 @@ export function CompositionLayout({ title, titleSize = "default", headingLevel =
     return _jsxs(Stack, { gap: "md", ...(layoutStyle === undefined && !fills ? {} : { layoutStyle: { ...(fills ? { flexGrow: 1 } : {}), ...layoutStyle } }), children: [aside ? _jsxs(Stack, { axis: "inline", gap: "md", align: "start", children: [_jsx(Stack, { gap: "md", layoutStyle: { flex: 1, minWidth: 0 }, children: content }), _jsx(Stack, { layoutStyle: { flexShrink: 0, maxWidth: "40%" }, children: aside })] }) : content, footerAside ? _jsxs(Stack, { axis: "inline", gap: "xs", align: "center", justify: "between", wrap: true, children: [footer ? _jsx(Stack, { layoutStyle: { flexGrow: 1, minWidth: 0 }, children: footer }) : null, footerAside] }) : footer] });
 }
 /** Optional shared command host; passive previews remain compatible with existing router/gesture hosts. */
-export function NotificationRow({ preview, metadata, avatar, avatarAction, avatarBadge, thumbnail, unread = false, separator = false, action, layoutStyle }) {
+export function NotificationRow({ preview, actorName, metadata, detail, avatar, avatarAction, avatarBadge, thumbnail, trailing, unread = false, unreadLabel, separator = false, action, layoutStyle }) {
     const r = notificationRecipe;
     if (action && !action.label.trim())
         throw new TypeError("NotificationRow action requires a localized label");
-    const portrait = _jsxs("span", { style: { position: "relative", display: "flex", width: r.avatarSize, height: r.avatarSize, flexShrink: 0 }, children: [_jsx("span", { style: { display: "flex", width: "100%", height: "100%", overflow: "hidden", borderRadius: "50%" }, children: avatar }), avatarBadge ? _jsx("span", { style: { position: "absolute", bottom: 0, right: 0, display: "flex", alignItems: "center", justifyContent: "center", width: r.avatarBadgeSize, height: r.avatarBadgeSize, borderRadius: "50%", background: "var(--hjm-color-surface)", border: "2px solid var(--hjm-color-surface)", boxSizing: "border-box" }, children: avatarBadge }) : null] });
-    const copy = _jsxs("span", { "data-hjm-notification-copy": "true", style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: r.contentGap }, children: [_jsx(Text, { style: { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: r.previewLines, overflow: "hidden" }, children: preview }), _jsxs("span", { style: { display: "flex", alignItems: "center", gap: r.contentGap }, children: [_jsx(Text, { variant: "caption", tone: "muted", children: metadata }), unread ? _jsx("span", { "data-hjm-unread-dot": "true", style: { width: r.unreadSize, height: r.unreadSize, borderRadius: "50%", flexShrink: 0, background: "var(--hjm-color-content-brand)" } }) : null] })] });
+    if (unreadLabel !== undefined && !unreadLabel.trim())
+        throw new TypeError("NotificationRow unreadLabel must not be empty");
+    const spoken = spokenUnread(unread, unreadLabel, action?.label ?? "");
+    const portrait = _jsx(NotificationPortrait, { badge: avatarBadge, children: avatar });
+    const copy = _jsxs("span", { "data-hjm-notification-copy": "true", style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: r.contentGap }, children: [_jsxs(Text, { children: [_jsx(NotificationSentence, { time: metadata, lines: r.previewLines, children: typeof preview === "string" ? actorSentence(preview, actorName, avatarAction) : preview }), spoken ? _jsx(VisuallyHidden, { children: `, ${spoken}` }) : null] }), detail ? _jsx(Text, { tone: "muted", style: { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: r.detailLines, overflow: "hidden" }, children: detail }) : null] });
     const image = thumbnail ? _jsx("span", { style: { width: r.thumbnailSize, height: r.thumbnailSize, flexShrink: 0, overflow: "hidden", borderRadius: "var(--hjm-radius-sm)" }, children: thumbnail }) : null;
     const divider = separator ? _jsx("span", { "data-hjm-notification-separator": "true", style: { position: "absolute", insetBlockStart: 0, insetInlineStart: r.separatorInsetStart, insetInlineEnd: 0, borderBlockStart: "1px solid var(--hjm-color-border)" } }) : null;
     const rowStyle = { position: "relative", display: "flex", alignItems: "center", gap: r.gap, padding: `${r.paddingBlock}px ${r.paddingInline}px`, width: "100%", minWidth: 0, boxSizing: "border-box" };
     const commandStyle = { "--hjm-notification-disabled-opacity": r.interaction.disabledOpacity, "--hjm-notification-pressed-opacity": r.interaction.pressedOpacity };
     const activate = () => { if (action && !action.disabled)
         action.onActivate(); };
+    const command = action && { type: "button", className: "hjm-notification-row-action", "aria-label": spoken ? `${action.label}, ${spoken}` : action.label, disabled: action.disabled, onClick: activate };
     // Separate destinations share the same visual parts, with sibling controls rather than nested buttons.
-    if (avatarAction)
-        return _jsxs("div", { "data-hjm-notification-row": "true", style: { ...rowStyle, ...layoutStyle }, children: [divider, _jsx(IdentityAction, { action: avatarAction, children: portrait }), action ? _jsx("button", { type: "button", className: "hjm-notification-row-action", "aria-label": action.label, disabled: action.disabled, onClick: activate, style: { ...commandStyle, flex: 1, minWidth: 0, minHeight: r.avatarSize }, children: _jsxs("span", { "aria-hidden": "true", style: { display: "flex", alignItems: "center", gap: r.gap, width: "100%" }, children: [copy, image] }) }) : _jsxs("span", { style: { display: "flex", alignItems: "center", gap: r.gap, flex: 1, minWidth: 0 }, children: [copy, image] })] });
-    const content = _jsxs("span", { "aria-hidden": "true", "data-hjm-notification-row": "true", style: action ? rowStyle : { ...rowStyle, ...layoutStyle }, children: [divider, portrait, copy, image] });
-    return action ? _jsx("button", { type: "button", className: "hjm-notification-row-action", "aria-label": action.label, disabled: action.disabled, onClick: activate, style: { ...commandStyle, ...layoutStyle }, children: content }) : content;
+    if (avatarAction || trailing) {
+        const inner = _jsxs(_Fragment, { children: [avatarAction ? null : portrait, copy, image] });
+        return _jsxs("div", { "data-hjm-notification-row": "true", "data-unread": unread || undefined, style: { ...rowStyle, ...layoutStyle }, children: [divider, avatarAction ? _jsx(IdentityAction, { action: avatarAction, children: portrait }) : null, command ? _jsx("button", { ...command, style: { ...commandStyle, flex: 1, minWidth: 0, minHeight: r.avatarSize }, children: _jsx("span", { "aria-hidden": "true", style: { display: "flex", alignItems: "center", gap: r.gap, width: "100%" }, children: inner }) }) : _jsx("span", { style: { display: "flex", alignItems: "center", gap: r.gap, flex: 1, minWidth: 0 }, children: inner }), trailing ? _jsx("span", { "data-hjm-notification-trailing": "true", style: { display: "flex", alignItems: "center", flexShrink: 0, minHeight: r.avatarSize }, children: trailing }) : null] });
+    }
+    const content = _jsxs("span", { "aria-hidden": "true", "data-hjm-notification-row": "true", "data-unread": unread || undefined, style: action ? rowStyle : { ...rowStyle, ...layoutStyle }, children: [divider, portrait, copy, image] });
+    return command ? _jsx("button", { ...command, style: { ...commandStyle, ...layoutStyle }, children: content }) : content;
 }
 /** Shared launcher/profile tile; simple activation and gesture-only presentation reuse identical content. */
 export function IconTile({ icon, label, overlay, labelLines = 1, labelHeight = "reserved", ghost = false, frame = iconTileRecipe.defaults.frame, shape = iconTileRecipe.defaults.shape, size = iconTileRecipe.defaults.size, onActivate, activationLabel, disabled = false, locked = false, lockedLabel, accessory, accessoryPlacement = iconTileRecipe.defaults.accessoryPlacement, layoutStyle }) {
@@ -325,14 +394,31 @@ export function TypingIndicator({ label, avatar, layoutStyle }) {
     // A polite status: appearing is announced once without interrupting, and the dots stay hidden from assistive tech.
     return _jsxs("div", { role: "status", className: "hjm-typing-indicator", "data-reduced-motion": theme?.environment.reducedMotion || undefined, style: { display: "flex", alignItems: "flex-start", gap: m.avatarGap, marginBlockStart: m.groupGap, paddingInlineStart: avatar ? 0 : m.tailWidth, ...layoutStyle, "--hjm-typing-dot": `${r.dotSize}px`, "--hjm-typing-cycle": `${r.cycleMs}ms`, "--hjm-typing-rest": r.restOpacity }, children: [avatar ? _jsx("span", { "aria-hidden": "true", style: { display: "flex", justifyContent: "center", flex: `0 0 ${m.avatarSize}px`, inlineSize: m.avatarSize }, children: avatar }) : null, _jsx("span", { "aria-hidden": "true", className: "hjm-typing-indicator__bubble", style: { display: "inline-flex", alignItems: "center", gap: r.dotGap, boxSizing: "border-box", minBlockSize: `calc(var(--hjm-type-body-line-height) + ${m.bubblePaddingBlock * 2}px)`, paddingBlock: m.bubblePaddingBlock, paddingInline: m.bubblePaddingInline, borderRadius: m.bubbleRadius, background: "var(--hjm-color-surface-accent)" }, children: [0, 1, 2].map(index => _jsx("span", { className: "hjm-typing-indicator__dot", style: { animationDelay: `${index * r.staggerMs}ms` } }, index)) }), _jsx(VisuallyHidden, { children: label })] });
 }
+/** The label cut at each linked name, searched from where the previous one ended so equal names keep their own link. */
+function linkedLabel(label, links) {
+    const parts = [];
+    let from = 0;
+    for (const link of links) {
+        const at = link.text ? label.indexOf(link.text, from) : -1;
+        if (at < 0)
+            continue;
+        if (at > from)
+            parts.push({ text: label.slice(from, at) });
+        parts.push({ text: link.text, link });
+        from = at + link.text.length;
+    }
+    if (from < label.length)
+        parts.push({ text: label.slice(from) });
+    return parts;
+}
 /**
  * Centered date (or time) row between ChatScreen timeline groups (2026-10-18 Utilverse chat drew a caption). Grouping
  * rules stay with the product; the next message keeps its own group gap, so this row adds only the space before it.
  */
-export function ChatDateSeparator({ label, dateTime, layoutStyle }) {
+export function ChatDateSeparator({ label, dateTime, links = [], layoutStyle }) {
     if (!label.trim())
         throw new TypeError("ChatDateSeparator requires a localized label");
     const r = chatDateSeparatorRecipe;
-    return _jsx("div", { className: "hjm-chat-date-separator", style: { display: "flex", justifyContent: "center", textAlign: "center", paddingBlockStart: r.paddingTop, paddingBlockEnd: r.paddingBottom, ...layoutStyle }, children: _jsx(Text, { variant: r.textVariant, tone: r.tone, children: dateTime ? _jsx("time", { dateTime: dateTime, children: label }) : label }) });
+    return _jsx("div", { className: "hjm-chat-date-separator", style: { display: "flex", justifyContent: "center", textAlign: "center", paddingBlockStart: r.paddingTop, paddingBlockEnd: r.paddingBottom, ...layoutStyle }, children: _jsx(Text, { variant: r.textVariant, tone: r.tone, children: dateTime ? _jsx("time", { dateTime: dateTime, children: label }) : links.length ? linkedLabel(label, links).map(({ text, link }, index) => link ? _jsx(IdentityNameAction, { action: link, children: text }, index) : text) : label }) });
 }
 //# sourceMappingURL=screens.js.map

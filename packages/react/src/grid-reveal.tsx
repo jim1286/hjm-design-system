@@ -7,7 +7,10 @@ import { useHjmTheme } from "./provider.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 export type GridRevealProps=Readonly<{ready:boolean;active?:boolean;children:ReactNode; /** Canonical layout-only placement on the root element. Controlled visual keys are excluded. */ layoutStyle?: HjmCompositionStyleProp;}>;
 const subscribeNever=()=>()=>{};
-/** Connect ready to Image.onLoadStatusChange; the image retains loading/error/accessibility. */
+/**
+ * Connect ready to Image.onLoadStatusChange; the image retains loading/error/accessibility.
+ * @deprecated Use `Image` alone (2027-01-01): tiles say nothing about the picture. Kept until the next major.
+ */
 export function GridReveal({ready,active=true,children,layoutStyle}:GridRevealProps){
  const{environment}=useHjmTheme();const overlay=useRef<HTMLDivElement>(null);
  // A server-rendered picture can finish before hydration, and its load event is then never seen: do not hold that one.

@@ -1,6 +1,22 @@
 // SceneBackdrop (Native beta, 2026-12-31): rain, snow, a night of stars… behind a screen's content. EffectSurface is a
 // still glow; this moves, and is chosen by name, so nobody writes a shader or brings a file of unknown licence.
 import { accentColor, themeColor } from "./color-references.js";
+/** Seconds after which the clock starts over: phones lose the fraction of a larger number and the motion would stutter. */
+const period = 1800;
+const displayFrame = 1000 / 60;
+/** A screen's frames do not land on the millisecond: without this, every third one at 60 Hz would sometimes miss 50 ms. */
+const frameSlack = 2;
+/** Whether a scene drawn every `frameIntervalMs` draws on this frame. 0 draws on every one. */
+export function sceneFrameDue(passedMs, frameIntervalMs) {
+    "worklet";
+    return passedMs >= frameIntervalMs - frameSlack;
+}
+/** The clock, in seconds, after one frame. It moves on by three frames at most, so the first one after a pause does not leap. */
+export function advanceSceneTime(time, passedMs, frameIntervalMs) {
+    "worklet";
+    const step = Math.min(Math.max(0, passedMs), 3 * Math.max(frameIntervalMs, displayFrame));
+    return (time + step / 1000) % period;
+}
 export const sceneBackdropRecipe = {
     /** What a scene is drawn in, unless the product names a color. The ground is always the theme's own. */
     colors: {
@@ -12,8 +28,9 @@ export const sceneBackdropRecipe = {
     defaults: { strength: "soft" },
     /** Seconds. The picture shown when motion is reduced: every scene has all its parts in view here. */
     stillTime: 4,
-    /** Seconds after which the clock starts over: phones lose the fraction of a larger number and the motion would stutter. */
-    period: 1800,
+    period,
+    /** Milliseconds a product's own scene takes to come in over the one it follows. */
+    crossfade: 420,
 };
 // `size` in points, `t` in seconds. A scene gives how much of the color stands at a point, 0–1.
 const head = `

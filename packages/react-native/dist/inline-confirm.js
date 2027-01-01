@@ -4,6 +4,7 @@ import { AccessibilityInfo, AppState, Platform, View } from "react-native";
 import { spacing } from "@hjmds/design-contracts/foundations";
 import { createAlertDialogSession } from "@hjmds/design-contracts/components/alert-dialog";
 import { Button } from "./actions.js";
+import { ActionRow } from "./internal/action-row.js";
 import { Text } from "./primitives.js";
 const emptySubscribe = () => () => { };
 const emptySnapshot = () => null;
@@ -39,6 +40,6 @@ export function InlineConfirm(props) {
     if (!session)
         return _jsx(Button, { tone: "danger", disabled: props.disabled ?? false, onPress: () => setSession(createAlertDialogSession({ mode: "confirm", tone: "danger", title: props.label, description: props.prompt, confirmLabel: props.confirmLabel, cancelLabel: props.cancelLabel, onConfirm: () => confirmRef.current(), fallbackErrorMessage: props.errorLabel })), children: props.label });
     const busy = phase?.status === "busy";
-    return _jsxs(View, { style: { gap: spacing.sm }, children: [_jsx(Text, { accessibilityLiveRegion: "polite", children: props.prompt }), phase?.status === "error" && _jsx(Text, { accessibilityRole: "alert", tone: "danger", children: phase.message }), _jsxs(View, { style: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }, children: [_jsx(Button, { tone: "ghost", disabled: busy, onPress: () => session.cancel("cancel-action"), children: props.cancelLabel }), _jsx(Button, { tone: "danger", loading: busy, disabled: busy || (props.disabled ?? false), onPress: () => { void session.confirm(); }, children: busy ? props.pendingLabel : props.confirmLabel })] })] });
+    return _jsxs(View, { style: { gap: spacing.sm }, children: [_jsx(Text, { accessibilityLiveRegion: "polite", children: props.prompt }), phase?.status === "error" && _jsx(Text, { accessibilityRole: "alert", tone: "danger", children: phase.message }), _jsxs(ActionRow, { capped: true, children: [_jsx(Button, { tone: "secondary", disabled: busy, onPress: () => session.cancel("cancel-action"), children: props.cancelLabel }), _jsx(Button, { tone: "danger", loading: busy, disabled: busy || (props.disabled ?? false), onPress: () => { void session.confirm(); }, children: busy ? props.pendingLabel : props.confirmLabel })] })] });
 }
 //# sourceMappingURL=inline-confirm.js.map

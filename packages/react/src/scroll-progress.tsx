@@ -4,9 +4,13 @@ import { useEffect, useState } from 'react';
 import { resolveScrollProgress, type ScrollMetrics } from '@hjmds/design-contracts/scroll-progress';
 import { Progress, type ProgressProps } from './feedback.js';
 import { classNames } from './internal.js';
+import { ProgressAuxiliaryValue } from './internal/progress-value.js';
 export type ScrollProgressProps = Omit<ProgressProps,'value'|'max'> & Readonly<{metrics:ScrollMetrics}>;
-/** Existing Progress owns its accessible name, range and visual presentation. The value already follows the scroll, so easing towards it would trail the finger. */
-export function ScrollProgress({metrics,className,...props}:ScrollProgressProps){return <Progress {...props} className={classNames('hjm-progress--follow',className)} value={resolveScrollProgress(metrics)} max={1}/>;}
+/**
+ * Existing Progress owns its accessible name, range and visual presentation. The value already follows the scroll, so easing towards it would trail the finger.
+ * @deprecated Use the host's own scroll bar for position and `Progress` for work done (2027-01-01). Kept until the next major.
+ */
+export function ScrollProgress({metrics,className,...props}:ScrollProgressProps){return <ProgressAuxiliaryValue.Provider value={true}><Progress {...props} className={classNames('hjm-progress--follow',className)} value={resolveScrollProgress(metrics)} max={1}/></ProgressAuxiliaryValue.Provider>;}
 const empty:ScrollMetrics={offset:0,contentSize:0,viewportSize:0};
 /** Pass an actual vertical scroll host; never implicitly attach to window. */
 export function useScrollMetrics(host:HTMLElement|null):ScrollMetrics{

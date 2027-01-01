@@ -2,7 +2,10 @@ import { type ComponentRef, type ReactElement, type ReactNode, type RefObject } 
 import type { View } from "react-native";
 import { type AlertDialogRequest, type AlertDialogResult } from "@hjmds/design-contracts/components/alert-dialog";
 import type { DialogSize } from "@hjmds/design-contracts/recipes";
+import { type AlertDialogProps } from "./overlays.js";
 export type AlertDialogQueueOptions = Readonly<{
+    /** As AlertDialog `icon`; `null` removes the danger mark. */
+    icon?: AlertDialogProps["icon"];
     size?: DialogSize;
     /** Where accessibility focus returns after this dialog (native has no document focus to capture). */
     returnFocusRef?: RefObject<ComponentRef<typeof View> | null>;

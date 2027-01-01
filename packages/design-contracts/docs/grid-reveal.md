@@ -1,6 +1,6 @@
 # GridReveal
 
-검토일: 2026-12-23.
+검토일: 2027-01-01. 지원 중단 예정: 새로 쓰지 않고 `Image`만 쓴다.
 
 `@hjmds/react/grid-reveal`, `@hjmds/react-native/grid-reveal`는 기존 Image 주위에 합성하는 장식 마스크다. `ready`를 Image의 `onLoadStatusChange`가 loaded일 때만 true로 두고, 이미지 소스 변경/재시도 전에는 false로 초기화한다. 오류일 때는 false로 돌린다. Image의 크기 예약·접근성 이름·로딩·실패·재시도 동작은 그대로 유지한다.
 

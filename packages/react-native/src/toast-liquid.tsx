@@ -3,16 +3,21 @@ import { AccessibilityInfo, PanResponder, View } from "react-native";
 import { Canvas, Group, Paint, Blur, ColorMatrix, RoundedRect, Shadow } from "@shopify/react-native-skia";
 import Animated, { cancelAnimation, interpolateColor, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withSpring } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { shadow, stroke } from "@hjmds/design-contracts/foundations";
+import { stroke } from "@hjmds/design-contracts/foundations";
 import { withAlpha } from "@hjmds/design-contracts/colors";
 import { buildLiquidToastGeometry, liquidToastRecipe as recipe, resolveLiquidToastLayout, validateLiquidToastAnchor, type LiquidToastAnchor } from "@hjmds/design-contracts/components/toast";
 import { toastRecipe } from "@hjmds/design-contracts/recipes";
 import { useHjmNativeTheme } from "./provider.js";
+import { resolveOverlayEdgeWidth } from "./internal/overlay-motion.js";
+import { resolveToastLift } from "./internal/toast-lift.js";
 import type { NativeToastPresentationProps, ToastPresentationAdapter } from "./internal/toast-presentation.js";
 
 export type LiquidToastOptions = Readonly<{ anchor?: LiquidToastAnchor }>;
 
-/** Optional entry: requires Skia 2.6, Reanimated 4.5 and Worklets 0.10 in the host. */
+/**
+ * Optional entry: requires Skia 2.6, Reanimated 4.5 and Worklets 0.10 in the host.
+ * @deprecated Use the standard `Toast` (2027-01-01): a frequent notice should not take a second to arrive. Kept until the next major.
+ */
 export function createLiquidToastPresentation(options: LiquidToastOptions = {}): ToastPresentationAdapter {
   const anchor: LiquidToastAnchor = options.anchor?.kind === "island"
     ? { kind: "island", frame: { ...options.anchor.frame } }
@@ -23,9 +28,9 @@ export function createLiquidToastPresentation(options: LiquidToastOptions = {}):
 
 function LiquidSurface({ anchor, ...props }: NativeToastPresentationProps) {
   const theme = useHjmNativeTheme();
-  // The settled surface keeps the shallow raised role (2026-10-02 depth review),
-  // resolved from the nearest profile instead of restoring a fixed floating shadow.
-  const cardShadow = theme.designProfile?.tokens.shadow.raised ?? shadow.raised;
+  // The settled surface lifts like the standard toast, and has a line only where that one has (2027-01-01).
+  const { lifted, shadow: cardShadow } = resolveToastLift(theme);
+  const outlined = !lifted && resolveOverlayEdgeWidth(toastRecipe.surface, theme.environment.theme, cardShadow.opacity > 0) > 0;
   const cardRadius = theme.designProfile?.tokens.radius[toastRecipe.surface.radius] ?? recipe.radius;
   // Skia blur uses sigma. Reserve three sigmas plus either signed offset on all
   // canvas edges; an upward product shadow otherwise clips against the fixed origin.
@@ -48,7 +53,7 @@ function LiquidSurface({ anchor, ...props }: NativeToastPresentationProps) {
   const drop = useSharedValue(0), expand = useSharedValue(0), reveal = useSharedValue(0), tint = useSharedValue(0), drag = useSharedValue(0);
   const geometry = useDerivedValue(() => buildLiquidToastGeometry(drop.value, expand.value, layout, cardRadius));
   // 2026-10-02: the neutral fill looked muddy. Use clean white in the default light
-  // theme and a blue-tinted dark surface; keep the outline so white-on-white stays legible.
+  // theme and a blue-tinted dark surface.
   const cardColor = theme.environment.theme === "dark" ? theme.colors.surfaceAccent : theme.colors.bg;
   const cardBorder = theme.colors.borderControl;
   const anchorColor = anchor.kind === "island" ? "#000000" : theme.colors.text;
@@ -150,7 +155,7 @@ function LiquidSurface({ anchor, ...props }: NativeToastPresentationProps) {
       <Group opacity={opacity}><RoundedRect x={x} y={y} width={w} height={h} r={r} color={cardColor}>
         <Shadow dx={0} dy={cardShadow.offsetY} blur={shadowBlur} color={shadowColor} />
       </RoundedRect>
-      <RoundedRect x={x} y={y} width={w} height={h} r={r} color={cardBorder} style="stroke" strokeWidth={stroke.subtle} />
+      {outlined ? <RoundedRect x={x} y={y} width={w} height={h} r={r} color={cardBorder} style="stroke" strokeWidth={stroke.subtle} /> : null}
       </Group>
       <Group opacity={liquidOpacity} layer={<Paint><Blur blur={recipe.blur} /><ColorMatrix matrix={[1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,recipe.gain,-recipe.gain*recipe.threshold]} /></Paint>}>
         <Group opacity={anchorOpacity}><RoundedRect x={layout.anchorX + 4} y={layout.anchorY - layout.canvasTop + 4} width={Math.max(0, layout.anchorWidth - 8)} height={Math.max(0, layout.anchorHeight - 8)} r={layout.anchorHeight / 2} color={anchorColor} /></Group>

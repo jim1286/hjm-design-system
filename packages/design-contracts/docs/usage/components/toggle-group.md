@@ -71,8 +71,8 @@ import { ToggleGroup } from "@hjmds/react-native/toggle-group";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 항목 높이는 두 size 모두 최소 44(`control.minTouchTarget`). 좌우 여백 `small` `spacing.sm` 12, `medium` `spacing.md` 16, 모서리 `radius.md` 12 | `toggleGroupRecipe.sizes`·`radius` |
-| 간격 | 항목 사이 `spacing.xxs` 4 | `toggleGroupRecipe.gap` |
+| 크기 | 항목 높이는 두 size 모두 최소 44(`control.minTouchTarget`). 좌우 여백 `small` `spacing.sm` 12, `medium` `spacing.md` 16, 모서리 `radius.full`(캡슐) | `toggleGroupRecipe.sizes`·`radius` |
+| 간격 | 항목 사이 `spacing.xs` 8 | `toggleGroupRecipe.gap` |
 | 순서·정렬 | `items` 배열 순서 그대로, 시작 쪽(왼쪽)에 붙는다. 편집 도구 줄·필터 줄처럼 적용될 내용 바로 위에 가로로 놓는다 | `.hjm-toggle-group`, `react-native/src/toggle-group.tsx` |
 | 고정·스크롤 | 가로 스크롤로 바꾸지 않는다 | — |
 | 좁은 폭·큰 글자 | 폭이 모자라면 다음 줄로 넘어간다(Web·Native 모두 wrap) | `.hjm-toggle-group`(`flex-wrap`), `react-native/src/toggle-group.tsx` |
@@ -98,14 +98,14 @@ import { ToggleGroup } from "@hjmds/react-native/toggle-group";
 ### 제품 테마의 모서리
 
 2026-10-07 테마 소비 점검에서 양 renderer가 숫자로 확정된 recipe 모서리를 읽어
-제품 profile을 무시했다. profile이 있으면 가장 가까운 Provider의 `tokens.radius.md`를
-사용하고 없으면 기존 `toggleGroupRecipe.radius` 12를 유지한다. 새 style prop이나
+제품 profile을 무시했다. profile이 있으면 가장 가까운 Provider의 `tokens.radius.full`을
+사용하고 없으면 `toggleGroupRecipe.radius`를 쓴다. 새 style prop이나
 별도 토글 엔진을 추가하지 않는다. 중첩 Provider에서 별도 profile을 생략하면 상속하며,
 명시적인 neutral profile은 중립 모서리로 돌아간다. 테마 변경은 눌린 항목·비활성·초점을 초기화하지 않는다.
 
 ### 선택 면
 
-지속되는 `pressedIds`는 `selection.background`/`selection.content`/`selection.border`를 쓴다.
-고른 [Chip](chip.md)과 같은 규칙이다(2026-12-23): 꺼진 항목은 `border.default` 옅은 테두리와 `medium` 글자, 켠 항목은 중립 면에 진한 `selection.border` 테두리와 `semibold` 글자다.
-전에는 모든 항목이 같은 `border.control` 테두리라 옅은 회색 면만으로 켜짐을 구분해야 했다. recipe는 `idle.fontWeight`·`pressed.fontWeight`다.
+[Chip](chip.md)과 같은 두 면을 쓰고 선은 없다(2027-01-01). 꺼진 항목은 옅은 브랜드 면(`selection.background`)과 `medium` 글자,
+켠 항목은 브랜드 채움(`action.brand`)과 `semibold` 글자다. 선은 입력창의 것이라 테두리 있는 토글이 입력창·버튼과 같아 보였다.
+비활성은 투명도로 알리고, 고대비 모드에서는 켠 항목이 시스템 선택색을 쓴다. recipe는 `idle`·`pressed`다.
 순간적인 포인터 누름과 키보드 포커스는 이 선택값과 별개다.

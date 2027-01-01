@@ -11,6 +11,9 @@
 - **값이 바뀌면 "복사됨"을 지운다.** 그 표시는 이전 문자열을 가리키던 것이라, 남겨 두면
   사실이 아닌 말을 화면에 두는 셈이다.
 - 두 상태의 문구는 제품이 준다.
+- **복사 중에는 스피너를 그리지 않는다.** OS 쓰기가 끝날 때까지 중복 쓰기만 막는다.
+- **버튼 폭은 바뀌지 않는다.** 두 문구가 문자열이면 Button `completion`이 체크와 함께 확정 문구를 보이고, 요소가 든 문구는
+  그대로 바꿔 그린다. `ClipboardIconButton`은 [IconTransition](usage/components/icon-transition.md)으로 복사 → 체크를 바꾼다.
 
 - **기본 tone은 `secondary`다(2026-10-06).** 복사는 화면의 주 행동 옆 보조 행동인데, Button 기본값 `primary`를 물려받아
   한 화면에 primary가 둘이 됐다. 복사가 곧 화면의 주 행동이면 `tone="primary"`를 명시한다.

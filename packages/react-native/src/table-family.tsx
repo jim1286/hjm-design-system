@@ -10,6 +10,7 @@ import { fontWeight, spacing } from "@hjmds/design-contracts/foundations";
 import { textRecipe } from "@hjmds/design-contracts/recipes";
 import { resolveDatavizDivergingColors } from "@hjmds/design-contracts/dataviz";
 import { useHjmNativeTheme } from "./provider.js";
+import { useGroundFill } from "./internal/surface-fill.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { physicalScrollOffset, scrollToX } from "./internal/reading-scroll.js";
 
@@ -39,7 +40,7 @@ export type LineScoreProps = Readonly<{
 }>;
 
 export function LineScore({ teams, totals, currentPeriod = null, minPeriods, renderTeam, accessibilityLabel, layoutStyle }: LineScoreProps) {
-  const { theme, colors, color } = usePalette(), { direction } = theme.environment;
+  const { theme, colors, color } = usePalette(), { direction } = theme.environment, ground = useGroundFill();
   const score = resolveLineScore(teams, { totals, currentPeriod, ...(minPeriods !== undefined ? { minPeriods } : {}) });
   const periods = score.columns.filter(column => column.kind === "period"), totalColumns = score.columns.filter(column => column.kind === "total");
   // Nine innings plus R/H/E/B fit a 360pt phone without scrolling; a team mark (renderTeam) replaces the
@@ -58,7 +59,7 @@ export function LineScore({ teams, totals, currentPeriod = null, minPeriods, ren
     strip.current?.flashScrollIndicators();
   };
   const rowLabel = (team: LineScoreTeam) => `${team.name} ${totalColumns.map(column => `${column.header} ${team.totals[column.header] ?? "—"}`).join(", ")}`;
-  return <View accessibilityLabel={accessibilityLabel} style={[{ direction, flexDirection: "row", borderRadius: 12, overflow: "hidden", backgroundColor: colors.bg, paddingVertical: spacing.xs }, layoutStyle]}>
+  return <View accessibilityLabel={accessibilityLabel} style={[{ direction, flexDirection: "row", borderRadius: 12, overflow: "hidden", backgroundColor: ground, paddingVertical: spacing.xs }, layoutStyle]}>
     {/* Same divider as the totals: a half-scrolled inning beside the name otherwise reads as part of it (2026-11-06 review). */}
     <View style={{ borderEndWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom) }}>
       <View style={{ height: 26 }} />
@@ -104,13 +105,13 @@ export type MatrixTableProps<Key extends string = string> = Readonly<{
 }>;
 
 export function MatrixTable<Key extends string = string>({ ids, labelOf, getCell, highlightId = null, heatColors, accessibilityLabel, cellAccessibilityLabel, layoutStyle }: MatrixTableProps<Key>) {
-  const { theme, colors, color } = usePalette();
+  const { theme, colors, color } = usePalette(), ground = useGroundFill();
   const matrix = resolveMatrix(ids, getCell);
   // Product colors, else the theme's dataviz diverging pair: the recipe `info` was violet, not the documented blue (2026-11-06).
   const heat = heatColors ?? resolveDatavizDivergingColors(theme.environment.theme);
   const CELL = 58, NAME = 52, ROW = 38;
   const border = color(dataTableRecipe.row.borderBottom);
-  return <View accessibilityLabel={accessibilityLabel} style={[{ direction: theme.environment.direction, flexDirection: "row", borderRadius: 12, overflow: "hidden", backgroundColor: colors.bg }, layoutStyle]}>
+  return <View accessibilityLabel={accessibilityLabel} style={[{ direction: theme.environment.direction, flexDirection: "row", borderRadius: 12, overflow: "hidden", backgroundColor: ground }, layoutStyle]}>
     <View style={{ borderEndWidth: 1, borderColor: border }}>
       <View style={{ height: 32 }} />
       {ids.map(id => <View key={id} style={{ width: NAME, height: ROW, justifyContent: "center", paddingHorizontal: spacing.sm, borderTopWidth: 1, borderColor: border, backgroundColor: id === highlightId ? color(dataTableFamilyRecipe.highlight.background) : "transparent" }}>
@@ -123,7 +124,7 @@ export function MatrixTable<Key extends string = string>({ ids, labelOf, getCell
         {/* Only the row name carries the my-team tint; tinted cells mixed with the low (blue) heat (2026-11-06 review). */}
         {matrix.map((cells, rowIndex) => <View key={ids[rowIndex]} style={{ flexDirection: "row", height: ROW, borderTopWidth: 1, borderColor: border }}>
           {cells.map((cell, columnIndex) => {
-            if (cell === "self") return <View key={columnIndex} accessibilityElementsHidden importantForAccessibility="no" style={{ width: CELL, backgroundColor: color(dataTableFamilyRecipe.groupRow.background) }} />;
+            if (cell === "self") return <View key={columnIndex} accessibilityElementsHidden importantForAccessibility="no" style={{ width: CELL, backgroundColor: ground }} />;
             const tone = cell?.tone ? dataTableFamilyRecipe.tone[cell.tone] : null;
             return <View key={columnIndex} accessible accessibilityLabel={cellAccessibilityLabel ? cellAccessibilityLabel(ids[rowIndex]!, ids[columnIndex]!, cell?.label ?? "—") : `${labelOf(ids[rowIndex]!)}, ${labelOf(ids[columnIndex]!)}: ${cell?.label ?? "—"}`} style={{ width: CELL, alignItems: "center", justifyContent: "center" }}>
               {/* Heat fills the whole cell, as Web's cell background; an inset pill made the same table look different (2026-10-17 N5). */}
@@ -148,8 +149,8 @@ export type ComparisonTableProps = Readonly<{
 }>;
 
 export function ComparisonTable({ rows, sides, showSideNames = true, accessibilityLabel, layoutStyle }: ComparisonTableProps) {
-  const { colors, color } = usePalette();
-  return <View accessibilityLabel={accessibilityLabel} style={[{ borderRadius: 12, backgroundColor: colors.bg, paddingVertical: spacing.xs }, layoutStyle]}>
+  const { colors, color } = usePalette(), ground = useGroundFill();
+  return <View accessibilityLabel={accessibilityLabel} style={[{ borderRadius: 12, backgroundColor: ground, paddingVertical: spacing.xs }, layoutStyle]}>
     {showSideNames && <View style={{ flexDirection: "row", gap: spacing.sm, justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.xs }}>
       {sides.map((side, index) => <NativeText key={index} numberOfLines={1} style={{ flexShrink: 1, color: side.color, fontSize: 13, fontWeight: textRecipe.emphasis.medium }}>{side.name}</NativeText>)}
     </View>}

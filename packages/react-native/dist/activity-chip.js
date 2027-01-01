@@ -19,6 +19,7 @@ export function ActivityChip({ label, accessibilityLabel, accessibilityHint, emp
     });
     const { root } = activityChipRecipe;
     const colors = activityChipRecipe.emphasis[resolved.emphasis];
+    // At rest it wears the resting Chip's plate: a tint and no line (2027-01-01).
     return (_jsxs(PressableSurface, { press: "control", layoutStyle: layoutStyle, accessibilityHint: accessibilityHint, accessibilityLabel: resolved.accessibilityLabel, accessibilityRole: "button", accessibilityState: { expanded: resolved.expanded, disabled }, disabled: disabled, onPress: onPress, testID: testID, style: ({ pressed }) => ({
             alignItems: "center",
             alignSelf: "flex-start",

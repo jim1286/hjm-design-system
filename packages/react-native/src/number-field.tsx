@@ -1,6 +1,7 @@
 import type { ComponentRef } from "react";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { glyph } from "@hjmds/design-contracts/foundations";
+import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
 import {
   commitNumberFieldInput,
@@ -46,7 +47,8 @@ import {
 } from "./internal/styles.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
-import { FieldMessage, fieldCaretProps, keyboardDoneProps, singleLineEditorLineHeight, useFieldControlFrame, webEditorReset } from "./internal/field-frame.js";
+import { useHaptics } from "./internal/haptics.js";
+import { FieldInsideColumn, FieldMessage, fieldCaretProps, fieldFramePress, keyboardDoneProps, singleLineEditorLineHeight, useFieldControlFrame, webEditorReset } from "./internal/field-frame.js";
 import { setInputVisibilityFrame } from "./internal/field-visibility.js";
 
 type NativeNumberInputProps = Omit<
@@ -221,6 +223,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
   ) {
     assertNoRemovedStyleProps("NumberField", inputProps, ["inputStyle", "containerStyle"]);
     const { colors, environment, keyboardDoneLabel, textScaling, tokens } = useHjmNativeTheme();
+    const haptics = useHaptics();
 
     const controlled = value !== undefined;
     const [currentValue, setCurrentValue] = useControllableState<NumberFieldValue>({
@@ -236,10 +239,13 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
       ...(stepperStep === undefined ? {} : { stepperStep }),
     });
     const recipe = numberFieldRecipe.sizes[size];
+    const steppers = stepperVisibility === "visible";
     const [draft, setDraft] = useState(() => valueToInput(currentValue));
     const [focused, setFocused] = useState(false);
     const stepper = resolveNumberFieldInputStepperState(draft, descriptor);
-    const frame = useFieldControlFrame({ focused: focused && !disabled, invalid: Boolean(error), minHeight: recipe.minHeight, paddingHorizontal: 0 });
+    const frame = useFieldControlFrame({ focused: focused && !disabled, invalid: Boolean(error), minHeight: recipe.minHeight,
+      // Without steppers the frame is a TextField's: its inset, and the label inside (fieldRecipe.inside).
+      ...(steppers ? { paddingHorizontal: 0 } : { inside: true }) });
     // A keyboard host reveals the whole field (label, frame, support or error line), as for TextField: revealing the
     // editor alone left the error under a sheet's footer. The editor maps to this frame (setInputVisibilityFrame).
     const fieldFrameRef = useRef<ComponentRef<typeof View>>(null);
@@ -351,12 +357,12 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
     const stepValue = (direction: "increment" | "decrement") => {
       if (disabled || readOnly) return;
       const next = stepNumberFieldInput(draft, descriptor, direction);
-      if (!Object.is(next, currentValue)) setCurrentValue(next);
+      // A held stepper plays one per step and falls silent at the limit, where the value stops changing.
+      if (!Object.is(next, currentValue)) { haptics("selection"); setCurrentValue(next); }
       restoreOrDisplay(next);
     };
 
     const unavailable = disabled || readOnly;
-    const steppers = stepperVisibility === "visible";
     const visibleLabel = `${label}${required ? " *" : ""}`;
     const hint = accessibilityHint ?? error ?? description;
     const parsedDraft = parseNumberFieldInput(draft);
@@ -397,9 +403,77 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
     // The frame owns the height; what it holds fills the room its border leaves (a full minHeight here drew 46 and 54).
     const innerMinHeight = recipe.minHeight - 2 * numberFieldRecipe.frame.borderWidth;
 
+    const valueType = tokens.typography[steppers ? recipe.textVariant : fieldRecipe.inside.textVariant];
+    const editor = (
+      <TextInput
+        keyboardAppearance={environment.theme}
+        // Focus selects the value, as iOS number fields do: a tap put the caret where it landed, usually before a
+        // centred "20", so typing 1 made "120" or "201" instead of replacing it (2026-12-18 Utilverse QA round 17).
+        // Before inputProps, so a caller can still turn it off.
+        selectTextOnFocus
+        {...fieldCaretProps(colors)}
+        {...keyboardDoneProps(keyboardDoneLabel)}
+        {...inputProps}
+        {...actionProps}
+        {...scaledText(
+          [
+            {
+              color: colors.text,
+              ...(steppers ? { flex: 1 } : {}),
+              fontSize: valueType.fontSize,
+              fontWeight: valueType.fontWeight,
+              fontVariant: ["tabular-nums"],
+              ...singleLineEditorLineHeight(valueType.lineHeight),
+              minHeight: steppers ? innerMinHeight : Math.ceil(valueType.lineHeight * textScaling.scale),
+              paddingHorizontal: steppers ? recipe.paddingHorizontal : 0,
+              paddingVertical: 0,
+              textAlign: steppers ? "center" : logicalTextAlign(environment.direction),
+              ...webEditorReset,
+            },
+          ],
+          inputProps.allowFontScaling,
+        )}
+        ref={attachEditor}
+        accessibilityHint={hint}
+        accessibilityLabel={accessibilityLabel ?? visibleLabel}
+        accessibilityRole="text"
+        accessibilityState={{ disabled }}
+        accessibilityValue={accessibilityValue}
+        editable={!disabled}
+        readOnly={readOnly}
+        inputMode={inputMode ?? defaultInputMode(min, descriptor.step)}
+        multiline={false}
+        onChange={(event) => {
+          editCaret.current = event.nativeEvent.selection?.end;
+          onChange?.(event);
+        }}
+        onChangeText={typeDraft}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          commitDraft();
+          onBlur?.(event);
+        }}
+        onSubmitEditing={(event) => {
+          commitDraft();
+          onSubmitEditing?.(event);
+        }}
+        onSelectionChange={(event) => {
+          if (pendingCaret !== null) setPendingCaret(null);
+          onSelectionChange?.(event);
+        }}
+        {...(pendingCaret === null ? {} : { selection: { start: pendingCaret, end: pendingCaret } })}
+        placeholderTextColor={colors.textWeak}
+        value={shown}
+      />
+    );
+
     return (
       <View ref={fieldFrameRef} collapsable={false} style={[{ gap: numberFieldRecipe.support.gap }, layoutStyle]}>
-        <NativeText
+        {steppers ? <NativeText
           {...scaledText([
             tokens.typography[numberFieldRecipe.support.label.textVariant],
             {
@@ -413,74 +487,11 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
           ])}
         >
           {visibleLabel}
-        </NativeText>
-        <View style={{ ...frame.style, opacity: disabled ? numberFieldRecipe.states.disabledOpacity : 1 }}>
+        </NativeText> : null}
+        <View {...fieldFramePress(!steppers && !disabled, editorRef)} style={{ ...frame.style, opacity: disabled ? numberFieldRecipe.states.disabledOpacity : 1 }}>
           {steppers ? <Stepper edge="start" icon={Minus} label={decrementLabel} disabled={unavailable || stepper.decrementDisabled}
             width={recipe.stepperDiameter} onStep={() => stepValue("decrement")} /> : null}
-          <TextInput
-            keyboardAppearance={environment.theme}
-            // Focus selects the value, as iOS number fields do: a tap put the caret where it landed, usually before a
-            // centred "20", so typing 1 made "120" or "201" instead of replacing it (2026-12-18 Utilverse QA round 17).
-            // Before inputProps, so a caller can still turn it off.
-            selectTextOnFocus
-            {...fieldCaretProps(colors)}
-            {...keyboardDoneProps(keyboardDoneLabel)}
-            {...inputProps}
-            {...actionProps}
-            {...scaledText(
-              [
-                {
-                  color: colors.text,
-                  flex: 1,
-                  fontSize: tokens.typography[recipe.textVariant].fontSize,
-                  fontWeight: tokens.typography[recipe.textVariant].fontWeight,
-                  fontVariant: ["tabular-nums"],
-                  ...singleLineEditorLineHeight(tokens.typography[recipe.textVariant].lineHeight),
-                  minHeight: innerMinHeight,
-                  paddingHorizontal: steppers ? recipe.paddingHorizontal : numberFieldRecipe.stepperless.paddingHorizontal,
-                  paddingVertical: 0,
-                  textAlign: steppers ? "center" : logicalTextAlign(environment.direction),
-                  ...webEditorReset,
-                },
-              ],
-              inputProps.allowFontScaling,
-            )}
-            ref={attachEditor}
-            accessibilityHint={hint}
-            accessibilityLabel={accessibilityLabel ?? visibleLabel}
-            accessibilityRole="text"
-            accessibilityState={{ disabled }}
-            accessibilityValue={accessibilityValue}
-            editable={!disabled}
-            readOnly={readOnly}
-            inputMode={inputMode ?? defaultInputMode(min, descriptor.step)}
-            multiline={false}
-            onChange={(event) => {
-              editCaret.current = event.nativeEvent.selection?.end;
-              onChange?.(event);
-            }}
-            onChangeText={typeDraft}
-            onFocus={(event) => {
-              setFocused(true);
-              onFocus?.(event);
-            }}
-            onBlur={(event) => {
-              setFocused(false);
-              commitDraft();
-              onBlur?.(event);
-            }}
-            onSubmitEditing={(event) => {
-              commitDraft();
-              onSubmitEditing?.(event);
-            }}
-            onSelectionChange={(event) => {
-              if (pendingCaret !== null) setPendingCaret(null);
-              onSelectionChange?.(event);
-            }}
-            {...(pendingCaret === null ? {} : { selection: { start: pendingCaret, end: pendingCaret } })}
-            placeholderTextColor={colors.textWeak}
-            value={shown}
-          />
+          {steppers ? editor : <FieldInsideColumn label={visibleLabel} color={frame.labelColor}>{editor}</FieldInsideColumn>}
           {steppers ? <Stepper edge="end" icon={Plus} label={incrementLabel} disabled={unavailable || stepper.incrementDisabled}
             width={recipe.stepperDiameter} onStep={() => stepValue("increment")} /> : null}
           {frame.ring}

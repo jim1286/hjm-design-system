@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createAlertDialogSession, type AlertDialogSession } from "@hjmds/design-contracts/components/alert-dialog";
 import { Button } from "./actions.js";
+import { ActionRow } from "./internal/action-row.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 export type InlineConfirmProps = Readonly<{ label: string; prompt: string; confirmLabel: string; cancelLabel: string; pendingLabel: string; successLabel: string; errorLabel: string; disabled?: boolean; onConfirm: () => void | Promise<void>;
   /** Canonical layout-only placement, applied to whichever root the current phase renders so the block does not jump. */
@@ -46,14 +47,14 @@ export function InlineConfirm(props: InlineConfirmProps) {
     if (!busy) session.cancel("escape");
   }} style={{ ...props.layoutStyle, display: "grid", gap: "var(--hjm-space-sm)" }}>
     <span>{props.prompt}</span>{phase?.status === "error" && <span role="alert">{phase.message}</span>}
-    <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--hjm-space-xs)" }}>
-      <Button ref={cancel} tone="ghost" disabled={busy} onClick={() => session.cancel("cancel-action")}>{props.cancelLabel}</Button>
+    <ActionRow capped>
+      <Button ref={cancel} tone="secondary" disabled={busy} onClick={() => session.cancel("cancel-action")}>{props.cancelLabel}</Button>
       <Button ref={confirm} tone="danger" loading={busy} disabled={props.disabled ?? false} onClick={event => {
         // WebKit pointer activation can leave focus on the now-disabled cancel
         // button. Transfer it before submitting; loading already blocks repeats.
         if (event.detail > 0 || group.current?.contains(document.activeElement)) confirm.current?.focus();
         void session.confirm();
       }}>{busy ? props.pendingLabel : props.confirmLabel}</Button>
-    </div>
+    </ActionRow>
   </div>;
 }

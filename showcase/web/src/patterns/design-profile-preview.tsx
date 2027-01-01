@@ -18,16 +18,14 @@ import { Toast } from "@hjmds/react/toast";
 import { Card, Icon } from "@hjmds/react/display";
 import { Heading } from "@hjmds/react/heading";
 import { Asset } from "@hjmds/react/asset";
-import { defineHjmDesignProfile, hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
-import { profileCopy as copy, profileOptions, profileHeadingSamples } from "../../../shared/design-profile";
-import { productDesignOptions, createPreviewProductResolver, type PreviewProductDesign, type ReferenceDesignPreset } from "../../../shared/product-design";
+import { profileCopy as copy, profileHeadingSamples } from "../../../shared/design-profile";
+import { productDesignOptions, type PreviewProductDesign } from "../../../shared/product-design";
+import { previewProfiles } from "./preview-profiles";
 
 import { useDemoAction } from "./action-recovery-previews";
 import { PreviewTools } from "./preview-tools";
 
-// Resolve immutable app configurations once; profile changes never key or replace
-// the record, input, tab, overlay or pending-action owners.
-const resolvePreviewProductDesign = createPreviewProductResolver(preset => hjmDesignPresets[preset], defineHjmDesignProfile);
+const nextProduct = (current: PreviewProductDesign): PreviewProductDesign => current === "default" ? "field-notes" : "default";
 
 export function RecordSample() {
   const [name, setName] = useState<string>(copy.initial);
@@ -122,47 +120,45 @@ function ProfileAssetSample({ onNextTheme }: { onNextTheme: () => void }) {
   </Stack></Collapsible>;
 }
 
-export function DesignProfileComparison({ initialProduct = "reference" }: { initialProduct?: PreviewProductDesign }) {
-  const [preset, setPreset] = useState<ReferenceDesignPreset>("retro");
+export function DesignProfileComparison({ initialProduct = "default" }: { initialProduct?: PreviewProductDesign }) {
   const [product, setProduct] = useState<PreviewProductDesign>(initialProduct);
-  const design = resolvePreviewProductDesign(preset, product);
-  // SegmentedControl's label is the accessibility name only; each choice gets a visible name above it.
+  const design = previewProfiles[product];
+  const showNext = () => setProduct(nextProduct);
+  // SegmentedControl's label is the accessibility name only; the choice gets a visible name above it.
   return <Stack gap="xl"><Heading level="level3" semanticLevel={2}>{copy.title}</Heading><Text>{copy.intro}</Text>
     <Stack gap="xs"><Text variant="label">{copy.product}</Text>
       <SegmentedControl label={copy.product} presentation="pills" items={productDesignOptions.map(option => ({ value: option.id, label: option.label }))} value={product} onValueChange={value => { const option = productDesignOptions.find(option => option.id === value); if (option) setProduct(option.id); }} />
       <Text tone="muted">{copy.productNote}</Text></Stack>
-    <Stack gap="xs"><Text variant="label">{copy.choose}</Text>
-      <SegmentedControl label={copy.choose} presentation="pills" items={profileOptions.map(option => ({ value: option.id, label: option.label }))} value={preset} onValueChange={value => { const option = profileOptions.find(option => option.id === value); if (option) setPreset(option.id); }} /></Stack>
     <HjmProvider designProfile={design}><Stack gap="xl"><RecordSample />
       <Collapsible trigger={copy.headingScale} defaultOpen><Stack gap="sm">{profileHeadingSamples.map(sample => <Heading key={sample.level} level={sample.level} semanticLevel={3}>{sample.label}</Heading>)}</Stack></Collapsible>
     </Stack></HjmProvider>
-    <HjmProvider designProfile={design}><ProfileMaterialSample onNextTheme={() => setPreset(profileOptions[(profileOptions.findIndex(option => option.id === preset) + 1) % profileOptions.length]!.id)} /></HjmProvider>
-    <HjmProvider designProfile={design}><ProfileTabsSample onNextTheme={() => setPreset(profileOptions[(profileOptions.findIndex(option => option.id === preset) + 1) % profileOptions.length]!.id)} /></HjmProvider>
-    <HjmProvider designProfile={design}><ProfileAssetSample onNextTheme={() => setPreset(profileOptions[(profileOptions.findIndex(option => option.id === preset) + 1) % profileOptions.length]!.id)} /></HjmProvider>
+    <HjmProvider designProfile={design}><ProfileMaterialSample onNextTheme={showNext} /></HjmProvider>
+    <HjmProvider designProfile={design}><ProfileTabsSample onNextTheme={showNext} /></HjmProvider>
+    <HjmProvider designProfile={design}><ProfileAssetSample onNextTheme={showNext} /></HjmProvider>
     <HjmProvider designProfile={design}><CodeBlock label={copy.codeTitle} code={copy.codeSource} wrap /></HjmProvider>
-    <HjmProvider designProfile={design}><ProfileChromeSample onNextTheme={() => setPreset(profileOptions[(profileOptions.findIndex(option => option.id === preset) + 1) % profileOptions.length]!.id)} /></HjmProvider>
+    <HjmProvider designProfile={design}><ProfileChromeSample onNextTheme={showNext} /></HjmProvider>
     <Text tone="muted">{copy.limitation}</Text>
-    <Collapsible trigger={copy.compare} defaultOpen>{profileOptions.map(option => <HjmProvider key={option.id} designProfile={resolvePreviewProductDesign(option.id, product)}><Stack gap="md"><Heading level="level4" semanticLevel={3}>{option.label}</Heading><RecordSample /></Stack></HjmProvider>)}</Collapsible>
+    <Collapsible trigger={copy.compare} defaultOpen>{productDesignOptions.map(option => <HjmProvider key={option.id} designProfile={previewProfiles[option.id]}><Stack gap="md"><Heading level="level4" semanticLevel={3}>{option.label}</Heading><RecordSample /></Stack></HjmProvider>)}</Collapsible>
   </Stack>;
 }
 
 export function OverviewPreview() {
-  return <HjmProvider designProfile={hjmDesignPresets.forest}><RecordSample /></HjmProvider>;
+  return <HjmProvider designProfile={previewProfiles["field-notes"]}><RecordSample /></HjmProvider>;
 }
 
 
 // One route-level FAB is studied separately so comparison tiles cannot add
 // multiple viewport-fixed actions or hide another sample's input/CTA.
 export function DesignProfileFloatingActionComparison() {
-  const [preset, setPreset] = useState<ReferenceDesignPreset>("retro");
+  const [product, setProduct] = useState<PreviewProductDesign>("default");
   const [count, setCount] = useState(0);
   const [clearance, setClearance] = useState(0);
-  return <HjmProvider designProfile={hjmDesignPresets[preset]}><div style={{ minHeight: "100dvh", paddingBottom: clearance }}><Stack gap="md">
+  return <HjmProvider designProfile={previewProfiles[product]}><div style={{ minHeight: "100dvh", paddingBottom: clearance }}><Stack gap="md">
     <Heading level="level4">{copy.floatingAction}</Heading>
-    <SegmentedControl label={copy.choose} presentation="pills" items={profileOptions.map(option => ({ value: option.id, label: option.label }))}
-      value={preset} onValueChange={value => { const option = profileOptions.find(option => option.id === value); if (option) setPreset(option.id); }} />
+    <SegmentedControl label={copy.choose} presentation="pills" items={productDesignOptions.map(option => ({ value: option.id, label: option.label }))}
+      value={product} onValueChange={value => { const option = productDesignOptions.find(option => option.id === value); if (option) setProduct(option.id); }} />
     <Text role="status">{copy.floatingActivated}: {count}</Text>
-    <Button onClick={() => setPreset(profileOptions[(profileOptions.findIndex(option => option.id === preset) + 1) % profileOptions.length]!.id)}>{copy.nextTheme}</Button>
+    <Button onClick={() => setProduct(nextProduct)}>{copy.nextTheme}</Button>
     <Text>{copy.limitation}</Text>
   </Stack></div>
     <FloatingActionButton descriptor={{ label: copy.floatingCreate, icon: { name: "add" } }} renderIcon={() => <Icon name="add" />}

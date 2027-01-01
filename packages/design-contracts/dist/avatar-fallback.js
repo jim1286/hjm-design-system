@@ -1,3 +1,4 @@
+export { avatarTints, resolveAvatarTint } from "./avatar-tint.js";
 /** Scripts whose one character is already a syllable or a word. */
 const syllabicScript = /^[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 /**

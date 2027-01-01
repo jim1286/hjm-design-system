@@ -24,7 +24,7 @@ export function AlertDialogQueueProvider({ children, scope }) {
     const context = useMemo(() => ({ open: (request, options, requestScope) => queue.enqueue(request, options, requestScope), scope }), [queue, scope]);
     const head = entries[0];
     const visible = head !== undefined && head.scope === scope ? head : undefined;
-    return (_jsxs(AlertDialogQueueContext.Provider, { value: context, children: [children, visible ? (_jsx(AlertDialog, { open: closingId !== visible.id, request: visible.request, ...(visible.options.size === undefined ? {} : { size: visible.options.size }), ...(visible.options.returnFocusRef === undefined ? {} : { returnFocusRef: visible.options.returnFocusRef }), onOpenChange: (next) => { if (!next)
+    return (_jsxs(AlertDialogQueueContext.Provider, { value: context, children: [children, visible ? (_jsx(AlertDialog, { open: closingId !== visible.id, request: visible.request, ...(visible.options.icon === undefined ? {} : { icon: visible.options.icon }), ...(visible.options.size === undefined ? {} : { size: visible.options.size }), ...(visible.options.returnFocusRef === undefined ? {} : { returnFocusRef: visible.options.returnFocusRef }), onOpenChange: (next) => { if (!next)
                     setClosingId(visible.id); }, onResult: (result) => { queue.settle(visible.id, result); } }, visible.id)) : null] }));
 }
 //# sourceMappingURL=alert-dialog-queue.js.map

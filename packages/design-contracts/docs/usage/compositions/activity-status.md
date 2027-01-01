@@ -152,7 +152,7 @@ function ReviewHeader({ task }: { task: ReviewTask | null }) {
 | --- | --- | --- |
 | 알림 층 | `ToastProvider label placement="top"` | `ToastRegion placement="top" maxVisible={1}`, 안전 영역은 제품이 `safeAreaInsets`로 |
 | 패널 닫기 | `useToast().close(id)` | `useToastRegion().dismiss(id, "programmatic")` |
-| 리퀴드 표현 | 없음(같은 패널 카드) | `presentation: "liquid"` + `presentationAdapter`면 같은 패널 열을 물방울 연출로 연다 |
+| 리퀴드 표현(지원 중단 예정, 새로 쓰지 않는다) | 없음(같은 패널 카드) | `presentation: "liquid"` + `presentationAdapter`면 같은 패널 열을 물방울 연출로 연다 |
 | 칩 누름 | `onClick` | `onPress` |
 
 ## 함정

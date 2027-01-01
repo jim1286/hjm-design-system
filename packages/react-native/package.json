@@ -1,6 +1,6 @@
 {
   "name": "@hjmds/react-native",
-  "version": "2.11.2",
+  "version": "2.12.0",
   "description": "Expo-independent React Native renderers for HJM design contracts.",
   "license": "MIT",
   "publishConfig": {
@@ -51,6 +51,12 @@
       "react-native": "./dist/cell-trace.js",
       "import": "./dist/cell-trace.js",
       "default": "./dist/cell-trace.js"
+    },
+    "./flap-text": {
+      "types": "./dist/flap-text.d.ts",
+      "react-native": "./dist/flap-text.js",
+      "import": "./dist/flap-text.js",
+      "default": "./dist/flap-text.js"
     },
     "./flip-card": {
       "types": "./dist/flip-card.d.ts",
@@ -124,6 +130,12 @@
       "import": "./dist/pattern-board.js",
       "default": "./dist/pattern-board.js"
     },
+    "./scene-backdrop-core": {
+      "types": "./dist/scene-backdrop-core.d.ts",
+      "react-native": "./dist/scene-backdrop-core.js",
+      "import": "./dist/scene-backdrop-core.js",
+      "default": "./dist/scene-backdrop-core.js"
+    },
     "./scene-backdrop": {
       "types": "./dist/scene-backdrop.d.ts",
       "react-native": "./dist/scene-backdrop.js",
@@ -141,6 +153,18 @@
       "react-native": "./dist/touch-picker.js",
       "import": "./dist/touch-picker.js",
       "default": "./dist/touch-picker.js"
+    },
+    "./scripted-scene": {
+      "types": "./dist/scripted-scene.d.ts",
+      "react-native": "./dist/scripted-scene.js",
+      "import": "./dist/scripted-scene.js",
+      "default": "./dist/scripted-scene.js"
+    },
+    "./paper-piece": {
+      "types": "./dist/paper-piece.d.ts",
+      "react-native": "./dist/paper-piece.js",
+      "import": "./dist/paper-piece.js",
+      "default": "./dist/paper-piece.js"
     },
     "./launch-scene": {
       "types": "./dist/launch-scene.d.ts",
@@ -805,6 +829,12 @@
       "import": "./dist/communication.js",
       "default": "./dist/communication.js"
     },
+    "./like-button": {
+      "types": "./dist/like-button.d.ts",
+      "react-native": "./dist/like-button.js",
+      "import": "./dist/like-button.js",
+      "default": "./dist/like-button.js"
+    },
     "./toggle-feedback": {
       "types": "./dist/toggle-feedback.d.ts",
       "react-native": "./dist/toggle-feedback.js",
@@ -926,7 +956,7 @@
   },
   "peerDependencies": {
     "@gorhom/bottom-sheet": "5.2.14",
-    "@hjmds/design-contracts": ">=2.11.0 <2.12.0",
+    "@hjmds/design-contracts": ">=2.12.0",
     "@react-native-menu/menu": "1.2.2 || ^2.4.0",
     "@shopify/react-native-skia": "^2.6.2",
     "react": ">=19",

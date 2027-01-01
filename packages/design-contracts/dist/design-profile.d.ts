@@ -4,10 +4,10 @@ import { radius, typography, heading, shadow, type FontWeightValue, type FontFam
 import { type ScreenExitAppearance } from "./screen-patterns.js";
 import { type EffectSurfaceDescriptor } from "./effect-surface.js";
 import type { ContentTransitionPreset } from "./content-transition.js";
-/** A product chooses one portable profile; the renderer owns each host translation.
+/** HJM ships one look; each product hands in its own colours and character as data (2027-01-01 user decision, the ten
+ * built-in themes were removed because no product used them). The renderer owns each host translation.
  * Keep business state/callbacks outside it so a visual change cannot replace a draft.
  * See docs/design-profile.md for the staged renderer integration and coverage limits. */
-export type HjmDesignPreset = "neutral" | "retro" | "paper" | "forest" | "minimal" | "editorial" | "brutalist" | "glass" | "aurora" | "terminal" | "clay";
 type RadiusTokens = Readonly<Record<keyof typeof radius, number>>;
 type TypeToken = Readonly<{
     fontSize: number;
@@ -70,9 +70,8 @@ export type HjmDesignProfile = Readonly<{
     }>;
 }>;
 /** A custom app profile is data, not a mutable global registry or renderer import.
- * Partial records inherit the selected preset independently in light and dark. */
+ * Partial records fall back to the HJM default independently in light and dark. */
 export type HjmDesignProfileInput = Readonly<{
-    extends?: HjmDesignPreset;
     id?: string;
     controls?: Readonly<{
         button?: Readonly<{
@@ -98,7 +97,7 @@ export type HjmDesignProfileInput = Readonly<{
     compositions?: Readonly<Partial<HjmDesignProfile["compositions"]>>;
     screens?: Readonly<Partial<HjmDesignProfile["screens"]>>;
 }>;
-export declare const hjmDesignPresets: Readonly<Record<HjmDesignPreset, HjmDesignProfile>>;
+/** With no input this is the HJM default itself. */
 export declare function defineHjmDesignProfile(input?: HjmDesignProfileInput): HjmDesignProfile;
 /** Resolve the readable fill against black/white backdrop extremes using the
  * final product palette, including brandPalette overrides. Blur is decorative:

@@ -60,7 +60,7 @@ import { BottomNavigation } from "@hjmds/react-native/navigation";
 <BottomNavigation
   descriptor={descriptor}
   safeAreaBottom={insets.bottom}
-  onActivate={({ key, reason }) => reason === "reselect" ? scrollToTop(key) : navigation.navigate(key)}
+  onActivate={({ key, reason }) => { if (reason === "navigate") navigation.navigate(key); }}
   renderIcon={({ name, color, size, strokeWidth }) => <AppIcon name={name} color={color} size={size} strokeWidth={strokeWidth} />}
 />
 ```
@@ -86,9 +86,9 @@ import { BottomNavigation } from "@hjmds/react-native/navigation";
 | `primaryAction` | `ReactNode`(Button/IconButton, 또는 제품 그림 버튼) | — | `configuration` 밖의 별도 prop. 생성 같은 비목적지 행동이며 `center-gap` 또는 `capsule`과 짝짓는다. `capsule`에서는 캡슐 옆 줄에 세로 가운데로 놓이고 줄지 않는다(`flexShrink` 0). 원 전체를 브랜드 그림으로 채우는 진입 버튼처럼 글리프로 그릴 수 없는 것은 제품이 버튼 역할·이름·누름 상태를 가진 컨트롤로 만들어 넣는다(2026-12-09 Utilverse 번뚝 진입 원). 키보드가 열려 막대가 숨을 때 함께 숨는다 |
 | `configuration.primaryActionPlacement` | `adjacent` · `inline` | `adjacent` | 미게시(2026-12-07). `capsule`의 `primaryAction` 자리. `adjacent`는 지금처럼 캡슐 옆, `inline`은 캡슐 안 목적지 사이(인덱스 `floor(항목 수 / 2)` 앞: 3개면 첫 항목 뒤, 4개면 둘째 뒤). `capsule` 전용(다른 presentation은 오류. bar·floating 가운데 행동은 `center-gap`) |
 | `leadingAction` | `ReactNode`(아이콘 전용 IconButton) | — | 미게시(2026-12-07). `capsule` 전용(다른 presentation은 오류). 캡슐 앞에 따로 선 원형 틀을 HJM이 캡슐과 같은 면·테두리·그림자·높이로 그리고 그 안에 넣는다. "홈으로" 같은 막대 밖 행동이며 목적지가 아니다. 접근성 이름은 넣는 컨트롤이 가진다. `placement="overlay"`도 그대로다 |
-| Native `renderSurface` | `() => ReactNode` | — | 미게시(2027-01-01, 비행중). `capsule` 전용(다른 presentation은 오류). 캡슐의 불투명 면·테두리·그림자 대신 그릴 재질(예: 시스템 글라스)을 목적지 뒤에 캡슐 크기로 깐다. 모서리와 가장자리는 넣는 쪽이 그린다. HJM은 글라스 라이브러리에 의존하지 않는다. 글라스는 뒤로 내용이 지나가야 보이므로 `placement="overlay"`와 함께 쓴다 |
+| `renderSurface` | `() => ReactNode` | — | 미게시(2027-01-01, 비행중). `capsule` 전용(다른 presentation은 오류). 캡슐의 불투명 면·테두리·그림자 대신 그릴 재질(예: 시스템 글라스)을 목적지 뒤에 캡슐 크기로 깐다. 모서리와 가장자리는 넣는 쪽이 그린다. HJM은 글라스 라이브러리에 의존하지 않는다. 글라스는 뒤로 내용이 지나가야 보이므로 `placement="overlay"`와 함께 쓴다. Web도 같다(재질 예: `backdrop-filter`). `configuration.selection: "tile"`의 선택 표시는 Web에서 제품 색 그대로다 |
 | 항목 `badge` | `{ count, max?, accessibilityLabel, dot? }` | `max` 99 · `dot` false | `count`가 0이면 그리지 않는다. `dot: true`는 숫자 대신 점(`counterBadgeRecipe.dotSize` 8)을 아이콘 끝·위 모서리(`bottomNavigationRecipe.badge.dotAnchor`: 위 0, 끝 4)에 그린다. 개수가 아니라 "새것이 있다"만 필요한 목적지(열면 전부 읽음이 되는 활동 탭)에 쓴다. 점에도 `accessibilityLabel`이 필수라 칸 이름 뒤에 읽힌다("활동, 새 활동이 있어요"). 미게시(2026-12-09, Utilverse 하단 내비게이션 개편: 제품이 `renderBadge`로 점을 그리던 우회를 흡수) |
-| `onActivate` | `(activation: { key: Key; reason: "navigate" \| "reselect" }) => void` | Web 선택 · Native 필수 | 이동 의도만 알린다. 선택은 바꾸지 않는다. `reselect`는 이미 선택된 항목을 다시 누른 경우 |
+| `onActivate` | `(activation: { key: Key; reason: "navigate" \| "reselect" }) => void` | Web 선택 · Native 필수 | 이동 의도만 알린다. 선택은 바꾸지 않는다. `reselect`는 이미 선택된 항목을 다시 누른 경우. 화면을 맨 위로 올리는 일은 [`navigationKey`](#선택된-탭을-다시-누르면-맨-위로-navigationkey)가 맡는다 |
 | Native `onLongActivate` | 같은 시그니처 | — | 길게 누름(tabLongPress 등) |
 | `renderIcon` | `(props: { item; name: IconName; selected: boolean; color: string; size: number; strokeWidth: number }) => ReactNode` | 필수 | Web `color`는 `"currentColor"`이고 `scale: number`가 더 있다 |
 | Web `getHref` | `(item: ResolvedBottomNavigationItemDescriptor) => string` | 필수 | 빈 문자열은 `TypeError` |
@@ -154,6 +154,21 @@ padding과 `prominent` 원이 막대 위로 솟은 부분 포함)를 측정해 �
 
 Web Provider는 같은 값을 `--hjm-bottom-navigation-inset` CSS 변수로도 내려 준다. ScreenLayout이 아닌 제품 레이아웃은
 `padding-block-end: calc(<여백> + var(--hjm-bottom-navigation-inset, 0px))`로 쓸 수 있다.
+
+### 선택된 탭을 다시 누르면 맨 위로 (`navigationKey`)
+
+미게시(2027-01-01). 막대와 화면을 `BottomNavigationInsetProvider`로 감싸고 화면에 자기 목적지 id를 준다. 선택된
+항목을 다시 누르면 그 화면의 본문이 맨 위로 올라가고, `onActivate`도 `reason: "reselect"`로 그대로 온다.
+
+```tsx
+<ScreenLayout title="홈" navigationKey="home">…</ScreenLayout>
+
+// scroll="content": 목록이 스스로 움직인다
+useBottomNavigationReselect("chat", () => list.current?.scrollToOffset({ offset: 0 }));
+```
+
+- 탭 화면은 여러 개가 함께 마운트돼 있어 HJM이 어느 화면인지 짐작하지 않는다. id는 descriptor의 항목 `id`와 같아야 한다.
+- 같은 id가 여럿이면 마지막에 마운트된 화면이 답한다. 동작 줄이기에서는 바로 이동한다. 진동은 없다.
 
 ### 솟은 가운데 목적지 (`prominent`, 1.31.0)
 

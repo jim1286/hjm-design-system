@@ -28,7 +28,8 @@ export const iconButtonEdges = ["start", "end", "both"] as const satisfies reado
 
 export const iconButtonRecipe = {
   slots: ["root", "icon", "spinner"] as const,
-  defaults: { tone: "ghost", size: "medium", shape: "rounded" },
+  /** A circle beside capsule buttons (2027-01-01). Themes with tighter corners keep `rounded` (`resolveDefaultIconButtonShape`). */
+  defaults: { tone: "ghost", size: "medium", shape: "circle" },
   tones: {
     primary: {
       background: semanticColors.action.brand.background,
@@ -116,6 +117,11 @@ export const iconButtonRecipe = {
     disabledOpacity: number;
   };
 };
+
+/** Shape of an IconButton nobody gave a shape, by the same rule as Button's. */
+export function resolveDefaultIconButtonShape(radii: Readonly<Record<keyof typeof radius, number>> = radius): IconButtonShape {
+  return radii.md < radius.md ? "rounded" : iconButtonRecipe.defaults.shape;
+}
 
 export type ResolvedIconButtonPresentation = Readonly<{
   background: string | null;

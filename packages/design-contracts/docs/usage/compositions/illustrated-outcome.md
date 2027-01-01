@@ -66,7 +66,7 @@
 // Web
 import { EmptyState, Result } from "@hjmds/react/feedback";
 import { OnboardingScreen } from "@hjmds/react/screen-flows";
-<EmptyState title={title} description={description} icon={decorativeArtwork} action={startButton} />
+<EmptyState title={title} description={description} illustration={decorativeArtwork} action={startButton} />
 <Result status="success" title={completedTitle} icon={decorativeCheck} actions={actions} />
 ```
 
@@ -88,7 +88,7 @@ Showcase를 import하지 않는다. 그림 호스트는 Web img의 빈 alt, Nati
 | --- | --- | --- |
 | 파일 | 로컬 파일 URL | Metro 정적 require |
 | 그림 접근성 | 빈 alt | accessible=false |
-| 장식 슬롯 | EmptyState.icon / Result.icon | EmptyState.illustration / Result.renderIcon |
+| 장식 슬롯 | EmptyState.illustration / Result.icon | EmptyState.illustration / Result.renderIcon |
 | 실패 | 그림만 숨김 | 그림만 숨김 |
 
 실제 기기의 자산 디코딩·접근성 검증은 타입 검사와 별도다. 예제는 로컬 체험이며 서버 저장이나 OS 음성 전달의 검증 근거가 아니다.

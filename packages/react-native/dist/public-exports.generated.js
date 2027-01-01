@@ -290,6 +290,9 @@ export const publicExportEntries = {
     FilterSheet: [
         "./screen-flows"
     ],
+    FlapText: [
+        "./flap-text"
+    ],
     FlipCard: [
         "./flip-card"
     ],
@@ -414,6 +417,9 @@ export const publicExportEntries = {
     ],
     Layout: [
         "./primitives"
+    ],
+    LikeButton: [
+        "./like-button"
     ],
     LineChart: [
         "./chart"
@@ -540,6 +546,9 @@ export const publicExportEntries = {
     Pagination: [
         "./pagination"
     ],
+    PaperPiece: [
+        "./paper-piece"
+    ],
     PasswordField: [
         "./password-field",
         "./inputs"
@@ -643,6 +652,9 @@ export const publicExportEntries = {
     SceneBackdrop: [
         "./scene-backdrop"
     ],
+    SceneBackdropCore: [
+        "./scene-backdrop-core"
+    ],
     ScratchReveal: [
         "./scratch-reveal"
     ],
@@ -654,6 +666,9 @@ export const publicExportEntries = {
     ],
     ScreenRefreshControl: [
         "./screens"
+    ],
+    ScriptedScene: [
+        "./scripted-scene"
     ],
     ScrollProgress: [
         "./scroll-progress"

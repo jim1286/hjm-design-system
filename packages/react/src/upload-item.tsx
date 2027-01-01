@@ -12,6 +12,7 @@ import { IconButton } from "./actions.js";
 import { Progress } from "./feedback.js";
 import { Icon } from "./supplemental-display.js";
 import { classNames } from "./internal.js";
+import { ProgressAuxiliaryValue } from "./internal/progress-value.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
 export type UploadItemProps = Omit<HTMLAttributes<HTMLDivElement>, "children"> & Readonly<{
@@ -66,12 +67,14 @@ export const UploadItem = forwardRef<HTMLDivElement, UploadItemProps>(function U
             >
               {labels.uploading}
             </span>
-            <Progress
-              aria-label={labels.uploading}
-              label={labels.uploading}
-              {...(progress === null || progress === undefined ? {} : { value: progress * 100 })}
-              {...(progressValueText === undefined ? {} : { valueText: progressValueText })}
-            />
+            <ProgressAuxiliaryValue.Provider value={true}>
+              <Progress
+                aria-label={labels.uploading}
+                label={labels.uploading}
+                {...(progress === null || progress === undefined ? {} : { value: progress * 100 })}
+                {...(progressValueText === undefined ? {} : { valueText: progressValueText })}
+              />
+            </ProgressAuxiliaryValue.Provider>
           </>
         ) : (
           <span className="hjm-upload-item__status" aria-live="polite">{announcement.description}</span>

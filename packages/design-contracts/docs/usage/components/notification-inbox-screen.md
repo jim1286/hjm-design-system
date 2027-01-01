@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.17.1
-- 검토일: 2026-10-20
+- 검토일: 2027-01-01
 - 근거: [반복 화면 조합](../../screen-patterns.md), Web·Native `src/screens.tsx`·`src/screen-flows.tsx`; 기존 개별 지침을 새 규격으로 통합. 예제 스토리는 2026-10-06 사용자 승인으로 스토리북 배포([승인 기록](../../../../../docs/STORYBOOK_NAVIGATION.md#21-2026-10-06-전체-승격과-규격-확정)). 스토리북 배포는 API 게시가 아니다(`적용` 참고)
 - 스토리북: `배포/컴포넌트/레이아웃/알림함 화면`, `배포/화면/소통/알림함`
 
@@ -77,8 +77,8 @@ import { NotificationInboxScreen } from "@hjmds/react-native/screens";
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | ScreenLayout 폭(최대 720) 안에서 알림 행이 폭을 채운다 | `ScreenLayout`, `NotificationItem`(ListRow) |
-| 간격 | 화면 padding `spacing.md` 16(notice 영역은 좌우만); `notice`–`filters` `spacing.sm` 12; 행 사이 간격은 목록(제품) 소유 | Web·Native `NotificationInboxScreen` `Stack gap="sm"` |
-| 순서·정렬 | 헤더(`exit` → 제목 → `actions`) → `notice` → `filters` → 알림 목록 | 렌더 순서 |
+| 간격 | 화면 padding `spacing.md` 16(notice 영역은 좌우만); `notice`–`filters` `spacing.sm` 12; 날짜 구역 사이 `spacing.xl`(구역들을 `Stack gap="xl"`로 묶는다), 행 사이는 띄우지 않는다(안 읽음 바탕이 줄무늬로 끊기지 않게, 2027-01-01) | Web·Native `NotificationInboxScreen` `Stack gap="sm"` |
+| 순서·정렬 | 헤더(`exit` → 제목 → `actions`) → `notice` → `filters` → 날짜 구역([Section](section.md) 제목: 오늘·이번 주) → 알림 행 | 렌더 순서 |
 | 고정·스크롤 | `notice`·`filters`는 헤더 아래 고정되고 상태 교체 중에도 남는다; 목록은 기본 화면 스크롤(`scroll="screen"`), 가상화 목록이면 `scroll="content"` | `ScreenLayout` `notice`·`scroll` |
 | 좁은 폭·큰 글자 | 제목 열 최소 폭 120 × 글자 배율, 모자라면 `actions`(모두 읽음 등)가 다음 줄로 내려간다; 필터 줄바꿈·가로 스크롤은 `filters` 소유 | `screenPatternRecipe.headerMinWidth` |
 
@@ -102,6 +102,7 @@ import { NotificationInboxScreen } from "@hjmds/react-native/screens";
 `rowPresentation="item"`(기본)은 NotificationItem/ListRow용으로 화면이 여백을 소유한다.
 아바타·썸네일을 가진 NotificationRow에는 `rowPresentation="preview"`를 사용한다.
 이때 공통 화면이 body-edge를 선택하며 제품은 contentInset을 별도로 조정하지 않는다.
+본문 여백이 없으므로 날짜 구역 제목에는 행과 같은 가로 16을 준다.
 같은 알림함에 서로 다른 행 종류가 있어 기본값을 일괄 변경하지 않는다.
 필터·notice가 모두 없으면 빈 notice 영역을 만들지 않는다.
 번뚝의 화면 여백과 행 여백 중복 및 빈 notice 간격을 공통 합성에서 예방하기 위한 변경이다.

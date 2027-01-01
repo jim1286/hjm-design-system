@@ -6,7 +6,7 @@ import { CollapsibleMarker } from "./collapsible.js";
 import { Disclosure } from "./internal/disclosure.js";
 import { IdentityAction } from "./internal/identity-action.js";
 import { isolateValue } from "./internal/isolate-value.js";
-import { resolveAvatarInitials } from "@hjmds/design-contracts/avatar-fallback";
+import { avatarTints, resolveAvatarInitials, resolveAvatarTint } from "@hjmds/design-contracts/avatar-fallback";
 import { TableSortButton } from "./table-sort-button.js";
 import { dataTableColumnDefaults, getNextDataTableSortState } from "@hjmds/design-contracts/components/data-table";
 import { resolveDescriptionListColumnCount, resolveDescriptionListDescriptor, } from "@hjmds/design-contracts/components/description-list";
@@ -14,6 +14,7 @@ import { getTimelineSelectionTarget, resolveTimelineDescriptor, timelineDefaults
 import { resolveStatisticDescriptor, validateStatisticGroup, validateStatisticGroupDensity, } from "@hjmds/design-contracts/components/statistic";
 import { accordionRecipe, avatarRecipe, resolveAvatarSize, validateAvatarPresentation, dividerRecipe, listRecipe, validateDividerLineStyle, statisticRecipe, } from "@hjmds/design-contracts/recipes";
 import { Children, createElement, forwardRef, Fragment, isValidElement, useContext, useId, useLayoutEffect, useMemo, useRef, useState, } from "react";
+import { PortraitSizeContext } from "./internal/slot-contexts.js";
 import { SurfaceFrameContext } from "./internal/surface-frame.js";
 import { assignRef, classNames, useControllableState, useElementWidth } from "./internal.js";
 import { useOptionalHjmTheme } from "./provider.js";
@@ -128,11 +129,12 @@ const FilledAccordion = forwardRef(function FilledAccordion({ items, value: valu
                     focused.current = { id: item.id, index, node: event.target }; }, className: "hjm-accordion__item", "data-state": item.disabled ? "disabled" : expanded ? "expanded" : "collapsed", children: [createElement(`h${headingLevel}`, { className: "hjm-accordion__header" }, trigger), _jsx(Disclosure, { open: expanded, keepMounted: true, children: ({ hidden }) => _jsx("div", { id: panelId, role: "region", className: "hjm-accordion__panel", "aria-labelledby": triggerId, hidden: hidden, children: item.panel }) })] }, item.id));
         }) }));
 });
-export const Avatar = forwardRef(function Avatar({ name, action, src, imageFit = "cover", alt: altProp, decorative = false, fallback, renderFallback, renderImage, size = avatarRecipe.defaults.size, shape = avatarRecipe.defaults.shape, frame = avatarRecipe.defaults.frame, accessory, accessoryPlacement = avatarRecipe.defaults.accessoryPlacement, imageProps, className, layoutStyle, ...props }, ref) {
+export const Avatar = forwardRef(function Avatar({ name, action, src, tintSeed, imageFit = "cover", alt: altProp, decorative = false, fallback, renderFallback, renderImage, size = avatarRecipe.defaults.size, shape = avatarRecipe.defaults.shape, frame = avatarRecipe.defaults.frame, accessory, accessoryPlacement = avatarRecipe.defaults.accessoryPlacement, imageProps, className, layoutStyle, ...props }, ref) {
     if (renderImage && imageProps)
         throw new TypeError("Avatar renderImage and imageProps are exclusive; pass image attributes to the host");
     validateAvatarPresentation({ shape, frame, accessoryPlacement });
-    const diameter = resolveAvatarSize(size);
+    const portrait = useContext(PortraitSizeContext);
+    const diameter = portrait ?? resolveAvatarSize(size);
     const alt = decorative ? "" : altProp ?? name ?? "";
     const generation = useMemo(() => ({}), [src]);
     const active = useRef(generation);
@@ -143,10 +145,15 @@ export const Avatar = forwardRef(function Avatar({ name, action, src, imageFit =
     const fail = () => { if (active.current === generation)
         setFailed(generation); };
     const initials = name !== undefined && name.trim().length > 0 ? resolveAvatarInitials(name) : null;
-    const avatarNode = (_jsxs("span", { ...props, "aria-hidden": decorative || props["aria-hidden"], style: { ...props.style, ...(action ? {} : layoutStyle), "--hjm-avatar-size": `${diameter}px`,
+    // Both themes' pairs go down as variables and the stylesheet picks, so the plate also follows a theme set outside React.
+    const tinted = initials !== null && !imageAvailable && !renderFallback && fallback === undefined && frame !== "none";
+    const lightTint = tinted ? resolveAvatarTint("light", tintSeed ?? name ?? "") : null;
+    const darkTint = lightTint ? avatarTints.dark[avatarTints.light.findIndex(tint => tint.background === lightTint.background)] : undefined;
+    const avatarNode = (_jsxs("span", { ...props, "data-tinted": tinted || undefined, "aria-hidden": decorative || props["aria-hidden"], style: { ...props.style, ...(action ? {} : layoutStyle), "--hjm-avatar-size": `${diameter}px`,
+            ...(lightTint && darkTint ? { "--hjm-avatar-tint": lightTint.background, "--hjm-avatar-ink": lightTint.content, "--hjm-avatar-tint-dark": darkTint.background, "--hjm-avatar-ink-dark": darkTint.content } : {}),
             "--hjm-avatar-contained-ratio": avatarRecipe.containedImageRatio,
             // Absolute children are placed from the padding edge; subtract the frame border so the offset is from the box.
-            "--hjm-avatar-accessory-inset": `${0 - avatarRecipe.accessory.offset - avatarRecipe.frames[frame].borderWidth}px` }, ref: ref, className: classNames("hjm-avatar", className), "data-size": size, "data-shape": shape, "data-image-fit": imageFit, "data-frame": frame, "data-state": imageAvailable ? "image" : "fallback", children: [src && imageAvailable ? (renderImage ? (_jsx(Fragment, { children: renderImage({ src, alt, size: diameter, className: "hjm-avatar__image", onError: fail }) }, src)) : (_createElement("img", { ...restImageProps, key: src, src: src, alt: alt, className: classNames("hjm-avatar__image", imageClassName), onError: (event) => {
+            "--hjm-avatar-accessory-inset": `${0 - avatarRecipe.accessory.offset - avatarRecipe.frames[frame].borderWidth}px` }, ref: ref, className: classNames("hjm-avatar", className), "data-size": portrait === null ? size : undefined, "data-shape": shape, "data-image-fit": imageFit, "data-frame": frame, "data-state": imageAvailable ? "image" : "fallback", children: [src && imageAvailable ? (renderImage ? (_jsx(Fragment, { children: renderImage({ src, alt, size: diameter, className: "hjm-avatar__image", onError: fail }) }, src)) : (_createElement("img", { ...restImageProps, key: src, src: src, alt: alt, className: classNames("hjm-avatar__image", imageClassName), onError: (event) => {
                     if (active.current !== generation)
                         return;
                     setFailed(generation);

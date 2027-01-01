@@ -1,4 +1,6 @@
 import { type ColorReferencePalette } from "./color-references.js";
+import type { ResolvedTheme } from "./colors.js";
+import { type StatusSurfaceTone } from "./status-surface.js";
 export type TagTone = "neutral" | "info" | "success" | "attention" | "brand";
 /**
  * `strong` (2026-11-26, 오늘야구 수상 연도): the outline capsule with a control-strength border and primary text. The
@@ -8,7 +10,7 @@ export type TagTone = "neutral" | "info" | "success" | "attention" | "brand";
 export type TagVariant = "default" | "outline" | "strong";
 export declare const tagDefaults: {
     readonly tone: "neutral";
-    readonly variant: "outline";
+    readonly variant: "default";
 };
 /**
  * A single piece of static metadata (a position, a grade, a season). Tag has
@@ -32,7 +34,15 @@ export declare const tagRecipe: {
     readonly slots: readonly ["root", "label"];
     readonly defaults: {
         readonly tone: "neutral";
-        readonly variant: "outline";
+        readonly variant: "default";
+    };
+    /** Ground of the default variant (`resolveStatusSurface`); `tones.*.background` and `border` serve the lined variants and hints. */
+    readonly surfaces: {
+        neutral: "info";
+        brand: "info";
+        info: "info";
+        success: "success";
+        attention: "attention";
     };
     readonly tones: {
         readonly neutral: {
@@ -88,8 +98,8 @@ export declare const tagRecipe: {
         };
         readonly success: {
             readonly background: Readonly<{
-                source: "accent";
-                key: "success";
+                source: "statusSurface";
+                key: StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly content: Readonly<{
@@ -105,8 +115,8 @@ export declare const tagRecipe: {
         };
         readonly attention: {
             readonly background: Readonly<{
-                source: "accent";
-                key: "attention";
+                source: "statusSurface";
+                key: StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly content: Readonly<{
@@ -122,8 +132,8 @@ export declare const tagRecipe: {
         };
     };
     readonly size: {
-        readonly minHeight: 20;
-        readonly paddingHorizontal: 4;
+        readonly minHeight: 24;
+        readonly paddingHorizontal: 8;
         readonly gap: 4;
         readonly textVariant: "caption";
         readonly fontWeight: "500";
@@ -220,5 +230,7 @@ export type ResolvedTagPresentation = Readonly<{
     border: string | null;
 }>;
 /** Resolve the same Tag recipe for non-CSS renderers. */
-export declare function resolveTagPresentation(tone: TagTone, palette: ColorReferencePalette, variant?: TagVariant): ResolvedTagPresentation;
+export declare function resolveTagPresentation(tone: TagTone, palette: ColorReferencePalette, variant?: TagVariant, 
+/** Read from the palette when omitted, so callers from before the soft ground stay right in both themes. */
+theme?: ResolvedTheme): ResolvedTagPresentation;
 //# sourceMappingURL=tag.d.ts.map

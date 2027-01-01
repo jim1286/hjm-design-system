@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AppState, Platform, PanResponder, Pressable, View, type GestureResponderEvent, type LayoutChangeEvent } from "react-native";
 import Svg, { Circle, ClipPath, Defs, G, Line, LinearGradient, Path, Rect, Stop, Text as SvgText } from "react-native-svg";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
@@ -13,9 +13,8 @@ import {
   type ChartTone, usesChartBrandSeries,
 } from "@hjmds/design-contracts/components/chart";
 import { control, spacing, glyph, stroke } from "@hjmds/design-contracts/foundations";
-import { RaisedSurfaceContext } from "./internal/raised-surface.js";
+import { useGroundFill } from "./internal/surface-fill.js";
 import { PhysicalLayer } from "./internal/physical-layer.js";
-import { SurfaceFrameContext } from "./internal/surface-frame.js";
 // Chart labels and values use the text emphasis scale, the same weight the Web `.hjm-chart__*` rules read.
 import { selectionControlRecipe, textRecipe } from "@hjmds/design-contracts/recipes";
 import { Text, useHjmTextFace } from "./primitives.js";
@@ -457,8 +456,7 @@ export type BarChartProps = Readonly<{
 export function BarChart({ categories, series, accessibilityLabel, formatValue, missingLabel, height, orientation = "vertical", layout = "grouped", domain, summary, showLegend, showAxis = !!summary, showValues = false, cursorLabel, animateChanges = false, tone, ...focusProps }: BarChartProps) {
   const palette = useChartPalette(tone, series.length), labelFontSize = useChartLabelFontSize();
   // What the bars stand on: a card's or sheet's surface, or the canvas.
-  const raised = useContext(RaisedSurfaceContext), framed = useContext(SurfaceFrameContext) !== null;
-  const ground = raised || framed ? palette.theme.colors.surface : palette.background;
+  const ground = useGroundFill();
   const { width, settled, onLayout, chartRef } = useWidth();
   const vertical = orientation === "vertical";
   // Horizontal bars grow with the category count so labels never overlap (gifted-charts horizontal mode).

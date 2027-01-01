@@ -8,7 +8,10 @@ export type ProgressiveBlurProps = Readonly<{
   /** Product host supplies real backdrop blur and an alpha mask; no simulated tint fallback. */
   renderLayer: (layer: ProgressiveBlurHostLayer) => ReactNode;
 }>;
-/** Content stays a sibling so losing the optional native host cannot lose its state. */
+/**
+ * Content stays a sibling so losing the optional native host cannot lose its state.
+ * @deprecated Use the scroll edge `ScreenLayout` draws (2027-01-01): stacked blurs cost frames. Kept until the next major.
+ */
 export function ProgressiveBlur({ descriptor, renderLayer }: ProgressiveBlurProps) {
   const { environment } = useHjmNativeTheme();
   const effect = resolveProgressiveBlur(descriptor, environment.direction);

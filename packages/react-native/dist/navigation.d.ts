@@ -8,6 +8,7 @@ import { type LoadMoreDensity, type MenuDensity, type MenuPresentation, type Tab
 import { type ReactElement, type ReactNode } from "react";
 import { type ModalProps, type PressableProps } from "react-native";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
+export { useBottomNavigationReselect } from "./internal/navigation-reselect.js";
 export { BottomNavigationInsetProvider, useBottomNavigationInset, type BottomNavigationInsetProviderProps, } from "./internal/bottom-navigation-inset.js";
 export type { TabsAppearance };
 import { type ScreenExit } from "./internal/screen-exit.js";
@@ -127,6 +128,12 @@ export type BottomNavigationProps<Key extends string = string, IconName extends 
      * frame in the capsule's paint and height; pass an icon-only `IconButton` (it carries the accessible name).
      */
     leadingAction?: ReactNode;
+    /**
+     * Capsule only: the material the capsule is made of, drawn behind its destinations in place of the opaque surface, its
+     * line and its shadow (a system glass view, for example). It fills the capsule and owns its own edge. Unreleased
+     * (2027-01-01, Unairplane): HJM does not depend on a glass library, so the product hands the view over.
+     */
+    renderSurface?: () => ReactNode;
     configuration?: BottomNavigationConfiguration;
     safeAreaBottom?: number;
     /**
@@ -140,7 +147,7 @@ export type BottomNavigationProps<Key extends string = string, IconName extends 
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** Router-owned persistent destinations; activation emits intent without mutating selection. */
-export declare function BottomNavigation<Key extends string = string, IconName extends string = string>({ descriptor, onActivate, onLongActivate, renderIcon, renderBadge, getItemTestID, primaryAction, leadingAction, configuration, safeAreaBottom, placement, layoutStyle, ...removedProps }: BottomNavigationProps<Key, IconName>): import("react").JSX.Element | null;
+export declare function BottomNavigation<Key extends string = string, IconName extends string = string>({ descriptor, onActivate, onLongActivate, renderIcon, renderBadge, getItemTestID, primaryAction, leadingAction, renderSurface, configuration, safeAreaBottom, placement, layoutStyle, ...removedProps }: BottomNavigationProps<Key, IconName>): import("react").JSX.Element | null;
 type TopBarActionHostProps = Omit<PressableProps, "accessible" | "accessibilityLabel" | "accessibilityRole" | "accessibilityState" | "children" | "disabled" | "onPress" | "role" | "style">;
 export type TopBarActionControlProps = TopBarActionHostProps & Readonly<{
     accessible: true;

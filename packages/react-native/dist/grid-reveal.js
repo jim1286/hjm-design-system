@@ -5,7 +5,10 @@ import { gridRevealTiles, gridRevealDuration } from "@hjmds/design-contracts/gri
 import { HeldPictureContext } from "./internal/held-picture.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { settleValue } from "./internal/settle-value.js";
-/** Decorative mask only; the host Image owns load/error and the accessible description. */
+/**
+ * Decorative mask only; the host Image owns load/error and the accessible description.
+ * @deprecated Use `Image` alone (2027-01-01): tiles say nothing about the picture. Kept until the next major.
+ */
 export function GridReveal({ ready, active = true, children }) {
     const { colors, environment } = useHjmNativeTheme();
     const values = useRef(gridRevealTiles.map(() => new Animated.Value(1))).current;

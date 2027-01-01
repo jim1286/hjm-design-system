@@ -1,5 +1,5 @@
-export { buttonRecipe, resolveButtonColors, resolveButtonDepth, resolveButtonRadius, resolveSurfaceEdge, fieldRecipe, surfaceDefaults, surfaceGeometry, surfaceRecipe, } from "./base-recipes.js";
-export { accordionRecipe, alertDialogRecipe, avatarRecipe, resolveAvatarInitialsTextVariant, resolveAvatarSize, validateAvatarPresentation, cornerAccessoryPlacements, resolveTextDefaultWeight, badgeRecipe, resolveBadgeCategoryColor, validateListRowTrailingAccessory, validateListRowCompletion, resolveListRowTextSteps, resolveListRowTitleFloor, choiceRowRecipe, validateDividerLineStyle, bottomNavigationRecipe, bottomCtaRecipe, chipRecipe, comboboxRecipe, counterBadgeRecipe, dialogRecipe, dividerRecipe, emptyStateRecipe, formatCounterBadgeCount, iconButtonRecipe, validateIconButtonElevation, iconRecipe, linkRecipe, identityLinkRecipe, itemSummaryRecipe, quickActionsRecipe, listRecipe, cardEdge, groupedCanvas, groupedCanvasShare, listRowRecipe, loadMoreRecipe, menuRecipe, noticeRecipe, progressRecipe, resolveProgressSegments, searchFieldRecipe, selectRecipe, selectionGroupRecipe, sectionRecipe, segmentedControlRecipe, selectionControlRecipe, sheetRecipe, skeletonRecipe, spinnerRecipe, stackRecipe, statisticRecipe, resolveSwitchThumbColor, switchRecipe, tabsRecipe, textRecipe, resolveToastMaterial, toastRecipe, tooltipRecipe, topBarRecipe, } from "./component-recipes.js";
+export { buttonRecipe, resolveButtonColors, resolveButtonDepth, resolveButtonRadius, resolveDefaultButtonShape, resolveFieldInsideRadius, resolveFieldInsideLabelColor, resolveSurfaceEdge, fieldRecipe, surfaceDefaults, surfaceGeometry, surfaceRecipe, } from "./base-recipes.js";
+export { accordionRecipe, alertDialogRecipe, avatarRecipe, resolveAvatarInitialsTextVariant, resolveAvatarSize, validateAvatarPresentation, cornerAccessoryPlacements, resolveTextDefaultWeight, badgeRecipe, resolveBadgeCategoryColor, resolveSegmentedThumb, validateListRowTrailingAccessory, validateListRowCompletion, resolveListRowTextSteps, resolveListRowTitleFloor, choiceRowRecipe, validateDividerLineStyle, bottomNavigationRecipe, bottomCtaRecipe, chipRecipe, comboboxRecipe, counterBadgeRecipe, dialogRecipe, dividerRecipe, emptyStateRecipe, formatCounterBadgeCount, iconButtonRecipe, validateIconButtonElevation, iconRecipe, linkRecipe, identityLinkRecipe, itemSummaryRecipe, quickActionsRecipe, listRecipe, cardEdge, groupedCanvas, groupedCanvasShare, listRowRecipe, loadMoreRecipe, menuRecipe, noticeRecipe, progressRecipe, resolveProgressSegments, searchFieldRecipe, selectRecipe, selectionGroupRecipe, sectionRecipe, segmentedControlRecipe, selectionControlRecipe, sheetRecipe, skeletonRecipe, spinnerRecipe, stackRecipe, statisticRecipe, resolveSwitchThumbColor, switchRecipe, tabsRecipe, textRecipe, resolveToastMaterial, toastRecipe, tooltipRecipe, topBarRecipe, } from "./component-recipes.js";
 /*
   Batch 2 저작 모듈의 시각 recipe.
 
@@ -14,7 +14,8 @@ export { accordionRecipe, alertDialogRecipe, avatarRecipe, resolveAvatarInitials
 export { breadcrumbRecipe } from "./breadcrumb.js";
 export { aspectRatioRecipe } from "./aspect-ratio.js";
 export { containerRecipe } from "./container.js";
-export { cardRecipe } from "./card.js";
+export { resolveStatusSurface, statusSurfaceRecipe } from "./status-surface.js";
+export { cardRecipe, resolveCardLift, resolveCardRadius } from "./card.js";
 export { calendarRecipe } from "./calendar.js";
 export { dateRangeRecipe } from "./date-range.js";
 export { carouselRecipe } from "./carousel.js";

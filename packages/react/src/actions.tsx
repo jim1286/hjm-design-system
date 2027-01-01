@@ -4,6 +4,7 @@ import { ButtonSizeContext } from "./internal/button-size.js";
 import {
   buttonRecipe,
   resolveButtonDepth,
+  resolveDefaultButtonShape,
   type ButtonAppearance,
   type ButtonAlign,
   type ButtonEdge,
@@ -17,6 +18,7 @@ import type { ElevationStep, PressMotion } from "@hjmds/design-contracts/foundat
 import {
   iconButtonRecipe,
   linkRecipe,
+  resolveDefaultIconButtonShape,
   validateIconButtonElevation,
   type IconButtonEdge,
   type IconButtonShape,
@@ -90,7 +92,7 @@ function useButtonSize(size: ButtonSize | undefined): ButtonSize {
 
 function useButtonPaint(tone: ButtonTone, size: ButtonSize, suppliedShape?: ButtonShape, suppliedAppearance?: ButtonAppearance) {
   const profile = useContext(DesignProfileContext);
-  const shape = suppliedShape ?? profile?.controls?.button?.shape ?? buttonRecipe.defaults.shape;
+  const shape = suppliedShape ?? profile?.controls?.button?.shape ?? resolveDefaultButtonShape(profile?.tokens.radius);
   const appearance = suppliedAppearance ?? profile?.controls?.button?.appearance ?? buttonRecipe.defaults.appearance;
   const depth = resolveButtonDepth(appearance, tone, size);
   const side = tone === "secondary" ? "var(--hjm-color-border-control)" : tone === "outline" ? "var(--hjm-color-border)" : tone === "danger" ? "var(--hjm-color-danger-fill)" : "var(--hjm-color-primary)";
@@ -185,7 +187,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       data-edge={edge}
       {...(selected === undefined ? {} : { "data-selected": selected, "aria-pressed": selected })}
       data-state={loading ? "loading" : unavailable ? "disabled" : "idle"}
-      aria-busy={loading || undefined}
+      aria-busy={loading || props["aria-busy"]}
       aria-disabled={unavailable || undefined}
       disabled={disabled && !loading}
       onClick={handleClick}
@@ -278,6 +280,11 @@ export type IconButtonProps = Omit<
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 
+function useIconButtonShape(supplied: IconButtonShape | undefined): IconButtonShape {
+  const profile = useContext(DesignProfileContext);
+  return supplied ?? resolveDefaultIconButtonShape(profile?.tokens.radius);
+}
+
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
   function IconButton(
     {
@@ -285,7 +292,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
       tone = iconButtonRecipe.defaults.tone,
       size = iconButtonRecipe.defaults.size,
       hitSlop,
-      shape = iconButtonRecipe.defaults.shape,
+      shape: suppliedShape,
       selected,
       loading = false,
       edge,
@@ -303,6 +310,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
     ref,
   ) {
     validateIconButtonElevation(elevation, tone);
+    const shape = useIconButtonShape(suppliedShape);
     // Preserve a focusable disabled action (e.g. a Carousel boundary).
     const ariaDisabled = props["aria-disabled"] === true || props["aria-disabled"] === "true";
     const unavailable = disabled === true || loading || ariaDisabled;
@@ -362,10 +370,11 @@ export type IconButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 
 
 export const IconButtonLink = forwardRef<HTMLAnchorElement, IconButtonLinkProps>(function IconButtonLink({
   href, label, tone = iconButtonRecipe.defaults.tone, size = iconButtonRecipe.defaults.size, hitSlop,
-  shape = iconButtonRecipe.defaults.shape, edge, pressMotion = buttonRecipe.defaults.pressMotion, current = false, disabled = false, layoutStyle,
+  shape: suppliedShape, edge, pressMotion = buttonRecipe.defaults.pressMotion, current = false, disabled = false, layoutStyle,
   children, className, style, onClick, onAuxClick, tabIndex, renderAnchor, ...props
 }, ref) {
   if (!label.trim()) throw new TypeError("IconButtonLink label must not be empty");
+  const shape = useIconButtonShape(suppliedShape);
   const unavailable = disabled || props["aria-disabled"] === true || props["aria-disabled"] === "true";
   const activate = (callback: typeof onClick) => (event: MouseEvent<HTMLAnchorElement>) => {
     if (unavailable) { event.preventDefault(); event.stopPropagation(); return; }

@@ -1,10 +1,12 @@
 # 테마 주입 — 내 브랜드색으로 시작하기
 
-검토일: 2026-10-07 (`value` 중심 예시를 1.5.0 `brandPalette` prop 경로로 정정)
+검토일: 2027-01-01
 
-HJM은 `theme`(light/dark/system) 같은 **환경**과, 그 환경이 해석된 **값**을 분리해서
-받는다. 제품 브랜드색은 값 쪽에 넣는다. 이 문서는 새 제품이 처음 부딪히는 그 경로만
-설명한다. **무엇을 어디까지 바꿀 수 있는지와 대비 검사 규칙은 [brand-boundary.md](./brand-boundary.md)가
+HJM은 기본 테마를 하나만 갖는다. 출시하는 앱은 자기 브랜드색을 넣는다. 색만 바꾸면 `brandPalette`,
+모서리·그림자·서체·재질까지 바꾸면 `designProfile`을 쓴다. 상태색과 대비 검사는 HJM이 갖는다.
+
+`theme`(light/dark/system) 같은 **환경**과 그 환경이 해석된 **값**은 따로 받는다. 제품 브랜드색은 값 쪽에 넣는다.
+**무엇을 어디까지 바꿀 수 있는지와 대비 검사 규칙은 [brand-boundary.md](./brand-boundary.md)가
 단일 원본이다.** 팔레트를 어떻게 고를지는 [theme-palette.md](./theme-palette.md), 색의 의미 구분은
 [identity.md](./identity.md)에 있다.
 
@@ -21,7 +23,7 @@ import { HjmProvider } from "@hjmds/react/provider";
 ```
 
 `theme="system"`이면 provider가 OS 설정을 읽고, `textScale`·`reducedMotion`도 같은
-방식으로 환경에서 해석한다. 이 경로는 HJM 기본 팔레트를 쓴다.
+방식으로 환경에서 해석한다. 이 경로는 HJM 기본 팔레트를 쓴다. 개발을 시작할 때의 모습이며, 출시 전에 아래 2나 3으로 제품 색을 넣는다.
 
 ### 2. 제품 팔레트 주입 (`brandPalette` prop)
 
@@ -74,21 +76,27 @@ import { checkBrandPaletteContrast } from "@hjmds/design-contracts/palette-contr
 expect(checkBrandPaletteContrast(PRODUCT_BRAND_PALETTE)).toEqual({ light: [], dark: [] });
 ```
 
-### 3. 표현·구성도 함께 선택 (`designProfile`, 실험·미게시)
+### 3. 모서리·그림자·서체·재질까지 바꾸기 (`designProfile`)
 
 ```tsx
 import { defineHjmDesignProfile } from "@hjmds/design-contracts/design-profile";
-const productDesign = defineHjmDesignProfile({ extends: "forest", id: "product-forest", compositions: { collection: "rows" } });
+
+const productDesign = defineHjmDesignProfile({
+  id: "my-app",
+  palette: PRODUCT_BRAND_PALETTE,
+  tokens: { radius: { sm: 4, md: 8, lg: 12 } },
+});
 <HjmProvider designProfile={productDesign}><App /></HjmProvider>
-// Native는 동일 데이터를 HjmNativeProvider.designProfile에 넣는다.
+// Native는 같은 데이터를 HjmNativeProvider.designProfile에 넣는다.
 ```
 
-앱이 설정 파일을 소유하고 한 번 주입한다. 기본 팩은 참고용이며 제품 목적에 맞게 선택·수정한다.
-상태·서버 확정은 테마에 넣지 않는다. 현재 지원 API와 연결 범위는 [프로필 계약](design-profile.md)을 따른다.
+앱이 설정 파일을 소유하고 한 번 넣는다. 적지 않은 값은 HJM 기본값이고, 입력 없이 부르면 기본 그대로다. 골라 쓰는 내장 테마는
+없다(2027-01-01 삭제, 미게시). 프로필에 색을 넣었으면 같은 색을 `brandPalette`로 또 넘기지 않는다.
+상태·서버 확정은 프로필에 넣지 않는다. 바꿀 수 있는 축은 [프로필 계약](design-profile.md)을 따른다.
 
 ## 덮어도 되는 것과 아닌 것
 
-규칙은 [brand-boundary.md](./brand-boundary.md)에 있다. 색만 바꿀 때는 `brandPalette`의 17개 semantic key를 쓰고,
+규칙은 [brand-boundary.md](./brand-boundary.md)에 있다. 색만 바꿀 때는 `brandPalette`의 semantic key를 쓰고,
 표현·기본 전환·배치를 바꿀 때는 검증한 `designProfile` 축을 쓴다.
 상태 강조색과 임의 컴포넌트별 색은 바꿀 수 없으며, `.hjm-*`·`--hjm-*` CSS 재정의는 지원하는 경로가 아니다.
 

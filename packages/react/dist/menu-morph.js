@@ -9,7 +9,10 @@ import { Button } from "./actions.js";
 import { Icon } from "./supplemental-display.js";
 import { Menu } from "./overlays.js";
 import { useHjmTheme } from "./provider.js";
-/** Action-only morph presentation. Selection/async menus retain the full Menu. */
+/**
+ * Action-only morph presentation. Selection/async menus retain the full Menu.
+ * @deprecated Use `Menu` (2027-01-01): it already grows from the control that opened it, without `bloom-menu`. Kept until the next major.
+ */
 export function MorphingMenu({ label, items, onAction, disabled = false, open: controlled, onOpenChange, layoutStyle }) {
     const theme = useHjmTheme();
     const [localOpen, setLocalOpen] = useState(false);
@@ -23,15 +26,22 @@ export function MorphingMenu({ label, items, onAction, disabled = false, open: c
     // morph trigger and the canonical fallback trigger keep one size (2026-10-17 composition review).
     const measure = useRef(null);
     const [buttonSize, setButtonSize] = useState({ width: 160, height: 44 });
+    const [buttonRadius, setButtonRadius] = useState(radius.md);
     const motionPath = !(theme.environment.reducedMotion || theme.environment.direction === "rtl");
     useLayoutEffect(() => {
         const node = measure.current;
         if (!node)
             return;
-        const read = () => setButtonSize(current => {
+        const read = () => {
             const width = Math.ceil(node.offsetWidth), height = Math.ceil(node.offsetHeight);
-            return width > 0 && height > 0 && (width !== current.width || height !== current.height) ? { width, height } : current;
-        });
+            if (width <= 0 || height <= 0)
+                return;
+            setButtonSize(current => width !== current.width || height !== current.height ? { width, height } : current);
+            // A capsule is a radius of 999, which Bloom would animate down from: what is drawn is half the height.
+            const corner = Number.parseFloat(getComputedStyle(node).borderTopLeftRadius);
+            if (Number.isFinite(corner))
+                setButtonRadius(Math.min(corner, height / 2));
+        };
         read();
         if (typeof ResizeObserver === "undefined")
             return;
@@ -106,7 +116,7 @@ export function MorphingMenu({ label, items, onAction, disabled = false, open: c
             nodes[next]?.focus();
         }
     };
-    return _jsxs("div", { ref: root, className: "hjm-menu-morph", "data-open": open, style: layoutStyle, onKeyDownCapture: keyDown, children: [_jsx(Button, { ref: measure, tone: "secondary", trailing: chevron, className: "hjm-menu-morph__measure", "aria-hidden": "true", tabIndex: -1, inert: true, children: label }), _jsx(Bloom.Root, { direction: "bottom", open: open, onOpenChange: change, modal: false, children: _jsxs(Bloom.Container, { buttonSize: buttonSize, buttonRadius: radius.md, menuWidth: 240, className: "hjm-menu-morph__surface", children: [_jsxs(Bloom.Trigger, { disabled: disabled, className: "hjm-menu-morph__trigger", children: [_jsx("span", { className: "hjm-button__label", children: label }), chevron] }), _jsx(Bloom.Content, { children: items.map(item => _jsxs("button", { type: "button", role: "menuitem", tabIndex: -1, className: "hjm-menu-morph__item", disabled: !open || disabled || (item.disabled ?? false), "data-tone": item.tone, "aria-label": item.textValue, onClick: () => { if (!disabled && !item.disabled) {
+    return _jsxs("div", { ref: root, className: "hjm-menu-morph", "data-open": open, style: layoutStyle, onKeyDownCapture: keyDown, children: [_jsx(Button, { ref: measure, tone: "secondary", trailing: chevron, className: "hjm-menu-morph__measure", "aria-hidden": "true", tabIndex: -1, inert: true, children: label }), _jsx(Bloom.Root, { direction: "bottom", open: open, onOpenChange: change, modal: false, children: _jsxs(Bloom.Container, { buttonSize: buttonSize, buttonRadius: buttonRadius, menuWidth: 240, className: "hjm-menu-morph__surface", children: [_jsxs(Bloom.Trigger, { disabled: disabled, className: "hjm-menu-morph__trigger", children: [_jsx("span", { className: "hjm-button__label", children: label }), chevron] }), _jsx(Bloom.Content, { children: items.map(item => _jsxs("button", { type: "button", role: "menuitem", tabIndex: -1, className: "hjm-menu-morph__item", disabled: !open || disabled || (item.disabled ?? false), "data-tone": item.tone, "aria-label": item.textValue, onClick: () => { if (!disabled && !item.disabled) {
                                     change(false);
                                     onAction?.(item.id);
                                 } }, children: [item.leading, item.label, item.trailing] }, item.id)) })] }) })] });

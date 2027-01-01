@@ -1,6 +1,6 @@
 # 브랜드 경계 — 제품이 바꿀 수 있는 것과 그 경로
 
-상태: 규범 · 검토일: 2026-10-23 · 이 문서가 브랜드·테마 주입 규칙의 단일 원본이다.
+상태: 규범 · 검토일: 2027-01-01 · 이 문서가 브랜드·테마 주입 규칙의 단일 원본이다.
 [theming.md](./theming.md)는 사용법 예시, [consumer-policy.md](./consumer-policy.md)는 채택 정책,
 [design-system-provider.md](./design-system-provider.md)는 환경 축 설계를 다루며 브랜드 규칙은 여기로 링크한다.
 
@@ -11,10 +11,13 @@ CSS 변수 재정의, 제품 자체 토큰 생성기)였고, 문서 세 개가 �
 
 ## 1. 지원하는 제품 설정 경로
 
+- HJM은 기본 테마를 하나만 갖고, 출시하는 앱은 자기 브랜드색을 넣는다(MUST, 2027-01-01 사용자 결정).
 - 색만 바꾸는 제품 브랜드는 Provider의 `brandPalette` prop으로 넣는다(`<HjmProvider brandPalette={…}>`,
-  `<HjmNativeProvider brandPalette={…}>`, 1.5.0). theme별로 20개 `ThemeColors` key 중 필요한 것만 넘기고,
-  나머지는 선택된 프로필 또는 HJM 기본값을 쓴다(부분 병합). Provider는 계속 OS theme·글자 크기·모션 설정을 따르고,
+  `<HjmNativeProvider brandPalette={…}>`, 1.5.0). theme별로 `ThemeColors` key 중 필요한 것만 넘기고,
+  나머지는 앱이 넣은 프로필 또는 HJM 기본값을 쓴다(부분 병합). Provider는 계속 OS theme·글자 크기·모션 설정을 따르고,
   중첩 Provider는 가장 가까운 상위의 `brandPalette`를 물려받는다.
+- 모서리·그림자·서체·재질·전환·배치까지 바꾸면 [디자인 프로필](./design-profile.md)을 쓴다. `defineHjmDesignProfile`로
+  검증한 앱 소유 데이터를 Provider의 `designProfile`로 넣는다. 골라 쓰는 내장 테마는 없다.
 - 상태 강조색(`statusAccents`·`statusAccentFills`)은 덮을 수 없다. "오류·성공"과 "브랜드"가 같은 색이 되는
   것을 막는다.
 - 1.4까지는 Provider에 이 prop이 없어서 `resolveDesignSystemProviderValue(input, { brandPalette })` 결과를
@@ -22,13 +25,10 @@ CSS 변수 재정의, 제품 자체 토큰 생성기)였고, 문서 세 개가 �
   motion을 직접 구독해야 했다. 이 우회를 쓰는 제품은 prop으로 옮긴다.
 - **전체 `value`를 손으로 조립하는 것**(resolver 결과의 `palette.theme`을 통째로 바꾸는 것 포함)은 테스트·임베딩용이지
   브랜드 경로가 아니다. 부분 병합으로 표현할 수 없는 요구는 계약 공백이므로 이슈로 올린다.
-  20개 key를 모두 채운 `brandPalette`는 허용되지만 아래 대비 검사를 반드시 통과해야 한다.
+  모든 key를 채운 `brandPalette`는 허용되지만 아래 대비 검사를 반드시 통과해야 한다.
 
-2026-10-07 사용자 요청으로 색뿐 아니라 질감·컴포넌트 기본 전환·구성·화면 배치를 한 번 선택하는
-[디자인 프로필](./design-profile.md)을 제공한다. 제공 버전과 지원 축은 해당 계약을 따른다. `defineHjmDesignProfile`로 정규화한
-앱 소유 데이터를 Provider의 `designProfile`로 주입한다. CSS/전체 value 우회나 테마별 상태 엔진 복제는
-허용하지 않는다. `brandPalette`는 프로필의 해당 light/dark 팔레트 위에 병합된다. 글꼴 자산·로고·문구·데이터는
-제품 소유이며 현재 연결 범위와 미지원 표현은 프로필 계약에 명시한다.
+CSS나 전체 `value` 우회, 테마별 상태 엔진 복제는 허용하지 않는다. `brandPalette`는 프로필의 해당 light/dark 팔레트
+위에 놓인다. 글꼴 자산·로고·문구·데이터는 제품 소유이며, 지원 축과 연결 범위는 프로필 계약에 적는다.
 
 안전 영역 등 환경을 연결하는 `value={resolvedValue}` 중첩 Provider도 현재 모드의 해석된 브랜드 팔레트를 하위 Provider에 전달한다. 명시적으로 새 `brandPalette`를 지정하면 기존처럼 그 범위를 대체한다. 이 구분은 환경 bridge 뒤의 일반 Provider가 브랜드색을 기본값으로 되돌리던 문제를 막는다.
 
@@ -116,7 +116,7 @@ HJM: semantic color role과 light/dark 대비, spacing·type scale·radius·moti
 정보 우선순위, copy·i18n·내비게이션 구조.
 
 제품 프로필의 바탕(`bg`)과 한 단계 면(`surfaceAlt`·`surfaceSelected`)은 중립 회색이 아닌 제품 색조(브랜드 색의 옅은 톤)로
-정한다. 2026-12-08 포트폴리오 규칙 "회색 채움을 배경색으로 쓰지 않는다"에 따른 것으로, HJM 기본 프로필(`neutral`)의 값은 바꾸지
+정한다. 2026-12-08 포트폴리오 규칙 "회색 채움을 배경색으로 쓰지 않는다"에 따른 것으로, HJM 기본값은 바꾸지
 않으므로 기본값을 쓰는 제품은 자기 테마에서 고친다(유틸버스 FLOW_QA_UX_IMPROVEMENTS C13 H4, 개발 소스·미게시).
 
 ### 제품 분류 색(Badge `categoryColor`) — 개발 소스, 미게시

@@ -1,5 +1,6 @@
 import { motion } from "./foundations.js";
 
+/** `gooey` is deprecated (2027-01-01): use `slide`, which moves the line straight to the chosen tab. */
 export type TabsAppearance = "standard" | "slide" | "gooey";
 export type GooeyIndicatorRect = Readonly<{ x: number; width: number }>;
 
@@ -41,7 +42,10 @@ export function sampleTabIndicator(recipe: ReturnType<typeof resolveTabIndicator
 function validateRects(from: GooeyIndicatorRect, to: GooeyIndicatorRect) {
   for (const rect of [from, to]) if (!Number.isFinite(rect.x) || !Number.isFinite(rect.width) || rect.width <= 0) throw new RangeError("Indicator needs finite coordinates and positive widths");
 }
-/** Stretch only the selected indicator; tab hit targets and text never move. */
+/**
+ * Stretch only the selected indicator; tab hit targets and text never move.
+ * @deprecated `slide` is the one moving indicator (2027-01-01). Kept until the next major.
+ */
 export function resolveGooeyIndicator(from: GooeyIndicatorRect, to: GooeyIndicatorRect) {
   validateRects(from, to);
   // Keep the elastic bridge within the measured source/destination span, including RTL layouts.

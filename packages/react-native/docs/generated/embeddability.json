@@ -1541,6 +1541,19 @@
     },
     {
       "subpath": ".",
+      "name": "useBottomNavigationReselect",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": ".",
       "name": "useFloatingActionButtonScroll",
       "presentation": "none",
       "optionalPeers": [],
@@ -3339,6 +3352,21 @@
       }
     },
     {
+      "subpath": "./flap-text",
+      "name": "FlapText",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-reanimated"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./flip-card",
       "name": "FlipCard",
       "presentation": "none",
@@ -4284,6 +4312,21 @@
       }
     },
     {
+      "subpath": "./like-button",
+      "name": "LikeButton",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "ref"
+        ]
+      }
+    },
+    {
       "subpath": "./list-motion",
       "name": "ListMotion",
       "presentation": "none",
@@ -4541,6 +4584,19 @@
       }
     },
     {
+      "subpath": "./navigation",
+      "name": "useBottomNavigationReselect",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
       "subpath": "./navigation-bar",
       "name": "NavigationBar",
       "presentation": "none",
@@ -4746,6 +4802,19 @@
     {
       "subpath": "./pagination",
       "name": "Pagination",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./paper-piece",
+      "name": "PaperPiece",
       "presentation": "none",
       "optionalPeers": [],
       "takesAddress": false,
@@ -5157,7 +5226,24 @@
       "presentation": "none",
       "optionalPeers": [
         "@shopify/react-native-skia",
-        "react-native-reanimated"
+        "react-native-reanimated",
+        "react-native-worklets"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./scene-backdrop-core",
+      "name": "SceneBackdropCore",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-reanimated",
+        "react-native-worklets"
       ],
       "takesAddress": false,
       "handsOutRef": false,
@@ -5645,6 +5731,22 @@
     },
     {
       "subpath": "./screens",
+      "name": "renderScreenBodyScroll",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": true,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": [
+          "innerViewRef",
+          "scrollViewRef"
+        ]
+      }
+    },
+    {
+      "subpath": "./screens",
       "name": "ScreenHost",
       "presentation": "none",
       "optionalPeers": [],
@@ -5743,6 +5845,86 @@
       "name": "useScreenRefreshScroll",
       "presentation": "none",
       "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./scripted-scene",
+      "name": "sceneBump",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-reanimated",
+        "react-native-worklets"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./scripted-scene",
+      "name": "sceneOvershoot",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-reanimated",
+        "react-native-worklets"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./scripted-scene",
+      "name": "sceneSeg",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-reanimated",
+        "react-native-worklets"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./scripted-scene",
+      "name": "ScriptedScene",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-reanimated",
+        "react-native-worklets"
+      ],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./scripted-scene",
+      "name": "useSceneClock",
+      "presentation": "none",
+      "optionalPeers": [
+        "react-native-reanimated",
+        "react-native-worklets"
+      ],
       "takesAddress": false,
       "handsOutRef": false,
       "evidence": {
@@ -6476,6 +6658,19 @@
     {
       "subpath": "./top-bar",
       "name": "useBottomNavigationInset",
+      "presentation": "none",
+      "optionalPeers": [],
+      "takesAddress": false,
+      "handsOutRef": false,
+      "evidence": {
+        "presentation": [],
+        "address": [],
+        "ref": []
+      }
+    },
+    {
+      "subpath": "./top-bar",
+      "name": "useBottomNavigationReselect",
       "presentation": "none",
       "optionalPeers": [],
       "takesAddress": false,

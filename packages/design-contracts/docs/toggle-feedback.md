@@ -18,7 +18,7 @@ Lucian 006 구독 리플·012 북마크 리본·022 선택한 좋아요 burst는
   카탈로그에 세 도메인 이름을 추가하지 않는다. Web은 AnimatedStatistic의 기존
   `@number-flow/react`, Native는 기존 `react-native-svg` peer를 사용한다.
 - 아이콘은 제품 `icon` 또는 `renderIcon({selected,pending})` 슬롯을 우선 사용한다.
-  기본 도형은 해당 effect의 벨·북마크·하트이며 장식 레이어다. 문구·locale·브랜드는 제품과 HJM semantic token 소유다.
+  `burst`의 기본 도형은 하트이며 장식 레이어다. `effect`가 없으면 제품 아이콘만 그린다. 문구·locale·브랜드는 제품과 HJM semantic token 소유다.
 
 ## 확정 상태와 요청
 
@@ -39,8 +39,10 @@ profile/event 구성도 동일 typed helper를 쓰며 문자열 JSON 직렬화�
 
 - 선택하지 않음→선택에서만 효과를 한 번 시작한다. 초기 selected, 해제, 테마/활성 복귀는 재생하지 않는다.
 - 기본 아이콘은 2.6.0부터 HJM이 그린 경로 대신 Lucide `bell`·`bookmark`·`heart`다(`toggleFeedbackLucideNames`, 2026-11-05 Lucide 전용 지시).
-- ripple: SVG circle 반경이 확대되면서 사라진다. ribbon: 아이콘이 위로 당겨졌다 제자리로 돌아온다.
-  burst: 하트 주변 8방향 선분이 퍼지며 사라진다. 기본 아이콘의 최종 채움은 selected와 함께 유지된다.
+- burst: 하트 주변 8방향 선분이 퍼지며 사라진다. 하트와 선분은 두 테마 모두 `dangerFill` 빨강이고, selected면 채우고 아니면 외곽선이다.
+- ripple·ribbon은 폐기 예정이다(2027-01-01). 선택 상태만 바꾸고 움직이지 않는다. 좋아요는 burst, 나머지는 `effect` 없이 제품 아이콘을 쓴다.
+- 요청 중에는 스피너를 그리지 않는다. 예상 상태를 바로 보이고 busy와 진행 중 이름은 보조 기술에만 전달한다.
+- [LikeButton](usage/components/like-button.md)은 같은 하트를 쓰되 누른 사람이 켤 때만 재생한다.
 - 총 시간은 `toggleFeedbackRecipe.duration = motion.slow = 320ms`. 공통 geometry resolver를
   Web requestAnimationFrame과 Native Animated.Value가 host SVG/transform에만 적용한다.
   프레임마다 React state를 갱신하거나 가짜 count를 확정하지 않는다.
@@ -50,8 +52,8 @@ profile/event 구성도 동일 typed helper를 쓰며 문자열 JSON 직렬화�
 
 ## 검증 범위
 
-계약 검사는 실제 count delta·동결과 세 효과 geometry를 확인한다. Web은 DOM에서 요청 거절·중복·
-엔티티 교체, 세 효과의 실제 host 변화와 프레임 React commit 부재, 백그라운드 정지·감소 모션,
-두 팔레트 light/dark의 좁은 본문을 검사한다. Native는 host mock으로 각 효과 시작·해제의 침묵,
+계약 검사는 실제 count delta·동결과 burst geometry, 나머지 효과의 정지를 확인한다. Web은 DOM에서 요청 거절·중복·
+엔티티 교체, burst의 실제 host 변화와 프레임 React commit 부재, 백그라운드 정지·감소 모션,
+두 팔레트 light/dark의 좁은 본문을 검사한다. Native는 host mock으로 burst 시작·해제의 침묵,
 감소 모션·활성화·AppState 정지와 counted mutation 실패 복구를 확인한다.
 실기기 Release 성능·제품 서버·npm 게시·제품 적용은 이 로컬 검사의 증거가 아니다.

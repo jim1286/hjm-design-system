@@ -13,6 +13,8 @@ import { useHjmNativeTheme } from "../provider.js";
 export const ContentBelowContext = createContext(undefined);
 /** Set by a `scroll="content"` screen, whose scroller belongs to its body, so that scroller can answer instead. */
 export const ContentBelowReporterContext = createContext(null);
+/** Same owner: how far that scroller has moved, for the screen's title (`screenHeaderRecipe.titleAway`). */
+export const BodyOffsetReporterContext = createContext(null);
 /** Follows one vertical scroller and calls `report` only when the answer changes. */
 export function useContentBelowTracker(report) {
     const latest = useRef(report);
@@ -41,12 +43,12 @@ export function useContentBelowTracker(report) {
     return tracker;
 }
 /**
- * The scrolling content dissolving into the ground just above a pinned bar. A sibling of the bar's content, placed
+ * The scrolling content dissolving into the ground just above a pinned bar, or (`edge="top"`) just under the header. A sibling of the bar's content, placed
  * outside its top edge by `gap`, the blank distance between the scroller's lower edge and the bar. Drawn with
  * react-native-svg, the one gradient every consumer already installs (required peer): expo-linear-gradient is
  * declared by one app only and Reanimated is missing in another.
  */
-export function ScrollEdgeFade({ visible, color, gap = 0, testID }) {
+export function ScrollEdgeFade({ visible, color, gap = 0, edge = "bottom", testID }) {
     const { environment } = useHjmNativeTheme();
     const id = `hjm-edge-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
     const [opacity] = useState(() => new Animated.Value(visible ? 1 : 0));
@@ -59,6 +61,6 @@ export function ScrollEdgeFade({ visible, color, gap = 0, testID }) {
     }, [environment.reducedMotion, opacity, visible]);
     useEffect(() => () => opacity.stopAnimation(), [opacity]);
     const { height } = bottomCtaRecipe.fade;
-    return (_jsx(Animated.View, { testID: testID, pointerEvents: "none", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { position: "absolute", top: -(height + gap), left: 0, right: 0, height, opacity }, children: _jsxs(Svg, { width: "100%", height: height, children: [_jsx(Defs, { children: _jsxs(LinearGradient, { id: id, x1: "0", y1: "0", x2: "0", y2: "1", children: [_jsx(Stop, { offset: "0", stopColor: color, stopOpacity: 0 }), _jsx(Stop, { offset: "1", stopColor: color, stopOpacity: 1 })] }) }), _jsx(Rect, { x: "0", y: "0", width: "100%", height: height, fill: `url(#${id})` })] }) }));
+    return (_jsx(Animated.View, { testID: testID, pointerEvents: "none", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { position: "absolute", top: edge === "top" ? 0 : -(height + gap), left: 0, right: 0, height, opacity }, children: _jsxs(Svg, { width: "100%", height: height, children: [_jsx(Defs, { children: _jsxs(LinearGradient, { id: id, x1: "0", y1: edge === "top" ? "1" : "0", x2: "0", y2: edge === "top" ? "0" : "1", children: [_jsx(Stop, { offset: "0", stopColor: color, stopOpacity: 0 }), _jsx(Stop, { offset: "1", stopColor: color, stopOpacity: 1 })] }) }), _jsx(Rect, { x: "0", y: "0", width: "100%", height: height, fill: `url(#${id})` })] }) }));
 }
 //# sourceMappingURL=scroll-edge-fade.js.map

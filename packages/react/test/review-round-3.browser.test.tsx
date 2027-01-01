@@ -1,4 +1,4 @@
-import { hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
+import { translucentProfile } from "./fixtures/product-profile.js";
 import { OverviewScreen } from "../src/design-profile.js";
 // Third review round of the redesign on real screens (2026-12-23), the Web half.
 import { act, useContext, useLayoutEffect, useRef, type Context, type CSSProperties, type ReactNode } from "react";
@@ -214,8 +214,8 @@ it("writes on the filled bubble's ink only where a sent message draws one", asyn
   expect(await ink(<ChatMessage {...sent}>{note}</ChatMessage>)).not.toBe(page);
 });
 
-it.each([undefined, "glass"] as const)("lets the canvas show behind OverviewScreen rows only; every Surface and Card paints its ground (%s)", async preset => {
-  const style = async (ui: ReactNode, index = 0) => { await render(preset ? <HjmProvider designProfile={hjmDesignPresets[preset]}>{ui}</HjmProvider> : ui); const { backgroundColor, backdropFilter, boxShadow } = getComputedStyle(document.querySelectorAll(".hjm-surface")[index]!); return { backgroundColor, backdropFilter, boxShadow }; };
+it.each([undefined, translucentProfile])("lets the canvas show behind OverviewScreen rows only; every Surface and Card paints its ground (%#)", async profile => {
+  const style = async (ui: ReactNode, index = 0) => { await render(profile ? <HjmProvider designProfile={profile}>{ui}</HjmProvider> : ui); const { backgroundColor, backdropFilter, boxShadow } = getComputedStyle(document.querySelectorAll(".hjm-surface")[index]!); return { backgroundColor, backdropFilter, boxShadow }; };
   const open = { backgroundColor: "rgba(0, 0, 0, 0)", backdropFilter: "none", boxShadow: "none" };
   const overview = (collection: "rows" | "cards", children: ReactNode) => <OverviewScreen title="N" toolbarLabel="T" collection={collection} items={[{ id: "a", children }]} />;
   expect(await style(overview("rows", "A"))).toEqual(open);

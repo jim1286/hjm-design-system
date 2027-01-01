@@ -35,11 +35,14 @@ import {
   type FormHTMLAttributes,
   type InputHTMLAttributes,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   type SelectHTMLAttributes,
 } from "react";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { Field } from "./forms.js";
+import { FieldInsideStack, fieldInsideClass, isVisibleFieldLabel, ownsPress, pressFieldFrame } from "./internal/field-inside.js";
+import { FieldLabelPlacementContext } from "./internal/slot-contexts.js";
 import { classNames, composeRefs, useControllableState } from "./internal.js";
 import { AnchoredPortal, useAnchoredPopup } from "./portal.js";
 import { ChevronDown } from "lucide";
@@ -96,6 +99,12 @@ export type NativeSelectProps = Omit<
     layoutStyle?: HjmCompositionStyleProp;
   }>;
 
+/** The label line of the frame opens the list as the select under it does; a browser that refuses leaves it focused. */
+function openNativeSelect(select: HTMLSelectElement | null): void {
+  if (!select || select.disabled) return;
+  try { select.showPicker?.(); } catch { /* Without a user activation or in a cross-origin frame showPicker throws. */ }
+}
+
 /** A native select keeps browser keyboard, form, autofill, and mobile picker behavior. */
 export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(function NativeSelect(
   {
@@ -142,7 +151,9 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
     if (valueProp === undefined && value !== storedValue) setValue(value);
   }, [storedValue, value, valueProp, setValue]);
 
+  const labelInside = isVisibleFieldLabel(label);
   return (
+    <FieldLabelPlacementContext.Provider value={labelInside ? "inside" : "above"}>
     <Field
       controlId={controlId}
       label={label}
@@ -155,8 +166,8 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
       data-size={size}
       data-density={density}
     >
-      {(controlProps) => (
-        <div className="hjm-field__control hjm-select__control">
+      {(controlProps) => {
+        const editor = (
           <select
             {...props}
             {...controlProps}
@@ -176,10 +187,19 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
               </option>
             ))}
           </select>
+        );
+        return (
+        <div className={classNames("hjm-field__control hjm-select__control", labelInside && fieldInsideClass)} {...(labelInside ? {
+          onMouseDown: pressFieldFrame,
+          onClick: (event: MouseEvent<HTMLElement>) => { if (!ownsPress(event)) openNativeSelect(event.currentTarget.querySelector("select")); },
+        } : {})}>
+          {labelInside ? <FieldInsideStack label={label} required={required} htmlFor={controlId}>{editor}</FieldInsideStack> : editor}
           <span className="hjm-select__indicator" aria-hidden="true"><LucideGlyph node={ChevronDown} size={fieldGlyphSize} /></span>
         </div>
-      )}
+        );
+      }}
     </Field>
+    </FieldLabelPlacementContext.Provider>
   );
 });
 
@@ -472,7 +492,9 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
     const activeItem = activeIndex >= 0 ? filteredItems[activeIndex] : undefined;
     const { pointedAt, followKey } = useActiveRowInView(open && activeItem ? `${controlId}-option-${activeIndex}` : undefined, popupPosition.style.visibility === "visible", loading);
 
+    const labelInside = isVisibleFieldLabel(label);
     return (
+      <FieldLabelPlacementContext.Provider value={labelInside ? "inside" : "above"}>
       <Field
         controlId={controlId}
         label={label}
@@ -486,7 +508,57 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
         data-density={density}
         data-state={disabled ? "disabled" : open ? "open" : "closed"}
       >
-        {(controlProps) => (
+        {(controlProps) => {
+          const editor = (
+            <input
+              {...props}
+              {...controlProps}
+              ref={composeRefs(forwardedRef, inputRef)}
+              className={classNames("hjm-field__input hjm-combobox__input", className)}
+              value={query}
+              readOnly={readOnly}
+              role="combobox"
+              autoComplete={autoComplete}
+              aria-autocomplete="list"
+              aria-controls={listboxId}
+              aria-expanded={open}
+              aria-activedescendant={
+                open && activeItem ? `${controlId}-option-${activeIndex}` : undefined
+              }
+              onFocus={(event) => {
+                onFocus?.(event);
+                if (
+                  !event.defaultPrevented &&
+                  !disabled && !readOnly && openOnFocus &&
+                  !suppressFocusOpenRef.current
+                ) setOpen(true, "focus");
+              }}
+              onBlur={(event) => {
+                onBlur?.(event);
+                setTyped(false);
+              }}
+              onCompositionStart={(event) => {
+                onCompositionStart?.(event);
+                setComposing(true);
+              }}
+              onCompositionEnd={(event) => {
+                onCompositionEnd?.(event);
+                setComposing(false);
+              }}
+              onChange={(event) => {
+                if (disabled || readOnly) return;
+                // New results are read from the top. Choosing also writes the query, but its list is leaving as it stands.
+                if (listboxRef.current) listboxRef.current.scrollTop = 0;
+                setQuery(event.target.value);
+                setTyped(true);
+                setSelectedValue("");
+                setOpen(true, "input");
+                setActiveIndex(-1);
+              }}
+              onKeyDown={handleKeyDown}
+            />
+          );
+          return (
           <div
             ref={rootRef}
             className="hjm-combobox__anchor"
@@ -497,54 +569,8 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
               ) setOpen(false, "blur");
             }}
           >
-            <div ref={controlRef} className="hjm-field__control hjm-combobox__control">
-              <input
-                {...props}
-                {...controlProps}
-                ref={composeRefs(forwardedRef, inputRef)}
-                className={classNames("hjm-field__input hjm-combobox__input", className)}
-                value={query}
-                readOnly={readOnly}
-                role="combobox"
-                autoComplete={autoComplete}
-                aria-autocomplete="list"
-                aria-controls={listboxId}
-                aria-expanded={open}
-                aria-activedescendant={
-                  open && activeItem ? `${controlId}-option-${activeIndex}` : undefined
-                }
-                onFocus={(event) => {
-                  onFocus?.(event);
-                  if (
-                    !event.defaultPrevented &&
-                    !disabled && !readOnly && openOnFocus &&
-                    !suppressFocusOpenRef.current
-                  ) setOpen(true, "focus");
-                }}
-                onBlur={(event) => {
-                  onBlur?.(event);
-                  setTyped(false);
-                }}
-                onCompositionStart={(event) => {
-                  onCompositionStart?.(event);
-                  setComposing(true);
-                }}
-                onCompositionEnd={(event) => {
-                  onCompositionEnd?.(event);
-                  setComposing(false);
-                }}
-                onChange={(event) => {
-                  if (disabled || readOnly) return;
-                  // New results are read from the top. Choosing also writes the query, but its list is leaving as it stands.
-                  if (listboxRef.current) listboxRef.current.scrollTop = 0;
-                  setQuery(event.target.value);
-                  setTyped(true);
-                  setSelectedValue("");
-                  setOpen(true, "input");
-                  setActiveIndex(-1);
-                }}
-                onKeyDown={handleKeyDown}
-              />
+            <div ref={controlRef} className={classNames("hjm-field__control hjm-combobox__control", labelInside && fieldInsideClass)} {...(labelInside ? { onMouseDown: pressFieldFrame } : {})}>
+              {labelInside ? <FieldInsideStack label={label} required={required} htmlFor={controlId}>{editor}</FieldInsideStack> : editor}
               {loading ? <span className="hjm-combobox__spinner" aria-hidden="true" /> : null}
               <span className="hjm-select__indicator" aria-hidden="true"><LucideGlyph node={ChevronDown} size={fieldGlyphSize} /></span>
             </div>
@@ -606,8 +632,10 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
               </AnchoredPortal>
             ) : null}
           </div>
-        )}
+          );
+        }}
       </Field>
+      </FieldLabelPlacementContext.Provider>
     );
   },
 );

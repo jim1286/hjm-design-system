@@ -7,7 +7,7 @@ import { timePickerDraft, timePickerItems, timePickerParts, timePickerRowText, t
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { datePickerRecipe } from "@hjmds/design-contracts/components/date-picker";
 import { glyph, opacity as opacityToken, spacing } from "@hjmds/design-contracts/foundations";
-import { FieldLabel, FieldMessage, useFieldControlFrame } from "./internal/field-frame.js";
+import { FieldInsideColumn, FieldMessage, useFieldControlFrame } from "./internal/field-frame.js";
 import { Button } from "./actions.js";
 import { Sheet, type SheetProps } from "./overlays.js";
 import { Text } from "./primitives.js";
@@ -48,7 +48,7 @@ export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, readou
   useImperativeHandle(ref, () => ({ settle: () => new Promise<string | null>(whenSettled) }));
   const triggerRef = useRef<ComponentRef<typeof View>>(null);
   const locked = !!(disabled || readOnly);
-  const frame = useFieldControlFrame({ invalid: Boolean(error) });
+  const frame = useFieldControlFrame({ invalid: Boolean(error), inside: true });
   // Every value sent and not yet echoed: a fast wheel sends several before the first echo returns, and remembering only
   // the last one took the earlier echoes for outside changes (2026-12-22 Unairplane wheel QA).
   const emitted = useRef<(string | null)[]>([]);
@@ -94,12 +94,13 @@ export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, readou
   return <View style={[{ gap: fieldRecipe.label.gap }, layoutStyle]}>
     {/* fieldRecipe.disabledScope: label and control fade; the description says why it is locked, so it does not. */}
     {presentation === "inline" ? <View style={dimmed}>{panel}</View> : <>
-      <FieldLabel required={required} {...(disabled ? { disabledOpacity: fieldRecipe.disabledOpacity } : {})}>{labels.label}</FieldLabel>
       <Pressable ref={triggerRef} accessibilityRole="button" accessibilityLabel={`${labels.label}, ${shown}`} accessibilityState={{ disabled: locked, expanded: open }} disabled={locked} onPress={() => setOpen(true)}
         style={({ pressed }) => ({ ...frame.style, gap: spacing.xs, opacity: disabled ? fieldRecipe.disabledOpacity : pressed ? opacityToken.pressed : 1 })}>
         {/* Same place, size and ink as DatePicker's calendar: without it the closed field read as one to type in. */}
         <LucideGlyph icon={Clock} size={glyph[datePickerRecipe.sizes.medium.glyph]} color={colors.textMuted} />
-        <Text fontRole="ui" style={{ flex: 1, minWidth: 0, color: value === null ? colors.textMuted : colors.textBody, fontVariant: ["tabular-nums"] }}>{shown}</Text>
+        <FieldInsideColumn label={labels.label} color={frame.labelColor} required={required}>
+          <Text fontRole="ui" variant={fieldRecipe.inside.textVariant} style={{ color: value === null ? colors.textMuted : colors.textBody, fontVariant: ["tabular-nums"] }}>{shown}</Text>
+        </FieldInsideColumn>
         {frame.ring}
       </Pressable>
       <Sheet open={open} onOpenChange={setOpen} title={labels.label} closeLabel={labels.cancel} scrollable returnFocusRef={triggerRef} footer={confirm} {...(safeAreaInsets ? { safeAreaInsets } : {})}>{panel}</Sheet>

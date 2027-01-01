@@ -5,6 +5,7 @@ import { consumeAnswerStream } from "@hjmds/design-contracts/streaming-answer";
 import { Button } from "./actions.js";
 import { Progress } from "./feedback.js";
 import { Stack, Text } from "./primitives.js";
+import { ActionRow } from "./internal/action-row.js";
 import { useCompositionAction } from "./internal/use-composition-action.js";
 export function StreamingAnswer(props) {
     if (!props.answerId.trim())
@@ -52,6 +53,6 @@ function AnswerBody(props) {
     } };
     const pending = action.pending;
     const status = phase === "idle" ? null : props.labels[phase];
-    return _jsxs(Stack, { gap: "md", children: [_jsx(Text, { emphasis: "strong", children: props.label }), text ? (props.renderText ? props.renderText(text) : _jsx(Text, { children: text })) : null, phase === "thinking" ? _jsx(Stack, { align: "center", justify: "center", children: props.thinkingIndicator ?? _jsx(Progress, { label: props.labels.thinking }) }) : null, _jsxs(Stack, { axis: "inline", gap: "xs", wrap: true, children: [_jsx(Button, { loading: pending, disabled: props.disabled === true, onPress: generate, children: (pending ? requestWasRegenerate.current : phase !== "idle") ? props.labels.regenerate : props.labels.generate }), pending ? _jsx(Button, { tone: "secondary", disabled: props.disabled === true || phase === "stopping", onPress: stop, children: props.labels.stop }) : null] }), status && phase !== "thinking" ? _jsx(Text, { accessibilityRole: phase === "error" ? "alert" : "text", accessibilityLiveRegion: "polite", align: "center", tone: phase === "error" ? "danger" : "primary", children: status }) : null] });
+    return _jsxs(Stack, { gap: "md", children: [_jsx(Text, { emphasis: "strong", children: props.label }), text ? (props.renderText ? props.renderText(text) : _jsx(Text, { children: text })) : null, phase === "thinking" ? _jsx(Stack, { align: "center", justify: "center", children: props.thinkingIndicator ?? _jsx(Progress, { label: props.labels.thinking }) }) : null, _jsxs(ActionRow, { capped: true, lone: "half", children: [_jsx(Button, { loading: pending, disabled: props.disabled === true, onPress: generate, children: (pending ? requestWasRegenerate.current : phase !== "idle") ? props.labels.regenerate : props.labels.generate }), pending ? _jsx(Button, { tone: "secondary", disabled: props.disabled === true || phase === "stopping", onPress: stop, children: props.labels.stop }) : null] }), status && phase !== "thinking" ? _jsx(Text, { accessibilityRole: phase === "error" ? "alert" : "text", accessibilityLiveRegion: "polite", align: "center", tone: phase === "error" ? "danger" : "primary", children: status }) : null] });
 }
 //# sourceMappingURL=streaming-answer.js.map

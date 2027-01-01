@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import { Asset } from "../src/asset.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import { assetRecipe } from "@hjmds/design-contracts/components/asset";
-import { defineHjmDesignProfile, hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
+import { flatProduct, roundProduct } from "./fixtures/product-profile.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 it("inherits rounded asset corners while preserving explicit shapes and native media state", () => {
@@ -15,9 +15,8 @@ it("inherits rounded asset corners while preserving explicit shapes and native m
     useEffect(() => { mounts++; }, []);
     return <TextInput accessibilityLabel="media" value={value} onChangeText={onChangeText} />;
   }
-  const custom = defineHjmDesignProfile({ extends: "paper", tokens: { radius: { md: 23 } } });
   try {
-    for (const profile of [undefined, ...Object.values(hjmDesignPresets), custom]) {
+    for (const profile of [undefined, roundProduct, flatProduct]) {
       for (const theme of ["light", "dark"] as const) {
         const next = <HjmNativeProvider theme={theme} textScale={1} direction="rtl" reducedMotion {...(profile ? { designProfile: profile } : {})}>
           <HjmNativeProvider>{(["rounded", "square", "circle"] as const).map(shape => <Asset key={shape} descriptor={{ kind: "image", size: "xlarge", shape, accessibilityLabel: shape }}><Media /></Asset>)}</HjmNativeProvider>

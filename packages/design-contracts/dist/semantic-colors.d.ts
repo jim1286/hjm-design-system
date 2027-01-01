@@ -67,12 +67,12 @@ export declare const semanticColors: {
         }>;
         readonly content: Readonly<{
             source: "theme";
-            key: "text";
+            key: "contentBrand";
             alpha?: number;
         }>;
         readonly border: Readonly<{
             source: "theme";
-            key: "borderControl";
+            key: "contentBrand";
             alpha?: number;
         }>;
     };
@@ -124,6 +124,12 @@ export declare const semanticColors: {
         }>;
     };
     readonly border: {
+        /** No visible line, but the frame keeps its width, so nothing moves and forced-colors can still draw it. */
+        readonly none: Readonly<{
+            source: "theme";
+            key: "border";
+            alpha?: number;
+        }>;
         readonly subtle: Readonly<{
             source: "theme";
             key: "border";
@@ -213,13 +219,13 @@ export declare const semanticColors: {
                 alpha?: number;
             }>;
             readonly background: Readonly<{
-                source: "accent";
-                key: "info";
+                source: "statusSurface";
+                key: import("./status-surface.js").StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly badgeBackground: Readonly<{
-                source: "accent";
-                key: "info";
+                source: "statusSurface";
+                key: import("./status-surface.js").StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly border: Readonly<{
@@ -235,13 +241,13 @@ export declare const semanticColors: {
                 alpha?: number;
             }>;
             readonly background: Readonly<{
-                source: "accent";
-                key: "success";
+                source: "statusSurface";
+                key: import("./status-surface.js").StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly badgeBackground: Readonly<{
-                source: "accent";
-                key: "success";
+                source: "statusSurface";
+                key: import("./status-surface.js").StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly border: Readonly<{
@@ -257,13 +263,13 @@ export declare const semanticColors: {
                 alpha?: number;
             }>;
             readonly background: Readonly<{
-                source: "accent";
-                key: "warning";
+                source: "statusSurface";
+                key: import("./status-surface.js").StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly badgeBackground: Readonly<{
-                source: "accent";
-                key: "warning";
+                source: "statusSurface";
+                key: import("./status-surface.js").StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly border: Readonly<{
@@ -279,13 +285,13 @@ export declare const semanticColors: {
                 alpha?: number;
             }>;
             readonly background: Readonly<{
-                source: "accent";
-                key: "attention";
+                source: "statusSurface";
+                key: import("./status-surface.js").StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly badgeBackground: Readonly<{
-                source: "accent";
-                key: "attention";
+                source: "statusSurface";
+                key: import("./status-surface.js").StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly border: Readonly<{
@@ -301,13 +307,13 @@ export declare const semanticColors: {
                 alpha?: number;
             }>;
             readonly background: Readonly<{
-                source: "theme";
-                key: "danger";
+                source: "statusSurface";
+                key: import("./status-surface.js").StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly badgeBackground: Readonly<{
-                source: "theme";
-                key: "danger";
+                source: "statusSurface";
+                key: import("./status-surface.js").StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly border: Readonly<{

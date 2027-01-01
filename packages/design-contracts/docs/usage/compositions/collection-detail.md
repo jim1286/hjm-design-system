@@ -33,13 +33,13 @@
 목록 밖 끝쪽: 이전 기록 / 다음 기록
 상세: 제목/닫기 → 상세 메모
 합성 예제 안내
-(미리보기 도구: 다음 테마 — 예제 전용, 구성 밖)
+(미리보기 도구: 다음 프로필 — 예제 전용, 구성 밖)
 ```
 
 | 영역 | 컴포넌트 | 위치 | 크기·간격 |
 | --- | --- | --- | --- |
 | 바깥 틀 | Container·Section·Stack | 세로 | gutter compact16, Stack spacing.md16 |
-| 목록 | CollectionRail | 제목/설명 아래 | comfortable 최대360, 간격16·edgeHint24, 실제 viewport 측정 |
+| 목록 | CollectionRail | 제목/설명 아래 | comfortable 최대360, 간격16·edgeHint24, 실제 viewport 측정. 카드 그림자가 그려질 여유는 rail이 둘러싼 카드나 화면의 여백 안에서 최대 16까지 쓰므로 제품이 padding을 더하지 않는다(2027-01-01) |
 | 카드 | Card·TextField | 각각 listitem | Card recipe padding/표면과 Provider 테마 상속 |
 | 상세 열기 | Button in Card.actions | 카드 본문 아래 | tone secondary, 카드 전체를 button으로 감싸지 않음 |
 | 상세 | Dialog·TextField | 기존 modal portal/Native Modal | Dialog size/keyboard/safe-area contract |
@@ -49,7 +49,7 @@
 1. 카드 메모를 작성하고 이전/다음·touch·Web 키보드로 탐색한다. 모든 카드의 ID/초안은 남는다.
 2. 일부 보이는 카드의 입력에 초점을 주면 필요한 만큼 노출한다. 입력의 방향/Home/End 키를 목록이 가로채지 않는다.
 3. 상세 보기를 열어 별도 메모를 작성한다. Dialog가 배경 잠금/닫기/초점 복귀를 소유한다.
-4. 닫고 다시 열어도 상세 초안이 남는다. 예제의 "다음 테마"는 구성 아래 "미리보기 도구" 묶음의 예제 전용 도구다. 눌러도 원문·초안이 유지되며, 테마 선택은 제품 화면 요소가 아니다.
+4. 닫고 다시 열어도 상세 초안이 남는다. 예제의 "다음 프로필"는 구성 아래 "미리보기 도구" 묶음의 예제 전용 도구다. 눌러도 원문·초안이 유지되며, 테마 선택은 제품 화면 요소가 아니다.
 
 | 상태 | 모습 | 포커스·알림 |
 | --- | --- | --- |
@@ -91,6 +91,6 @@ Native는 controlled Dialog open/onOpenChange를 쓴다.
 | --- | --- | --- |
 | 상세 호출 | Dialog의 canonical trigger in Card.actions | Card.actions Button과 controlled Dialog, 실제 OS 복귀 검수 별도 |
 | 보기 변경 | ResizeObserver와 input focus 노출 | ScrollView layout/content-size와 focus 노출, OS touch/VoiceOver 별도 |
-| 테마 | 같은 Provider 경로의 10 profiles | 같은 profiles/데이터, 플랫폼 표현 |
+| 테마 | 같은 Provider 경로의 기본/제품 예시 프로필 | 같은 프로필/데이터, 플랫폼 표현 |
 
 2026-10-13 예제 검수: 같은 페이지의 두 컬렉션이 `collection-walk` 같은 입력 ID를 중복 사용해 두 번째 라벨이 첫 번째 입력을 가리키는 문제를 재현했다. Web 입력 ID는 TextField의 고유 ID에 맡기고, 데이터 `item.id`는 카드 상태를 보존하는 key로만 사용한다. 양 플랫폼의 카드/상세 초안 분리, 테마 변경, 닫기·재열기와 빈 목록 전환은 실제 예제로 확인한다. 이 구성에는 서버 요청·저장·실패 콜백이 없으므로 해당 검증을 했다고 보지 않는다. Native OS 초점 복귀는 호스트 모형 검사와 별도다.

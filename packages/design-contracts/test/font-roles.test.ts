@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
 import { fontFamily, resolveFontFamilyStack, resolveTextFontRole, type FontFamilyRoles } from "../src/foundations.js";
-import { defineHjmDesignProfile, hjmDesignPresets } from "../src/design-profile.js";
+import { defineHjmDesignProfile } from "../src/design-profile.js";
 
 it("keeps ui-only products compatible and isolates independent role arrays", () => {
   const display = ["Product Display", "serif"], reading = ["Product Reading", "sans-serif"];
-  const profile = defineHjmDesignProfile({ extends: "paper", tokens: { fontFamily: { ui: ["Product UI"], display, reading } } });
+  const profile = defineHjmDesignProfile({ tokens: { fontFamily: { ui: ["Product UI"], display, reading } } });
   display.push("Later"); reading[0] = "Changed";
   expect(resolveFontFamilyStack(profile.tokens.fontFamily, "display")).toEqual(["Product Display", "serif"]);
   expect(resolveFontFamilyStack(profile.tokens.fontFamily, "reading")).toEqual(["Product Reading", "sans-serif"]);
@@ -12,12 +12,6 @@ it("keeps ui-only products compatible and isolates independent role arrays", () 
   const uiOnly = defineHjmDesignProfile({ tokens: { fontFamily: { ui: ["Legacy UI"] } } });
   expect(resolveFontFamilyStack(uiOnly.tokens.fontFamily, "reading")).toEqual(["Legacy UI"]);
   expect(resolveFontFamilyStack(uiOnly.tokens.fontFamily, "display")).toEqual(["Legacy UI"]);
-  // Editorial alone separates its display/reading roles (system serif); every other preset still follows ui.
-  for (const preset of Object.values(hjmDesignPresets).filter(preset => preset.id !== "editorial")) {
-    expect(resolveFontFamilyStack(preset.tokens.fontFamily, "reading")).toEqual(preset.tokens.fontFamily.ui);
-    expect(resolveFontFamilyStack(preset.tokens.fontFamily, "display")).toEqual(preset.tokens.fontFamily.ui);
-  }
-  for (const role of ["display", "reading"] as const) expect(resolveFontFamilyStack(hjmDesignPresets.editorial.tokens.fontFamily, role).at(-1)).toBe("serif");
   expect(resolveFontFamilyStack(fontFamily, "code")).toEqual(fontFamily.code);
 });
 

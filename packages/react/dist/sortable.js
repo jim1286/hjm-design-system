@@ -1,8 +1,9 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { control } from "@hjmds/design-contracts/foundations";
+import { control, easing } from "@hjmds/design-contracts/foundations";
+import { sortableRecipe } from "@hjmds/design-contracts/components/sortable";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
-import { Accessibility } from "@dnd-kit/dom";
+import { Accessibility, Feedback } from "@dnd-kit/dom";
 import { DragDropProvider } from "@dnd-kit/react";
 import { useSortable, isSortable } from "@dnd-kit/react/sortable";
 import { reorderIntent, validateItems } from "@hjmds/design-contracts/components/interaction-adapters";
@@ -12,12 +13,16 @@ import { useHjmTheme } from "./provider.js";
 import { GripVertical } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { listenForEscape } from "./internal/escape.js";
+const curve = `cubic-bezier(${easing.standard.join(", ")})`;
+const drop = { duration: sortableRecipe.drop, easing: curve };
 function Row({ item, index, children, disabled, reduced, labels, move, count }) {
-    const { ref, handleRef } = useSortable({ id: item.id, index, disabled: disabled || item.disabled === true,
-        ...(reduced ? { transition: null } : {}) });
+    const { ref, handleRef, isDragging } = useSortable({ id: item.id, index, disabled: disabled || item.disabled === true,
+        transition: reduced ? null : { duration: sortableRecipe.shift, easing: curve } });
     // One row: [handle | item | move]. The move pair is a tool, so it is two named icon buttons stacked in the trailing
     // column; the old text buttons on their own line made every item take three lines (2026-10-17 review).
-    return _jsxs("li", { ref: ref, "data-item-id": item.id, style: { display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", gap: "var(--hjm-space-sm)", paddingBlock: "var(--hjm-space-xs)" }, children: [_jsx(Button, { ref: handleRef, tone: "ghost", type: "button", disabled: disabled || item.disabled, "aria-label": labels.handle(item), style: { minWidth: control.minTouchTarget, minHeight: control.minTouchTarget, touchAction: "none", cursor: "grab" }, children: _jsx(LucideGlyph, { node: GripVertical }) }), _jsx("div", { style: { minWidth: 0, overflowWrap: "anywhere" }, children: children }), _jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "var(--hjm-space-xs)" }, children: [_jsx(IconButton, { tone: "ghost", "data-sortable-move": "previous", label: labels.previous(item), disabled: disabled || item.disabled || index === 0, onClick: () => move(index - 1), children: _jsx(Icon, { name: "chevronUp" }) }), _jsx(IconButton, { tone: "ghost", "data-sortable-move": "next", label: labels.next(item), disabled: disabled || item.disabled || index === count - 1, onClick: () => move(index + 1), children: _jsx(Icon, { name: "chevronDown" }) })] })] });
+    // dnd-kit owns the transition and transform of the row it drags, so the lift is on a box inside it.
+    const lift = reduced ? {} : { scale: isDragging ? sortableRecipe.liftedScale : "none", transition: `scale ${isDragging ? sortableRecipe.pickUp : sortableRecipe.drop}ms ${curve}` };
+    return _jsx("li", { ref: ref, "data-item-id": item.id, children: _jsxs("div", { style: { ...lift, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", gap: "var(--hjm-space-sm)", paddingBlock: "var(--hjm-space-xs)" }, children: [_jsx(Button, { ref: handleRef, tone: "ghost", type: "button", disabled: disabled || item.disabled, "aria-label": labels.handle(item), style: { minWidth: control.minTouchTarget, minHeight: control.minTouchTarget, touchAction: "none", cursor: "grab" }, children: _jsx(LucideGlyph, { node: GripVertical }) }), _jsx("div", { style: { minWidth: 0, overflowWrap: "anywhere" }, children: children }), _jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "var(--hjm-space-xs)" }, children: [_jsx(IconButton, { tone: "ghost", "data-sortable-move": "previous", label: labels.previous(item), disabled: disabled || item.disabled || index === 0, onClick: () => move(index - 1), children: _jsx(Icon, { name: "chevronUp" }) }), _jsx(IconButton, { tone: "ghost", "data-sortable-move": "next", label: labels.next(item), disabled: disabled || item.disabled || index === count - 1, onClick: () => move(index + 1), children: _jsx(Icon, { name: "chevronDown" }) })] })] }) });
 }
 /** Small controlled collections only; persistence and rollback belong to the host. */
 export function SortableCollection(props) {
@@ -40,9 +45,10 @@ export function SortableCollection(props) {
             dragover: () => undefined, dragmove: () => undefined,
         },
     }), [props.labels.instructions]);
-    const plugins = useCallback((defaults) => [...defaults.filter(plugin => plugin !== Accessibility), accessibility], 
+    const dropAnimation = environment.reducedMotion ? null : drop;
+    const plugins = useCallback((defaults) => defaults.map(plugin => plugin === Accessibility ? accessibility : plugin === Feedback ? Feedback.configure({ dropAnimation }) : plugin), 
     // A fresh function every render made the provider reassign manager.plugins on each render (2026-09-30 review).
-    [accessibility]);
+    [accessibility, dropAnimation]);
     const list = useRef(null);
     // Moving a row re-parents its DOM node, and an edge move disables the pressed button: both dropped focus to
     // <body> after a keyboard reorder. Refocus the moved row once the host has accepted the new order.

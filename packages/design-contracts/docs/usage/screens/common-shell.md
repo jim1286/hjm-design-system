@@ -18,7 +18,7 @@ ScreenLayout을 사용해 화면 골격 흐름을 구성한다. 제품이 데이
 
 ```text
 host: 남은 높이·safe area·키보드
-└─ 헤더 → notice → 본문 → footer
+└─ 헤더 → notice → 대표 영역(lead) → 본문 → footer
 ```
 
 | 영역 | 컴포넌트 | 위치 | 크기·간격 |
@@ -26,6 +26,34 @@ host: 남은 높이·safe area·키보드
 | 바깥 틀 | ScreenLayout | route 본문 | [API 배치 규칙](../components/screen-layout.md#배치), host 남은 높이 |
 | 내용 | 공개 슬롯 | 헤더 → notice → 본문 → footer | 화면 recipe의 sectionGap·itemGap; 슬롯 안은 각 지침 토큰 |
 | 상태 | state 또는 해당 API 상태 | 본문 자리·비차단 notice | 입력 중 실패는 본문 높이와 초안을 유지 |
+
+## 제목 자리와 대표 영역
+
+화면마다 먼저 보이는 것 하나를 두고, 제목은 그보다 조용하게 둔다. 2027-01-01 사용자 결정(미게시): "좌상단에 없게 … 중앙상단에 하자 스크롤 내리면 … 안보이게".
+
+| 상황 | 제목 |
+| --- | --- |
+| 모든 앱·모바일 웹 화면 | 상단 바 가운데, 작게(level5) |
+| 본문을 내림 | 내용과 함께 올라가며 44 안에서 사라진다. `exit`·`actions`는 남는다 |
+| 맨 위로 돌아옴 | 다시 나타난다 |
+| 채팅방 | 상대 이름이 남는다. 대화는 늘 맨 아래에서 시작한다 |
+| 하단 탭·상단 탐색이 이름을 이미 보여 줌 | `titleVisibility="hidden"` |
+
+- 본문 첫 줄이나 왼쪽 위에 화면 이름을 따로 그리지 않는다. 내린 뒤 이름을 상단 바에 다시 띄우지 않는다.
+- `headerAlignment="start"`는 데스크탑 웹의 나뉜 패널에서만 쓴다.
+- `scroll="content"` 목록은 VirtualList면 그대로 된다. 제품의 FlatList·SectionList는 `renderScrollComponent={renderScreenBodyScroll}`를 준다(Native). Web은 본문이 스스로 듣는다.
+- `lead`는 사진·큰 숫자 하나·프로필·그 제품의 실물이다. 화면 폭을 다 쓰고 상단 바 아래, 본문 위에 놓인다.
+- `leadTone="plain"`(기본)은 바탕을 그림에 맡긴다. `"brand"`는 상단 바부터 대표 영역 끝까지 옅은 브랜드 톤 한 면이고, 지나가면 바가 화면 색으로 돌아온다.
+- 상자·그림자·장식 그라데이션으로 대표 영역을 만들지 않는다. 둘 이상 넣지 않는다. 보여 줄 것이 없으면 비운다.
+- `scroll="screen"`에서만 쓴다(아니면 `TypeError`). 자체 스크롤 목록은 목록 머리에 같은 내용을 둔다.
+- 본문이 상단 바 아래로 지나가면 바 아래 24가 화면 색으로 옅어진다. 제품이 구분선이나 그림자를 더하지 않는다.
+
+```tsx
+<ScreenLayout title={t("record.title")} exit={back} leadTone="brand"
+  lead={<Statistic label={t("record.month")} value={count} />}>
+  <RecordList items={items} />
+</ScreenLayout>
+```
 
 ## 버튼과 행동 위치
 
@@ -119,7 +147,7 @@ import { ScreenLayout } from "@hjmds/react-native/screens";
 
 ### 숨긴 페이지 이름과 가운데 문맥
 
-`ScreenLayout`의 `titleVisibility="hidden"`으로 페이지 이름을 숨기고 문맥을 가운데 둔다(헤더 기본값이 가운데). 페이지 이름은 화면 식별값으로 유지하고 날짜·선수명 같은 실제 문맥만 표시할 수 있다. Native는 좌우 행동 영역의 큰 폭을 양쪽에 동일하게 확보해 중앙을 고정한다. `ListDetailScreen.detail`도 `titleVisibility`·`headerAlignment`를 전달한다.
+`ScreenLayout`의 `titleVisibility="hidden"`으로 페이지 이름을 숨기고 문맥을 가운데 둔다. 페이지 이름은 화면 식별값으로 유지하고 날짜·선수명 같은 실제 문맥만 표시할 수 있다. Native는 좌우 행동 영역의 큰 폭을 양쪽에 동일하게 확보해 중앙을 고정한다. `ListDetailScreen.detail`도 `titleVisibility`·`headerAlignment`를 전달한다.
 
 ## 근거
 

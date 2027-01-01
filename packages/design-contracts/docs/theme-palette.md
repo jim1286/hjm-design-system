@@ -112,9 +112,9 @@ Ant의 원시 색상이나 낮은 테두리 대비까지 복제하지 않고, HJ
 ## 기본 선택 배경을 브랜드에서 분리한다 (2026-10-23)
 
 휠의 하늘색과 카테고리 선택색을 비교한 뒤 사용자가 기본 테마의 뉴트럴 안을 승인했다.
-`surfaceSelected`는 light `#f0f1f3`, dark `#30343b`이고 `semanticColors.selection`이 배경·글자·테두리를 묶는다.
+(2027-01-01 대체) `surfaceSelected`는 브랜드의 옅은 톤 light `#e8f3fd`, dark `#163247`이고 글자는 `contentBrand`다. 제품이 브랜드색만 정하고 이 값을 비우면 그 브랜드색에서 만든다(`mergeBrandPalette`). 회색이던 2026-10-23 값은 흰 면 옆에서 꺼진 것처럼 보였다. 배경·글자·테두리는 `semanticColors.selection`이 묶는다.
 TimePicker, Chip(그룹의 chips 표현 포함)과 `selectionTone="neutral"` SegmentedControl이 같은 선택 배경을 쓴다.
-글자는 기존 `text`, Chip 테두리는 `borderControl`을 쓰며 체크·선택 테두리·포커스 표시를 보존한다.
+선택된 글자와 테두리는 `contentBrand`(테두리는 35%), 쉬는 Chip 테두리는 `borderControl`을 쓰며 체크·포커스 표시를 보존한다(2027-01-01).
 이 결정은 위 2026-09-29 기록의 해당 선택 배경을 대체하며 입력 필드 배경은 바꾸지 않는다.
 `surfaceAccent`는 브랜드 보조 배경, `primary`는 주요 동작으로 유지한다.
 SegmentedControl의 `selectionTone="brand"`와 solid 탭은 브랜드 강조를 쓴다. 같은 날 후속 시각 비교에서 사용자가 강조를 기본으로 선택했으므로 SegmentedControl은 `brand`가 기본이며 `neutral`은 옵션이다(Web·Native 개발 소스, 미게시). 다른 컴포넌트의 중립 선택 역할은 유지한다.
@@ -178,7 +178,7 @@ Native host 검사를 수행한 범위를 기록하며 실기기 결과는 따�
 
 2026-10-23 개발 확인: Web/Native 선택색 회귀(정적·이동 면, 제품 override, 명시적 solid 강조,
 Combobox의 확정 선택과 활성 후보 분리), 관련 선택 동작, palette 대비 검사에서 총 123건 통과했다.
-기본 neutral을 포함한 11개 preset의 light/dark 22개 팔레트에서도 새 선택 면의 글자 대비 쌍을 확인했다.
+당시 기본과 내장 테마 10종(2027-01-01 삭제)의 light/dark 22개 팔레트에서도 새 선택 면의 글자 대비 쌍을 확인했다.
 Web의 `core-normalization.ssr.test.tsx` 중 기존 small Button/IconButton hit-slop CSS 문자열 검사
 2건은 변경 전 HEAD에서도 불일치하며, 이번 선택색과 무관한 실패로 남겼다. 변경한 Card/선택 상태
 검사는 통과했다. 세 패키지 소스 빌드는 통과했으며 Native 실기기 확인·패키지 게시·소비 앱 채택은 미실행이다.
@@ -226,9 +226,9 @@ Web core SSR 15건, 브라우저 대상 동작 1건, Native 모션 3건 모두 �
 | `accent.info` | `#6d28d9` / `#a78bfa` | `#075985` / `#51bff6` | 안내에만 보라가 섞여 브랜드와 다른 신호처럼 읽혔다 |
 | 차트 첫 계열 | 파랑 | `#0369a1` / `#38bdf8` | 첫 계열을 브랜드 계열에 맞췄다. 이전 파랑은 뒤 순번에 남긴다 |
 
-`glass` 프리셋은 반투명 면 위에 놓이므로 이전 `borderControl` 값을 그대로 갖는다. 새 값을 쓰면 3:1을 지키려고 면이
-불투명해져 프리셋의 표현이 사라진다.
+비치는 표면(`material.surface`)을 쓰는 제품은 `borderControl`을 더 진하게 정한다. 이 값 그대로면 3:1을 지키려고 면이
+불투명해진다.
 
-HJM 기본, 모든 프리셋, 다에리·스핀트·유틸버스 팔레트 35종을 `resolveButtonColors`·`resolveSwitchThumbColor`로 계산했다.
+당시 HJM 기본, 지금은 삭제한 내장 테마, 다에리·스핀트·유틸버스 팔레트 35종을 `resolveButtonColors`·`resolveSwitchThumbColor`로 계산했다.
 `weak` 글자는 4.73, `dangerWeak` 글자는 4.57, 꺼진 스위치 트랙은 3.04, 구간 선택 손잡이 면은 3.00이 가장 낮은 값이다.
 흰 손잡이와 켜진 트랙은 다에리·스핀트 어두운 테마(밝은 녹색)에서 1.98:1이다. 켜짐은 손잡이 위치와 트랙 색이 함께 알린다.

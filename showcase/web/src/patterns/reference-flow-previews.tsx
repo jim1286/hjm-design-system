@@ -1,6 +1,6 @@
 import { Heading } from "@hjmds/react/heading";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { Bookmark, Search } from "lucide-react";
+import { Bookmark, Search, SearchX } from "lucide-react";
 import { Button, IconButton } from "@hjmds/react/actions";
 import { SearchField, TextField } from "@hjmds/react/forms";
 import { Grid, Stack, Surface, Text } from "@hjmds/react/layout";
@@ -125,7 +125,7 @@ export function RecordComparison() {
   return <PreviewRoute><ScreenLayout title="무엇을 먼저 보고 싶나요?"><Stack gap="xl">
     <SegmentedControl label="보기 방식" items={(Object.keys(comparisonModeCopy) as ComparisonMode[]).map(value => ({ value, label: comparisonModeCopy[value] }))} value={mode} onValueChange={value => setMode(value as ComparisonMode)} />
     <SearchField ref={searchRef} label="같은 기록 검색" clearLabel="검색어 지우기" placeholder={comparisonActionCopy.searchPlaceholder} renderSearchIcon={({ color, size }) => <Search aria-hidden color={color} size={size} />} value={query} onValueChange={setQuery} /><StatusText>{`${comparisonModeCopy[mode]} · ${results.length}개의 기록 · ${saved.length}개 저장`}</StatusText>
-    {!results.length ? <EmptyState density="compact" title="찾는 기록이 없어요" description="다른 검색어로 찾아보세요." action={<Button tone="secondary" onClick={resetSearch}>검색 초기화</Button>} />
+    {!results.length ? <EmptyState density="compact" icon={<SearchX/>} title="찾는 기록이 없어요" description="다른 검색어로 찾아보세요." action={<Button tone="secondary" onClick={resetSearch}>검색 초기화</Button>} />
     : mode === "image" ? <Grid columns={{ compact: 2 }} gap={{ compact: "xl" }} minColumnWidth={twoColumnMin}>{cards}</Grid> : <Stack gap="lg">{cards}</Stack>}
     <Text tone="muted" variant="caption">직접 만든 기록과 추상 일러스트입니다. 사진이 없는 기록도 본문을 온전히 보여 줍니다.</Text>
   </Stack></ScreenLayout>

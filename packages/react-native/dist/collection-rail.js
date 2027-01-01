@@ -10,6 +10,8 @@ import { useHjmNativeTheme } from "./provider.js";
 import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 import { FilledSlotContext } from "./internal/filled-slot.js";
 import { ScreenBodyInsetContext } from "./internal/screen-body-inset.js";
+import { SurfaceFrameContext } from "./internal/surface-frame.js";
+import { cardLiftRoom } from "./internal/card-lift.js";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 export function CollectionRail({ label, items, renderItem, labels, density = collectionRailRecipe.defaults.density, emptyContent, defaultStartKey, onStartKeyChange, bleed = false, showNavigation = true, layoutStyle, testID }) {
     validateCollectionRail(items);
@@ -21,7 +23,11 @@ export function CollectionRail({ label, items, renderItem, labels, density = col
     // Same viewport/content room rule as the ListRow bleed, with the screen gutter as the outset. Item geometry keeps
     // using the gutter-aligned width, so offsets and item widths are unchanged by the bleed.
     const bodyInset = useContext(ScreenBodyInsetContext);
-    const room = listRowScrollRoom(bleed ? bodyInset : 0);
+    const framePadding = useContext(SurfaceFrameContext);
+    // Without `bleed` it still takes up to 16 of the padding it stands in, or the clip cuts the outer cards' lift
+    // (2027-01-01). Inside a card that is the card's own padding: the screen gutter put the items outside the card.
+    const room = listRowScrollRoom(bleed ? bodyInset : Math.min(tokens.spacing.md, framePadding ?? bodyInset));
+    const lift = cardLiftRoom(tokens);
     const outset = room.content.paddingHorizontal;
     // Read before the first paint: from onLayout alone the items were drawn without a width (2026-12-23).
     const { width: viewportWidth, onWidthLayout } = useContainerWidth(scroll, undefined);
@@ -90,8 +96,8 @@ export function CollectionRail({ label, items, renderItem, labels, density = col
                     if (pendingOffset.current !== null && Math.abs(next - pendingOffset.current) <= 0.5)
                         pendingOffset.current = null;
                     publish(next);
-                }, scrollEventThrottle: 16, keyboardShouldPersistTaps: "handled", removeClippedSubviews: false, style: { direction: "ltr", ...room.viewport }, contentContainerStyle: { direction: "ltr", flexDirection: direction === "rtl" ? "row-reverse" : "row",
-                    gap, width: Math.max(layout.contentWidth, width) + outset * 2, paddingVertical: tokens.spacing.xs, ...room.content }, children: [items.map((item, index) => _jsx(View, { style: { width: layout.itemWidth, direction }, onFocus: () => { focusedKey.current = item.id; scrollToOffset(getCollectionRailRevealOffset(geometry.current, logicalOffset.current, index), false); }, onBlur: () => { if (focusedKey.current === item.id)
+                }, scrollEventThrottle: 16, keyboardShouldPersistTaps: "handled", removeClippedSubviews: false, style: { direction: "ltr", ...room.viewport, ...lift.viewport }, contentContainerStyle: { direction: "ltr", flexDirection: direction === "rtl" ? "row-reverse" : "row",
+                    gap, width: Math.max(layout.contentWidth, width) + outset * 2, paddingTop: tokens.spacing.xs, paddingBottom: tokens.spacing.xs + lift.paddingBottom, ...room.content }, children: [items.map((item, index) => _jsx(View, { style: { width: layout.itemWidth, direction }, onFocus: () => { focusedKey.current = item.id; scrollToOffset(getCollectionRailRevealOffset(geometry.current, logicalOffset.current, index), false); }, onBlur: () => { if (focusedKey.current === item.id)
                             focusedKey.current = null; }, children: _jsx(FilledSlotContext.Provider, { value: true, children: renderItem(item) }) }, item.id)), items.length === 0 ? emptyContent : null] }), showNavigation && _jsxs(View, { accessibilityLabel: labels.navigation, style: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: tokens.spacing.xs, marginTop: tokens.spacing.sm }, children: [_jsx(IconButton, { label: labels.previous, tone: "ghost", disabled: state.atStart, onPress: () => navigate("previous"), children: _jsx(ChevronGlyph, { direction: "start", size: glyph.sm, color: chevronColor }) }), _jsx(IconButton, { label: labels.next, tone: "ghost", disabled: state.atEnd, onPress: () => navigate("next"), children: _jsx(ChevronGlyph, { direction: "end", size: glyph.sm, color: chevronColor }) })] })] });
 }
 //# sourceMappingURL=collection-rail.js.map

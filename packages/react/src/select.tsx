@@ -55,6 +55,7 @@ import {
   type AnchoredPopupAlign,
 } from "./portal.js";
 import { FieldError } from "./internal/field-error.js";
+import { FieldInsideStack, fieldInsideClass } from "./internal/field-inside.js";
 import { useActiveRowInView } from "./internal/reveal-in-scroller.js";
 import { ChevronDown } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
@@ -344,6 +345,7 @@ function SelectInner<Key extends string, SectionKey extends string>(
   const listboxId = `${controlId}-listbox`;
   const descriptionId = `${controlId}-description`;
   const errorId = `${controlId}-error`;
+  const labelId = `${controlId}-label`;
   const optionId = (key: Key) =>
     `${controlId}-option-${flatItems.findIndex((item) => item.id === key)}`;
   const rootRef = useRef<HTMLDivElement>(null);
@@ -629,6 +631,7 @@ function SelectInner<Key extends string, SectionKey extends string>(
     size: triggerLeadingSize,
   });
 
+  const value = <span className="hjm-select__value" data-state={triggerText ? "selected" : "placeholder"}>{triggerText ?? placeholder}</span>;
   return (
     <div
       ref={rootRef}
@@ -644,11 +647,6 @@ function SelectInner<Key extends string, SectionKey extends string>(
       data-async-state={asyncState.status}
       data-busy={busy || undefined}
     >
-      {label !== undefined ? (
-        <label className="hjm-field__label" htmlFor={controlId}>
-          {label}{required ? <span aria-hidden="true"> *</span> : null}
-        </label>
-      ) : null}
       <div className="hjm-select__anchor">
         <button
           {...buttonProps}
@@ -660,10 +658,11 @@ function SelectInner<Key extends string, SectionKey extends string>(
           id={controlId}
           type="button"
           role="combobox"
-          className={classNames("hjm-field__control hjm-select__trigger", className)}
+          className={classNames("hjm-field__control hjm-select__trigger", label !== undefined && fieldInsideClass, className)}
           disabled={disabled}
           aria-disabled={busy || undefined}
           aria-label={accessibilityLabel ?? (label === undefined ? accessibleName : undefined)}
+          aria-labelledby={buttonProps["aria-labelledby"] ?? (accessibilityLabel === undefined && label !== undefined ? labelId : undefined)}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={open ? listboxId : undefined}
@@ -689,12 +688,7 @@ function SelectInner<Key extends string, SectionKey extends string>(
               {triggerLeading}
             </span>
           ) : null}
-          <span
-            className="hjm-select__value"
-            data-state={triggerText ? "selected" : "placeholder"}
-          >
-            {triggerText ?? placeholder}
-          </span>
+          {label === undefined ? value : <FieldInsideStack label={label} required={required} labelId={labelId}>{value}</FieldInsideStack>}
           {busy ? (
             <span className="hjm-select__busy-overlay" aria-hidden="true"><span className="hjm-select__busy-indicator" /></span>
           ) : (

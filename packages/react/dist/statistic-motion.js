@@ -2,8 +2,15 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { useCallback, useState } from "react";
 import NumberFlow, {} from "@number-flow/react";
+import { easing, motion } from "@hjmds/design-contracts/foundations";
+import { digitTransitionRecipe } from "@hjmds/design-contracts/numeric-transition";
 import { Statistic } from "./advanced-display.js";
 import { useHjmTheme } from "./provider.js";
+// HJM's curve instead of NumberFlow's own 900ms spring, which outlasted every other motion on the page and Native's. Rolling
+// through the digits between takes the slow step; Native swaps one glyph for the other in the normal one.
+const curve = `cubic-bezier(${easing[digitTransitionRecipe.easing].join(",")})`;
+const rollTiming = { duration: motion.slow, easing: curve };
+const fadeTiming = { duration: motion.normal, easing: curve };
 /** NumberFlow stays outside the base Statistic graph and its accessible text. */
 export function AnimatedStatistic({ descriptor, value, locale, format, animated = true, ...props }) {
     const theme = useHjmTheme();
@@ -46,7 +53,7 @@ export function AnimatedStatistic({ descriptor, value, locale, format, animated 
         !["scientific", "engineering"].includes(format?.notation ?? "standard");
     const animatedFormat = { ...format, notation: format?.notation === "compact" ? "compact" : "standard" };
     return _jsx(Statistic, { ...props, descriptor: { ...descriptor, value: text }, renderValue: () => canAnimate
-            ? _jsx(NumberFlow, { ref: motionRef, animated: visible, value: value, locales: locale, format: animatedFormat, respectMotionPreference: true })
+            ? _jsx(NumberFlow, { ref: motionRef, animated: visible, transformTiming: rollTiming, spinTiming: rollTiming, opacityTiming: fadeTiming, value: value, locales: locale, format: animatedFormat, respectMotionPreference: true })
             : text });
 }
 //# sourceMappingURL=statistic-motion.js.map

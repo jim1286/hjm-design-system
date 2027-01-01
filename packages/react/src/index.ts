@@ -193,6 +193,7 @@ export {
   BottomNavigation,
   BottomNavigationInsetProvider,
   useBottomNavigationInset,
+  useBottomNavigationReselect,
   getBottomNavigationGridColumn,
   isUnmodifiedPrimaryBottomNavigationClick,
   shouldHideBottomNavigationForKeyboard,

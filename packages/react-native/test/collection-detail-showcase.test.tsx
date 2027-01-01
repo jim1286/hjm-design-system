@@ -6,14 +6,15 @@ import { Dialog } from '@hjmds/react-native/overlays';
 import { TextField } from '@hjmds/react-native/inputs';
 import { CollectionDetailPreview } from '../../../showcase/native/src/collection-detail-preview';
 import { collectionCopy as copy } from '../../../showcase/shared/collection-detail';
-import { profileCopy, profileOptions } from '../../../showcase/shared/design-profile';
+import { profileCopy } from '../../../showcase/shared/design-profile';
+import { productDesignOptions } from '../../../showcase/shared/product-design';
 vi.mock('react-native-safe-area-context',()=>({useSafeAreaInsets:()=>({top:0,bottom:0,left:0,right:0})}));
 (globalThis as {IS_REACT_ACT_ENVIRONMENT?:boolean}).IS_REACT_ACT_ENVIRONMENT=true;
 let tree:ReactTestRenderer;afterEach(()=>{if(tree)act(()=>tree.unmount());vi.restoreAllMocks();});
 const render=()=>act(()=>{tree=create(<CollectionDetailPreview/>,{createNodeMock:()=>({scrollTo:vi.fn()})});});
 const button=(label:string)=>tree.root.findAllByType(Button).find(n=>n.props.children===label||Array.isArray(n.props.children)&&n.props.children.join('')===label)!;
 const press=(label:string)=>act(()=>button(label).props.onPress());
-const themeButton=(index:number)=>`${profileCopy.nextTheme} (${profileOptions[index]!.label})`;
+const themeButton=(index:number)=>`${profileCopy.nextTheme} (${productDesignOptions[index]!.label})`;
 // The theme tool sits in the page's preview tools and names the current theme, so the press must move it on.
 const nextTheme=()=>{press(themeButton(0));expect(button(themeButton(1))).toBeDefined();};
 const input=(label:string)=>tree.root.findAllByType(TextField).find(n=>n.props.label===label)!;

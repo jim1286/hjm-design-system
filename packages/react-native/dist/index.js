@@ -8,7 +8,7 @@ export { Slider, } from "./slider.js";
 export { DatePicker, } from "./date-picker.js";
 export { FilePicker, } from "./file-picker.js";
 export { Combobox, Field, Form, Select, } from "./forms.js";
-export { BottomNavigation, BottomNavigationInsetProvider, useBottomNavigationInset, getDynamicTabPanelId, getTabId, getTabPanelId, LoadMore, Menu, TabPanel, Tabs, TopBar, TopBarAction, TopBarActionGroup, } from "./navigation.js";
+export { BottomNavigation, BottomNavigationInsetProvider, useBottomNavigationInset, useBottomNavigationReselect, getDynamicTabPanelId, getTabId, getTabPanelId, LoadMore, Menu, TabPanel, Tabs, TopBar, TopBarAction, TopBarActionGroup, } from "./navigation.js";
 export { Steps, } from "./steps.js";
 export { Accordion, Avatar, Badge, Card, QuoteCard, CounterBadge, DescriptionList, Divider, Image, List, ListSeparator, ListRow, Tag, Statistic, StatisticGroup, Timeline, } from "./data-display.js";
 export { UploadItem, } from "./upload-item.js";

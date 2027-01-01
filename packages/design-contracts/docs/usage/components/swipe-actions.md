@@ -61,7 +61,6 @@ const [openRow, setOpenRow] = useState<string | null>(null);
   onError={showErrorToast}
   rowSurface="default" // List appearance="filled"·Surface tone="filled" 안의 행
   active={isFocused}
-  onArmedChange={(armed) => armed && haptics.selection()}
 >
   <ListRow title={item.title} />
 </SwipeActions>
@@ -96,7 +95,7 @@ import { SwipeActions } from "@hjmds/react/swipe-actions";
 | `actionsLabel` | `string` | Native 필수, Web 선택 | 행 끝 더보기 버튼의 이름. Web은 주면 접힌 모습이 된다 |
 | `moreButton`(Native) | `"always"` · `"assistive"` | `"always"` | `"assistive"`는 행 끝 더보기를 화면 읽기·동작 줄이기가 켜졌을 때만 그린다. 같은 일을 하는 다른 보이는 길(행의 상세, 모두 지우기)이 있는 목록에서만 쓴다 |
 | `rowSurface` | `"canvas"` · `"default"` · `"sunken"` | `"canvas"` | 행이 놓인 면. 행을 같은 색으로 칠해 뒤의 타일이 비치지 않게 한다. Web은 접힌 모습에서만 |
-| `onArmedChange`(Native) | `(armed: boolean) => void` | — | 끄는 중 열림 문턱(40%)을 넘을 때 `true`, 되돌아올 때 `false`를 한 번씩. 제품이 햅틱을 건다 |
+| `onArmedChange`(Native) | `(armed: boolean) => void` | — | 끄는 중 열림 문턱(40%)을 넘을 때 `true`, 되돌아올 때 `false`를 한 번씩. 진동은 Provider `haptics`가 맡으므로 여기서 울리지 않는다 |
 | `active`(Native) | `boolean` | `true` | 화면이 초점 밖이면 `false`: 끌 수 없고 열린 행은 닫힌다 |
 | `layoutStyle`(Web) | `HjmCompositionStyleProp` | — | 루트 배치. Native에는 없다 |
 
@@ -144,6 +143,7 @@ Web(actionsLabel 있음, 연 상태)          Web(actionsLabel 없음)
 
 ## 꼭 지킬 것
 
+- Native는 끄는 중 열림 문턱을 넘거나 돌아올 때 [Provider `haptics`](design-system-provider.md#진동-연결-native)로 `selection`을 울린다. 열린 행을 잡거나 손을 놓을 때는 울리지 않는다.
 - 행동 label·행 label·`actionsLabel`은 i18n 키로 넣는다. 어떤 행동을 두는지는 제품이 정한다.
 - `openRowId`/`onOpenRowChange`를 목록 단위 상태 하나로 두어 한 번에 한 행만 열리게 한다.
 - 더보기 버튼은 끌지 못하는 사용자의 경로(WCAG 2.5.7)라 기본으로 늘 보인다. 행 끝을 비우려면 `moreButton="assistive"`를 쓰되 같은 일을 하는 다른 보이는 길을 화면에 둔다(2026-12-30 유틸버스 사용자: 결과 목록에서 행 끝 표시 없이 밀어서 지우기).

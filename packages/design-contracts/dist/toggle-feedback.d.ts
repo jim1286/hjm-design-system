@@ -1,3 +1,9 @@
+/**
+ * `burst` is the one effect that moves, for turning a heart on.
+ *
+ * `ripple` and `ribbon` are deprecated (2027-01-01): they only change the glyph's state. Use `burst`, or leave `effect`
+ * out and pass the product icon.
+ */
 export type ToggleFeedbackEffect = "ripple" | "ribbon" | "burst";
 export type ToggleFeedbackState = Readonly<{
     selected: boolean;
@@ -17,7 +23,7 @@ export declare function resolveToggleFeedbackFrame(effect: ToggleFeedbackEffect,
     radius: number;
     opacity: number;
     rays: string;
-    translateY: number;
+    translateY: 0;
     scale: number;
 }>;
 //# sourceMappingURL=toggle-feedback.d.ts.map

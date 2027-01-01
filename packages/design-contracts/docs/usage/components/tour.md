@@ -81,9 +81,9 @@ Native: 없음. Native에서 Tour를 흉내 내 조립하지 않는다.
 | --- | --- | --- |
 | 크기 | 카드 최대 폭 320, 안쪽 여백 `spacing.md` 16, 모서리 `radius.lg` 16. 뷰포트 높이를 넘으면 카드 안에서 세로 스크롤. 버튼은 Button `medium` 44 | `tourRecipe.maxWidth`, `.hjm-tour` |
 | 간격 | 카드–대상 요소 `spacing.xs` 8. 카드 안 블록 사이 `spacing.sm` 12, 제목 위 `spacing.xxs` 4, 설명 위 `spacing.xs` 8, 행동 사이 `spacing.xs` 8 | `tourRecipe.sideOffset`, `.hjm-tour__*` |
-| 순서·정렬 | 카드 안: 진행 수(`1 / 3`) → 제목 → 설명 → 행동 줄. 행동 줄은 끝 정렬, **[건너뛰기 ghost] [이전 secondary] [다음·완료 primary]** | `react/src/tour.tsx`, `.hjm-tour__actions` |
+| 순서·정렬 | 카드 안: 진행 수(`1 / 3`) → 제목 → 설명 → 행동 줄. 행동 줄은 **[건너뛰기 ghost] [이전 secondary] [다음·완료 primary]**. 건너뛰기는 자기 너비, 이전·다음은 남은 폭을 똑같이 나눈다(2027-01-01) | `react/src/tour.tsx`, `.hjm-tour__actions` |
 | 고정·스크롤 | 화면 전체를 덮는 오버레이. 배경막(`backdrop.modal`)이 뷰포트 전체에 깔리고 대상 요소 둘레에 강조 테두리(focus 색 2px, `radius.md` 12). 카드는 portal로 떠서 모달 층 바로 위. 대상 요소는 스크롤해서 화면 안에 보이게 두고, 고정 바 아래 가려진 요소를 대상으로 삼지 않는다 | `.hjm-tour-backdrop`, `.hjm-tour-highlight`, `getModalLayer(0) + 1` |
-| 좁은 폭·큰 글자 | 카드가 `placement` 쪽에 자리가 모자라면 반대 축으로 옮겨진다. 행동 줄은 좁으면 줄바꿈 | `useAnchoredPopup`(`fallbackAxis`), `.hjm-tour__actions`(flex-wrap) |
+| 좁은 폭·큰 글자 | 카드가 `placement` 쪽에 자리가 모자라면 반대 축으로 옮겨진다. 건너뛰기 옆에 이전·다음이 들어가지 않으면 둘이 다음 줄을 나눈다 | `useAnchoredPopup`(`fallbackAxis`), `.hjm-tour__actions`(flex-wrap) |
 
 ```text
 ┌──────────── 배경막(전체) ─────────────┐

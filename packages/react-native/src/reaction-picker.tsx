@@ -35,18 +35,18 @@ export function ReactionPicker({ label, options, onValueChange, disabled = false
     {/* Emoji keep the measured ~28pt glyph regardless of the reading text scale. */}
     <FixedGlyph fontSize={holdMenuRecipe.emojiSize} lineHeight={holdMenuRecipe.emojiSize + 6}>{option.emoji}</FixedGlyph>{option.count === undefined ? null : <Text variant="caption">{` ${option.count}`}</Text>}
   </Pressable>;
-  // Wrap reactions keep Chip's compact frame for counted emoji. Both layouts use the shared
-  // selected surface because emoji cannot communicate a text-color change.
+  // Chip's compact frame, but not its solid chosen plate: an emoji reads badly on it. A chosen reaction stays on the
+  // pale tint and is told by a brand line and a brand count.
   const chipItem = (option: ReactionOption) => {
     const selected = value === option.id;
     const off = disabled || (option.disabled ?? false);
-    const state = chipRecipe.states[selected ? "selected" : "idle"];
+    const { idle } = chipRecipe.states;
     return <Pressable key={option.id} accessibilityRole="button" accessibilityLabel={option.label} accessibilityState={{ selected, disabled: off }}
       disabled={off} hitSlop={chipRecipe.sizes.small.hitSlop} onPress={() => choose(option.id)}
       style={({ pressed }) => ({ minHeight: chipRecipe.sizes.small.height, paddingHorizontal: chipRecipe.sizes.small.paddingHorizontal, borderRadius: tokens.radius[chipRecipe.radius], borderWidth: chipRecipe.borderWidth,
-        borderColor: resolveColorReference(state.border, palette), backgroundColor: selected ? colors.surfaceSelected : resolveColorReference(state.background, palette),
+        borderColor: selected ? colors.contentBrand : resolveColorReference(idle.border, palette), backgroundColor: resolveColorReference(idle.background, palette),
         alignItems: "center", justifyContent: "center", opacity: off ? chipRecipe.states.disabledOpacity : pressed ? chipRecipe.states.pressedOpacity : 1 })}>
-      <Text variant="body">{`${option.emoji}${option.count === undefined ? "" : ` ${option.count}`}`}</Text>
+      <Text variant="body" style={{ color: selected ? colors.contentBrand : resolveColorReference(idle.content, palette), fontWeight: selected ? chipRecipe.label.selectedFontWeight : chipRecipe.label.fontWeight }}>{`${option.emoji}${option.count === undefined ? "" : ` ${option.count}`}`}</Text>
     </Pressable>;
   };
   const strip = layout === "strip" && !showingAll;

@@ -18,7 +18,7 @@
 | 상황 | 대신 쓸 것 |
 | --- | --- |
 | 바뀌는 것이 텍스트 한 줄 | [TextTransition](text-transition.md) |
-| 화면 사이 이동 | [SharedTransitionScreen](shared-transition-screen.md) |
+| 화면 사이 이동 | 제품 navigator의 기본 전환 |
 | 내용이 아직 로딩 중 | [Skeleton](skeleton.md) |
 | 내용을 펼치고 접기 | [Collapsible](collapsible.md) |
 
@@ -28,7 +28,7 @@
 | --- | --- | --- | --- |
 | `ContentTransition` | 보조 — 별도 보조 기능(supplemental) | `/content-transition` | `/content-transition` |
 | `TextTransition` | 동반 — 텍스트 전용, [별도 지침](text-transition.md) | `/content-transition` | `/content-transition` |
-| `EnterStagger` | 동반 — 구획 순차 진입(마운트 때 한 번), [별도 지침](enter-stagger.md). 베타 | 없음 | `/content-transition` |
+| `EnterStagger` | 동반 — 구획 순차 진입(마운트 때 한 번), [별도 지침](enter-stagger.md). 베타 | `/content-transition` | `/content-transition` |
 | `IconTransition` | 동반 — 글리프 교체 전환, [별도 지침](icon-transition.md). 베타 | 없음 | `/content-transition` |
 | `RevealText` | 동반 — 뽑기 결과 공개(후보 깜빡임 뒤 결과), [별도 지침](reveal-text.md). 베타 | 없음 | `/content-transition` |
 
@@ -70,6 +70,9 @@ import { ContentTransition } from "@hjmds/react-native/content-transition";
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `preset` | `fade` · `rise` · `slide` · `scale` | provider `designProfile.interactions.contentTransition`, 프로필 없으면 `fade` | 명시한 prop이 프로필보다 우선. `rise`는 아래 12에서, `slide`는 가로 16(RTL이면 반대), `scale`은 0.96에서 시작 |
+| `preset="stamp"` | — | — | 2027-01-01 추가(미게시). 1.35배·-12도에서 제자리로 내려와 멈춘다(320ms, `easing.exit`). 발권·도장처럼 제품이 확정한 순간에만 쓰며 프로필로는 고를 수 없다 |
+| `stamp` | `{ fromScale?, tiltDeg?, delayMs? }` | `1.35`·`-12`·`0` | `preset="stamp"` 전용. `fromScale`은 1보다 커야 한다 |
+| `onLand` | `() => void` | — | `preset="stamp"` 전용. 닿는 순간 한 번 부른다(햅틱 자리). 움직이지 않는 조건에서는 바로 부른다 |
 | `travelDirection` | `forward` · `backward` | `forward` | `slide`의 등장 방향. 이전 페이지는 `backward`, 다음 페이지는 `forward`; 언어 방향과 함께 공통 resolver가 계산한다. |
 | `motion` | `system` · `none` | `system` | `system`은 reduced motion을 따르고 `none`은 항상 즉시 교체 |
 | `stateKey` | `string` | — (필수) | 바뀔 때만 새 내용이 나타난다 |
@@ -78,7 +81,7 @@ import { ContentTransition } from "@hjmds/react-native/content-transition";
 | Web `focusTarget` | `RefObject<HTMLElement \| null>` | — | 바뀌기 전 포커스가 안에 있었으면 전환 뒤 이 요소로 옮긴다 |
 | Web `layoutStyle` | 배치 전용 style | — | 바깥 고정 wrapper에 붙는다(키가 바뀌는 안쪽 패널이 아님) |
 
-콜백 prop은 없다. `TextTransition`은 `text: string`을 `stateKey`로 쓴다.
+콜백은 도장의 `onLand` 하나다. 첫 렌더에 찍으려면 `enterOnMount`를 켠다. 꺼 두면 처음부터 찍힌 모습이고 `onLand`도 부르지 않는다. `TextTransition`은 `text: string`을 `stateKey`로 쓴다.
 
 - 기본 첫 렌더는 움직이지 않는다. `enterOnMount`는 새로 추가한 항목에만 선택하며 초기 서버 렌더 목록을 지연시키는 용도로 쓰지 않는다. 시간은 `motion.normal`, 곡선은 `easing.enter` 토큰이다.
 

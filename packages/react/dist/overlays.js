@@ -8,21 +8,23 @@ import { ScreenFooterContext } from "./internal/screen-footer.js";
 import { initialFocusDefaults } from "@hjmds/design-contracts/screen-patterns";
 import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
 import { createVelocityTracker } from "./internal/motion.js";
+import { ActionRow } from "./internal/action-row.js";
 import { ButtonSizeContext } from "./internal/button-size.js";
+import { colorReferenceCss } from "./internal/color-reference-css.js";
 import { useContentBelow } from "./internal/content-below.js";
-import { layer } from "@hjmds/design-contracts/foundations";
+import { glyph, layer } from "@hjmds/design-contracts/foundations";
 import { resolveMenuTypeahead } from "./menu-typeahead.js";
 import { createAlertDialogSession, getAlertDialogInitialFocus, validateAlertDialogRequest, } from "@hjmds/design-contracts/components/alert-dialog";
 import { createSheetLifecycle, resolveNextSheetDetent, resolveSheetCloseButton, resolveSheetDismissPolicy, sheetDragRecipe, } from "@hjmds/design-contracts/components/sheet";
 import { resolveTooltipDescriptor, tooltipBehaviorDefaults, } from "@hjmds/design-contracts/components/tooltip";
-import { dialogRecipe, menuRecipe, bottomCtaRecipe, sheetRecipe, tooltipRecipe, } from "@hjmds/design-contracts/recipes";
+import { actionGroupRecipe, alertDialogRecipe, dialogRecipe, menuRecipe, bottomCtaRecipe, sheetRecipe, tooltipRecipe, } from "@hjmds/design-contracts/recipes";
 import { cloneElement, forwardRef, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, } from "react";
 import { Button } from "./actions.js";
 import { classNames, composeRefs, useControllableState } from "./internal.js";
 import { AnchoredPortal, useAnchoredPopup } from "./portal.js";
 import { useHjmDensityDefault, useTooltipCoordinator, useOptionalHjmTheme } from "./provider.js";
 import { containsEventTarget, getFocusable, getModalLayer, HjmPortal, renderTrigger, useModalFocus, useOpenState, } from "./modal.js";
-import { TriangleAlert, X } from "lucide";
+import { OctagonAlert, TriangleAlert, X } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
 import { pointerTravelled, trackPointerTravel } from "./internal/pointer-travel.js";
@@ -114,7 +116,7 @@ export const Dialog = forwardRef(function Dialog({ trigger, title, description, 
                         }
                     }, children: [_jsxs("div", { ref: mergedContentRef, id: contentId, role: "dialog", "aria-modal": open || undefined, "aria-labelledby": titleId, "aria-describedby": shown.description ? descriptionId : undefined, "aria-busy": shown.busy || undefined, ...exitingProps(open), tabIndex: -1, className: classNames("hjm-dialog", className), "data-hjm-modal-content": "", "data-surface": surface === "elevated" ? "elevated" : undefined, "data-size": size, "data-state": shown.busy ? "busy" : "idle", "data-scroll": scrollEnabled ? undefined : "locked", children: [_jsxs("header", { className: "hjm-dialog__header", children: [_jsx("h2", { id: titleId, className: "hjm-dialog__title", children: shown.title }), dismissible ? (_jsx("button", { type: "button", className: "hjm-dialog__close", "aria-label": closeLabel, disabled: shown.busy, onClick: () => requestClose("close-action"), children: _jsx(LucideGlyph, { node: X }) })) : null] }), shown.description ? _jsx("p", { id: descriptionId, className: "hjm-dialog__description", children: shown.description }) : null, shown.children ? _jsx("div", { className: "hjm-dialog__body", children: _jsx(InitialFocusProvider, { scope: focusScope, children: shown.children }) }) : null, shown.footer ? _jsx("footer", { className: "hjm-dialog__footer", children: shown.footer }) : null] }), shown.overlayLayer ? _jsx("div", { className: "hjm-dialog__overlay-layer", "aria-hidden": "true", inert: true, children: shown.overlayLayer }) : null] }) })) : null] }));
 });
-export const AlertDialog = forwardRef(function AlertDialog({ trigger, request, confirmDisabled = false, icon, size = dialogRecipe.defaults.size, returnFocusRef, modalPriority = 0, portalContainer, open: openProp, defaultOpen, onOpenChange, className, surface = "canvas", }, forwardedRef) {
+export const AlertDialog = forwardRef(function AlertDialog({ trigger, request, confirmDisabled = false, icon, size = alertDialogRecipe.defaults.size, returnFocusRef, modalPriority = 0, portalContainer, open: openProp, defaultOpen, onOpenChange, className, surface = "canvas", }, forwardedRef) {
     const modalLayer = getModalLayer(modalPriority);
     validateAlertDialogRequest(request);
     const [open, changeOpen, asks] = useOpenState({
@@ -218,13 +220,25 @@ export const AlertDialog = forwardRef(function AlertDialog({ trigger, request, c
         if (open && sessionRef.current?.getSnapshot().status === "closing")
             startSession();
     });
-    const tone = shown.request.tone ?? "attention";
+    const tone = shown.request.tone ?? alertDialogRecipe.defaults.tone;
+    const mark = shown.icon === undefined
+        ? alertDialogRecipe.defaultMarks[tone] === "alert" ? _jsx(LucideGlyph, { node: OctagonAlert }) : null
+        : shown.icon;
     return (_jsxs(_Fragment, { children: [trigger === undefined ? null : renderTrigger(trigger, triggerRef, open, contentId, "dialog", () => {
                 startSession();
                 changeOpen(true, { reason: "trigger" });
-            }), visible ? (_jsx(HjmPortal, { ...(portalContainer === undefined ? {} : { container: portalContainer }), children: _jsx("div", { ref: scrimRef, className: "hjm-overlay", "data-kind": "alert-dialog", "data-modal-priority": modalPriority, "data-state": open ? "open" : "closed", style: { zIndex: modalLayer }, children: _jsxs("div", { ref: composeRefs(contentRef, forwardedRef, setMotionNode), id: contentId, role: "alertdialog", "aria-modal": open || undefined, ...exitingProps(open), "aria-labelledby": titleId, "aria-describedby": `${descriptionId}${error ? ` ${errorId}` : ""}`, "aria-busy": shown.busy || undefined, tabIndex: -1, className: classNames("hjm-alert-dialog", className), "data-hjm-modal-content": "", "data-surface": surface === "elevated" ? "elevated" : undefined, "data-size": size, "data-tone": tone, "data-state": shown.busy ? "busy" : error ? "error" : "idle", children: [shown.icon ? _jsx("div", { className: "hjm-alert-dialog__icon", "aria-hidden": "true", children: shown.icon }) : null, _jsx("h2", { id: titleId, className: "hjm-alert-dialog__title", children: shown.request.title }), _jsx("p", { id: descriptionId, className: "hjm-alert-dialog__description", children: shown.request.description }), error ? _jsx("p", { id: errorId, className: "hjm-alert-dialog__error", role: "alert", children: error }) : null, _jsxs("div", { className: "hjm-alert-dialog__actions", children: [shown.request.mode === "confirm" ? (_jsx(Button, { ref: cancelRef, tone: "secondary", disabled: shown.busy, "aria-disabled": closing || undefined, onClick: () => cancel("cancel-action"), children: shown.request.cancelLabel })) : null, _jsx(Button, { ref: confirmRef, tone: tone === "danger" ? "danger" : "primary", loading: shown.busy, disabled: shown.confirmDisabled, "aria-disabled": closing || undefined, onClick: () => void confirm(), children: shown.request.confirmLabel })] })] }) }) })) : null] }));
+            }), visible ? (_jsx(HjmPortal, { ...(portalContainer === undefined ? {} : { container: portalContainer }), children: _jsx("div", { ref: scrimRef, className: "hjm-overlay", "data-kind": "alert-dialog", "data-modal-priority": modalPriority, "data-state": open ? "open" : "closed", style: { zIndex: modalLayer }, children: _jsxs("div", { ref: composeRefs(contentRef, forwardedRef, setMotionNode), id: contentId, role: "alertdialog", "aria-modal": open || undefined, ...exitingProps(open), "aria-labelledby": titleId, "aria-describedby": `${descriptionId}${error ? ` ${errorId}` : ""}`, "aria-busy": shown.busy || undefined, tabIndex: -1, className: classNames("hjm-alert-dialog", className), "data-hjm-modal-content": "", "data-surface": surface === "elevated" ? "elevated" : undefined, "data-size": size, "data-tone": tone, "data-state": shown.busy ? "busy" : error ? "error" : "idle", style: {
+                            "--hjm-alert-dialog-width": `${alertDialogRecipe.sizes[size].maxWidth / 16}rem`,
+                            "--hjm-alert-dialog-padding": `${alertDialogRecipe.sizes[size].padding}px`,
+                            "--hjm-alert-dialog-gap": `${alertDialogRecipe.content.gap}px`,
+                            "--hjm-alert-dialog-mark-size": `${alertDialogRecipe.icon.containerSize}px`,
+                            "--hjm-alert-dialog-mark-glyph": `${glyph[alertDialogRecipe.icon.glyph]}px`,
+                            "--hjm-alert-dialog-mark-gap": `${alertDialogRecipe.icon.gap}px`,
+                            "--hjm-alert-dialog-mark-ink": colorReferenceCss(alertDialogRecipe.tones[tone].icon),
+                            "--hjm-alert-dialog-mark-ground": `var(--hjm-status-surface-${alertDialogRecipe.surfaces[tone]})`,
+                        }, children: [mark ? _jsx("div", { className: "hjm-alert-dialog__icon", "aria-hidden": "true", children: mark }) : null, _jsx("h2", { id: titleId, className: "hjm-alert-dialog__title", children: shown.request.title }), _jsx("p", { id: descriptionId, className: "hjm-alert-dialog__description", children: shown.request.description }), error ? _jsx("p", { id: errorId, className: "hjm-alert-dialog__error", role: "alert", children: error }) : null, _jsxs(ActionRow, { className: "hjm-alert-dialog__actions", confirmFirst: true, children: [shown.request.mode === "confirm" ? (_jsx(Button, { ref: cancelRef, tone: actionGroupRecipe.sideBySide.dismissTone, disabled: shown.busy, "aria-disabled": closing || undefined, onClick: () => cancel("cancel-action"), children: shown.request.cancelLabel })) : null, _jsx(Button, { ref: confirmRef, tone: tone === "danger" ? "danger" : "primary", loading: shown.busy, disabled: shown.confirmDisabled, "aria-disabled": closing || undefined, onClick: () => void confirm(), children: shown.request.confirmLabel })] })] }) }) })) : null] }));
 });
-export const Sheet = forwardRef(function Sheet({ trigger, title, description, children, footer, placement = sheetRecipe.defaults.placement, size = sheetRecipe.defaults.size, minSize, detents, activeDetent, onDetentChange, detentLabels, busy = false, dismissPolicy, swipeDirection, closeLabel, initialFocusRef, initialFocus = initialFocusDefaults.overlay, returnFocusRef, onDismissComplete, modalPriority = 0, portalContainer, open: openProp, defaultOpen, onOpenChange, className, showClose, surface = "canvas", titleVisibility = "hidden", }, forwardedRef) {
+export const Sheet = forwardRef(function Sheet({ trigger, title, description, children, footer, placement = sheetRecipe.defaults.placement, size = sheetRecipe.defaults.size, minSize, detents, activeDetent, onDetentChange, detentLabels, busy = false, dismissPolicy, swipeDirection, closeLabel, initialFocusRef, initialFocus = initialFocusDefaults.overlay, returnFocusRef, onDismissComplete, modalPriority = 0, portalContainer, open: openProp, defaultOpen, onOpenChange, className, showClose, surface = "canvas", titleVisibility = "hidden", renderSurface, }, forwardedRef) {
     const modalLayer = getModalLayer(modalPriority);
     const [open, changeOpen, asks] = useOpenState({
         ...(openProp === undefined ? {} : { open: openProp }),
@@ -458,11 +472,11 @@ export const Sheet = forwardRef(function Sheet({ trigger, title, description, ch
                             event.preventDefault();
                             requestClose("outside");
                         }
-                    }, children: _jsxs("div", { ref: composeRefs(contentRef, forwardedRef, setMotionNode), id: contentId, role: "dialog", "aria-modal": open || undefined, ...exitingProps(open), "aria-labelledby": titleId, "aria-describedby": shown.description ? descriptionId : undefined, "aria-busy": shown.busy || undefined, tabIndex: -1, className: classNames("hjm-sheet", className), "data-hjm-modal-content": "", "data-surface": surface === "elevated" ? "elevated" : undefined, "data-placement": placement, "data-detent": activeDetent ?? (size === "auto" ? undefined : size), "data-has-footer": shown.footer ? true : undefined, "data-state": shown.busy ? "busy" : "idle", "data-min-size": minSize, "data-handle": (detents && detentLabels && activeDetent) || showHandle ? true : undefined, style: {
+                    }, children: _jsxs("div", { ref: composeRefs(contentRef, forwardedRef, setMotionNode), id: contentId, role: "dialog", "aria-modal": open || undefined, ...exitingProps(open), "aria-labelledby": titleId, "aria-describedby": shown.description ? descriptionId : undefined, "aria-busy": shown.busy || undefined, tabIndex: -1, className: classNames("hjm-sheet", className), "data-hjm-modal-content": "", "data-surface": surface === "elevated" ? "elevated" : undefined, "data-material": renderSurface ? "product" : undefined, "data-placement": placement, "data-detent": activeDetent ?? (size === "auto" ? undefined : size), "data-has-footer": shown.footer ? true : undefined, "data-state": shown.busy ? "busy" : "idle", "data-min-size": minSize, "data-handle": (detents && detentLabels && activeDetent) || showHandle ? true : undefined, style: {
                             "--hjm-sheet-handle-area": `${sheetRecipe.handle.areaHeight}px`,
                             "--hjm-sheet-handle-gap": `${sheetRecipe.handle.contentGap}px`,
                             ...(minSize ? { minBlockSize: `min(${sheetRecipe.minSizes[minSize] * 100}dvh, var(--hjm-sheet-max-height))` } : {}),
-                        }, children: [titleVisibility === "visible" ? null : _jsx("h2", { id: titleId, className: "hjm-visually-hidden", children: shown.title }), _jsxs("div", { className: "hjm-sheet__drag", "data-swipe": canSwipe || undefined, onPointerDown: (event) => {
+                        }, children: [titleVisibility === "visible" ? null : _jsx("h2", { id: titleId, className: "hjm-visually-hidden", children: shown.title }), renderSurface ? _jsx("div", { "aria-hidden": "true", className: "hjm-sheet__material", children: renderSurface() }) : null, _jsxs("div", { className: "hjm-sheet__drag", "data-swipe": canSwipe || undefined, onPointerDown: (event) => {
                                     if (!canSwipe || dragRef.current || event.button !== 0 || event.target.closest("a,input,textarea,select,.hjm-dialog__close"))
                                         return;
                                     suppressDragClick.current = false;
@@ -867,6 +881,7 @@ export const Menu = forwardRef(function Menu(props, ref) {
     }, [contentNode, onActionAfterDismiss, open]);
     const itemIsDisabled = (item) => disabled || asyncState.status === "loading" || Boolean(item.disabled);
     const showItems = asyncState.status !== "empty" && asyncState.status !== "error";
+    const hasLeading = items.some((item) => Boolean(item.leading));
     const canFocus = (item) => item !== undefined && showItems && !itemIsDisabled(item);
     const firstEnabled = () => items.findIndex(canFocus);
     const lastEnabled = () => {
@@ -1166,7 +1181,7 @@ export const Menu = forwardRef(function Menu(props, ref) {
             onMouseMove: (event) => {
                 if (pointerTravelled(event) && open && document.activeElement !== event.currentTarget)
                     event.currentTarget.focus({ preventScroll: true });
-            }, onClick: () => activateItem(item, index), children: [item.tone === "danger" ? (_jsx("span", { className: "hjm-menu__danger-indicator", "aria-hidden": "true", children: _jsx(LucideGlyph, { node: TriangleAlert }) })) : null, item.leading ? _jsx("span", { className: "hjm-menu__leading", "aria-hidden": "true", children: item.leading }) : null, _jsxs("span", { className: "hjm-menu__copy", children: [_jsx("span", { children: item.label }), item.description ? _jsx("span", { className: "hjm-menu__description", children: item.description }) : null] }), item.trailing ? _jsx("span", { className: "hjm-menu__trailing", children: item.trailing }) : null, selectionMode === "action" ? null : _jsx(ChosenMark, { selected: selected })] }, item.id));
+            }, onClick: () => activateItem(item, index), children: [hasLeading ? (_jsx("span", { className: "hjm-menu__leading", "aria-hidden": "true", children: item.leading || (item.tone === "danger" ? _jsx(LucideGlyph, { node: TriangleAlert, size: glyph[menuRecipe.dangerIndicator.glyph] }) : null) })) : null, _jsxs("span", { className: "hjm-menu__copy", children: [_jsx("span", { children: item.label }), item.description ? _jsx("span", { className: "hjm-menu__description", children: item.description }) : null] }), item.trailing ? _jsx("span", { className: "hjm-menu__trailing", children: item.trailing }) : null, selectionMode === "action" ? null : _jsx(ChosenMark, { selected: selected })] }, item.id));
     }
 });
 /**

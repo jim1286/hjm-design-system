@@ -29,7 +29,7 @@ import { AlertDialog } from "./overlays.js";
 */
 
 /** Per-request presentation; copy and actions stay in the request. */
-export type AlertDialogQueueOptions = Readonly<{ icon?: ReactNode; size?: DialogSize }>;
+export type AlertDialogQueueOptions = Readonly<{ /** As AlertDialog `icon`; `null` removes the danger mark. */ icon?: ReactNode; size?: DialogSize }>;
 
 export type AlertDialogQueueApi = Readonly<{
   /** Shows the request after those already waiting; resolves once its dialog closed with that outcome. */

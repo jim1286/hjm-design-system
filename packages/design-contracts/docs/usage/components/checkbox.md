@@ -80,6 +80,7 @@ import { Checkbox } from "@hjmds/react-native/inputs";
 
 ## 꼭 지킬 것
 
+- Native는 사용자가 값을 바꿀 때 [Provider `haptics`](design-system-provider.md#진동-연결-native)로 `selection`을 울린다. `onCheckedChange`에서 또 울리지 않는다.
 - `label`(필수)과 `description`은 i18n 키로 넣는다. Native는 둘 다 `string`만 받는다. Web은 문자열이면 긴 주소까지 줄바꿈한다. 노드면 낱말을 자르지 않으므로 긴 주소는 제품이 `overflow-wrap`을 정한다.
 - 선택 아이콘을 바꾸려면 `renderLeading`(Native는 `renderIndicator`도)을 쓴다. 색·테두리를 직접 칠하지 않는다.
 - 배치는 `layoutStyle`로 한다. Native의 `style`·`controlStyle`·`indicatorStyle`·`leadingStyle`·`contentStyle`·

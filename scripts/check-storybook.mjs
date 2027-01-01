@@ -141,7 +141,6 @@ export const PLATFORM_ONLY = {
     "컴포넌트/입력/눈금자 선택": "RulerPicker 베타. Web renderer가 아직 없다(usage/components/ruler-picker.md)",
     "컴포넌트/데이터 표시/손글씨": "Handwriting 베타. Web renderer가 아직 없다(usage/components/handwriting.md)",
     "컴포넌트/데이터 표시/관계도": "NodeDiagram 베타. Web renderer가 아직 없다(usage/components/node-diagram.md)",
-    "컴포넌트/시각 효과/움직이는 장면": "SceneBackdrop 베타. Web renderer가 아직 없다(usage/components/scene-backdrop.md)",
     "컴포넌트/입력/도안 판": "PatternBoard 베타. Web renderer가 아직 없다(usage/components/pattern-board.md)",
     "컴포넌트/입력/긁어서 보기": "ScratchReveal 베타. Web renderer가 아직 없다(usage/components/scratch-reveal.md)",
     "컴포넌트/입력/손가락으로 뽑기": "TouchPicker 베타. Web renderer가 아직 없다(usage/components/touch-picker.md)",

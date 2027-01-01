@@ -35,7 +35,10 @@ function validateRects(from, to) {
         if (!Number.isFinite(rect.x) || !Number.isFinite(rect.width) || rect.width <= 0)
             throw new RangeError("Indicator needs finite coordinates and positive widths");
 }
-/** Stretch only the selected indicator; tab hit targets and text never move. */
+/**
+ * Stretch only the selected indicator; tab hit targets and text never move.
+ * @deprecated `slide` is the one moving indicator (2027-01-01). Kept until the next major.
+ */
 export function resolveGooeyIndicator(from, to) {
     validateRects(from, to);
     // Keep the elastic bridge within the measured source/destination span, including RTL layouts.

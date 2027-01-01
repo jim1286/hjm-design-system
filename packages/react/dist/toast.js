@@ -290,7 +290,7 @@ export function ToastProvider({ children, label, placement = toastRecipe.default
                 localeByIdRef.current.delete(id);
         }
     }, [snapshot]);
-    const hasRunningTimer = snapshot.visible.some((entry) => entry.timer.status === "running");
+    const hasRunningTimer = snapshot.visible.some((entry) => entry.timer.status === "running" || entry.timer.standRemainingMs !== null);
     useEffect(() => {
         if (!hasRunningTimer)
             return;

@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-13
+- 검토일: 2027-01-01
 - 근거: [테마 작업실](../../theme-studio.md), `src/foundations.ts`(`fontFamily`), `showcase/web/src/foundations/TypographyStudio.stories.tsx`, `showcase/native/src/TypographyStudio.stories.tsx`, `showcase/shared/typography-studio.ts`
 - 스토리북: `배포/토큰/편집 도구/글꼴 편집`
 
@@ -33,7 +33,7 @@
 ## 쓰는 법
 
 후보가 정해지면 제품이 폰트 파일과 라이선스를 소유하고 먼저 폰트를 등록한다. 이후
-Provider의 `designProfile.tokens.fontFamily`에 역할별 stack을 넣어 HJM Text·Heading·입력·조작 라벨에 전달한다.
+앱이 만든 프로필의 `tokens.fontFamily`에 역할별 stack을 넣어 HJM Text·Heading·입력·조작 라벨에 전달한다.
 `host="contents"`도 HJM Text의 명시적 역할 변수를 바꾸지 않으므로 제품 루트의 CSS 상속만으로 적용하지 않는다.
 
 ```tsx

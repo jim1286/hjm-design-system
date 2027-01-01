@@ -11,7 +11,7 @@ beforeEach(()=>{(globalThis as {IS_REACT_ACT_ENVIRONMENT?:boolean}).IS_REACT_ACT
 afterEach(async()=>{await act(async()=>root.unmount());host.remove();});
 const render=(empty=false)=>act(async()=>root.render(<CollectionDetailPreview empty={empty}/>));
 const button=(label:string,scope:ParentNode=document)=>[...scope.querySelectorAll<HTMLButtonElement>('button')].find(n=>n.textContent===label||n.getAttribute('aria-label')===label)!;
-// The theme preview tool names the current theme after the action ("다음 테마 (기본)").
+// The profile preview tool names the current profile after the action ("다음 프로필 (기본)").
 const themeTool=()=>act(async()=>{const target=[...host.querySelectorAll<HTMLButtonElement>('button')].find(n=>n.textContent?.startsWith(profileCopy.nextTheme))!;target.focus();target.click();});
 const click=(label:string,scope:ParentNode=document)=>act(async()=>{const target=button(label,scope);target.focus();target.click();});
 const field=(label:string)=>[...document.querySelectorAll('label')].find(n=>n.textContent===label)!.htmlFor;

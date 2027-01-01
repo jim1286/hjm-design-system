@@ -608,6 +608,7 @@ export declare const behaviorRegistry: {
         };
         readonly defaults: {
             readonly durationMs: 3000;
+            readonly actionDurationMs: 10000;
             readonly minimumDurationMs: 3000;
             readonly priority: "normal";
             readonly dismissOnAction: true;
@@ -633,7 +634,7 @@ export declare const behaviorRegistry: {
             readonly actions: readonly ["announce", "activate", "dismiss"];
             readonly dismiss: readonly ["timeout", "action", "press", "close-action", "swipe", "programmatic"];
         };
-        readonly scenarios: readonly ["stable-id-duplicate-updates-in-place-without-reordering", "bounded-queue-promotes-items-in-fifo-order", "queued-time-never-consumes-auto-dismiss-duration", "visible-timer-pauses-for-pointer-focus-window-and-gesture", "actionable-toast-is-persistent-unless-duration-is-explicit", "auto-dismiss-duration-is-never-shorter-than-five-seconds", "action-and-dismiss-callbacks-run-exactly-once", "card-press-runs-once-before-dismiss-and-excludes-action-close-and-swipe", "programmatic-close-reports-its-own-dismiss-reason", "normal-and-high-announcements-use-the-visible-copy-or-explicit-override", "tone-is-always-paired-with-a-non-color-mark", "web-hotkey-focuses-the-labelled-viewport-and-last-close-restores-focus", "exit-completes-once-with-and-without-reduced-motion", "provider-teardown-interrupts-every-session-without-leaking-a-timer"];
+        readonly scenarios: readonly ["stable-id-duplicate-updates-in-place-without-reordering", "bounded-queue-promotes-items-in-fifo-order", "queued-time-never-consumes-auto-dismiss-duration", "visible-timer-pauses-for-pointer-focus-window-and-gesture", "actionable-toast-stays-ten-seconds-unless-duration-is-explicit", "persistent-toast-without-progress-gives-way-to-a-queued-one-after-three-seconds", "auto-dismiss-duration-is-never-shorter-than-three-seconds", "action-and-dismiss-callbacks-run-exactly-once", "card-press-runs-once-before-dismiss-and-excludes-action-close-and-swipe", "programmatic-close-reports-its-own-dismiss-reason", "normal-and-high-announcements-use-the-visible-copy-or-explicit-override", "tone-is-always-paired-with-a-non-color-mark", "web-hotkey-focuses-the-labelled-viewport-and-last-close-restores-focus", "exit-completes-once-with-and-without-reduced-motion", "provider-teardown-interrupts-every-session-without-leaking-a-timer"];
     };
     readonly loadMore: {
         readonly controlled: readonly [];

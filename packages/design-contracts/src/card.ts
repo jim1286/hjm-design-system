@@ -1,4 +1,5 @@
-import { control, glyph, spacing, type PressScale, type TextVariant } from "./foundations.js";
+import type { ResolvedTheme, ThemeColors } from "./colors.js";
+import { control, glyph, radius, shadow, spacing, type PressScale, type TextVariant } from "./foundations.js";
 import {
   buttonRecipe,
   type SurfacePadding,
@@ -43,6 +44,20 @@ export const cardRecipe = {
     textSize: "regular",
   },
   selectedTone: "selected",
+  /** 20: one step rounder than the controls inside it (2027-01-01). A share of the token, so square themes stay square. */
+  corner: { token: "lg", share: 20 / 16 },
+  /**
+   * The card's own lift (2027-01-01 user decision): wide, faint and in the brand colour, so a white card reads on a white
+   * page without the dirty edge a black shadow leaves. `native` is the single layer iOS and Android can draw.
+   * A profile that sets its own raised shadow keeps it (`resolveCardLift`).
+   */
+  lift: {
+    color: "primary",
+    layers: [{ offsetY: 8, blur: 24, opacity: 0.1 }, { offsetY: 1, blur: 3, opacity: 0.06 }],
+    native: { offsetY: 6, radius: 12, opacity: 0.12, elevation: 3 },
+    /** No shadow shows on a dark page: the card is the lighter `surface` plate there, without a line. */
+    darkBackground: "surface",
+  },
   // BurnTok's compact 3-column picker (2026-10-10) needs the whole card to activate.
   // Reuse control state opacity instead of a product Pressable with a second visual contract.
   interaction: { disabledOpacity: buttonRecipe.opacity.disabled, pressedOpacity: buttonRecipe.opacity.pressed, pressScale: "surface" },
@@ -118,6 +133,13 @@ export const cardRecipe = {
     textSize: CardTextSize;
   };
   selectedTone: SurfaceTone;
+  corner: { token: keyof typeof radius; share: number };
+  lift: {
+    color: keyof ThemeColors;
+    layers: readonly { offsetY: number; blur: number; opacity: number }[];
+    native: { offsetY: number; radius: number; opacity: number; elevation: number };
+    darkBackground: keyof ThemeColors;
+  };
   interaction: { disabledOpacity: number; pressedOpacity: number; pressScale: PressScale };
   mediaAction: { inset: number; diameter: number; iconSize: number };
   backgroundMedia: { scrim: string; foreground: string };
@@ -138,3 +160,26 @@ export const cardRecipe = {
   textSizes: Record<CardTextSize, Record<"title" | "description", TextVariant>>;
   actions: { gap: number; paddingHorizontal: number; paddingBottom: number };
 };
+
+export function resolveCardRadius(radii: Readonly<Record<keyof typeof radius, number>> = radius): number {
+  return Math.round(radii[cardRecipe.corner.token] * cardRecipe.corner.share);
+}
+
+type RaisedShadow = Readonly<{ color: string; opacity: number; radius: number; offsetY: number }>;
+
+/**
+ * How a raised card leaves the page. `own`: the profile draws its own raised shadow, which the card keeps with the usual
+ * edge rule. `shadow`: the brand lift on a light theme. `plate`: the lighter fill on a dark one. `line`: the plate would
+ * not show, because the card lies on a raised overlay or the theme's two grounds are one colour.
+ */
+export function resolveCardLift({ raised = shadow.raised, theme, palette, onRaisedGround = false }: Readonly<{
+  raised?: RaisedShadow;
+  theme: ResolvedTheme;
+  palette: Readonly<ThemeColors>;
+  onRaisedGround?: boolean;
+}>): "own" | "shadow" | "plate" | "line" {
+  const base = shadow.raised;
+  if (raised.color !== base.color || raised.opacity !== base.opacity || raised.radius !== base.radius || raised.offsetY !== base.offsetY) return "own";
+  if (theme === "light") return "shadow";
+  return onRaisedGround || palette.bg.toLowerCase() === palette[cardRecipe.lift.darkBackground].toLowerCase() ? "line" : "plate";
+}

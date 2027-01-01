@@ -76,7 +76,7 @@ describe("Toast descriptor and announcement contract", () => {
     }
   });
 
-  it("applies the configured timeout floor and persistent actionable default", () => {
+  it("applies the configured timeout floor and the longer actionable default", () => {
     for (const presentation of ["standard", "liquid"] as const) {
       expect(resolveToastDuration(makeToast("default", { presentation }))).toBe(3000);
     }
@@ -87,7 +87,7 @@ describe("Toast descriptor and announcement contract", () => {
       resolveToastDuration(
         makeToast("action", { action: { label: "Undo", onAction() {} } }),
       ),
-    ).toBeNull();
+    ).toBe(toastBehaviorDefaults.actionDurationMs);
     expect(
       resolveToastDuration(
         makeToast("timed-action", {
@@ -244,7 +244,7 @@ describe("Toast session lifecycle", () => {
       }),
     );
 
-    expect(session.getSnapshot().timer.status).toBe("persistent");
+    expect(session.getSnapshot().timer).toMatchObject({ status: "waiting", remainingMs: 10_000 });
     expect(session.invokeAction()).toBe(false);
     session.show();
     expect(session.invokeAction()).toBe(true);
@@ -519,6 +519,39 @@ describe("bounded FIFO Toast store", () => {
     expect(store.resumeAll("window")).toBe(1);
     expect(store.advanceTime(3000)).toBe(1);
     expect(store.getSnapshot().visible[0]?.dismissReason).toBe("timeout");
+  });
+
+  it("lets a persistent toast give way to a queued one once it has stood three seconds", () => {
+    const store = createToastStore();
+    const dismissed = vi.fn();
+    store.publish(makeToast("stays", { durationMs: null, onDismiss: dismissed }));
+    store.publish(makeToast("next", { durationMs: null }));
+    store.advanceTime(2999);
+    expect(store.getSnapshot().visible[0]).toMatchObject({ phase: "visible", timer: { status: "persistent", standRemainingMs: 1 } });
+    store.advanceTime(1);
+    expect(store.getSnapshot().visible[0]?.phase).toBe("closing");
+    store.completeExit("stays");
+    expect(dismissed).toHaveBeenCalledExactlyOnceWith("timeout");
+    // Alone it stays; having stood, it leaves as soon as another comes, unless someone is on it.
+    store.advanceTime(60_000);
+    expect(store.getSnapshot().visible[0]).toMatchObject({ phase: "visible", descriptor: { id: "next" }, timer: { standRemainingMs: null } });
+    store.pause("next", "focus");
+    store.publish(makeToast("last"));
+    expect(store.getSnapshot().visible[0]?.phase).toBe("visible");
+    store.resume("next", "focus");
+    expect(store.getSnapshot().visible[0]?.phase).toBe("closing");
+  });
+
+  it("never replaces a progress toast, and counts its standing time from the result", () => {
+    const store = createToastStore();
+    store.publish(makeToast("job", { durationMs: null, progress: { steps: ["받기", "만들기"], current: 0 } }));
+    store.publish(makeToast("next"));
+    expect(store.advanceTime(60_000)).toBe(0);
+    expect(store.getSnapshot().visible[0]?.phase).toBe("visible");
+    store.publish(makeToast("job", { durationMs: null }));
+    expect(store.getSnapshot().visible[0]).toMatchObject({ phase: "visible", timer: { standRemainingMs: 3000 } });
+    store.advanceTime(3000);
+    expect(store.getSnapshot().visible[0]?.phase).toBe("closing");
   });
 
   it("does not charge an elapsed interval to an item promoted during that tick", () => {

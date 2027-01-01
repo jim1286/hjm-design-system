@@ -1,17 +1,19 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { isLargeTextScale, visibleControlHeight, } from "@hjmds/design-contracts/components/design-system-provider";
 import { control, glyph, spacing } from "@hjmds/design-contracts/foundations";
-import { buttonRecipe, resolveButtonColors, resolveButtonDepth, resolveButtonEdgeOverhang, resolveButtonLabelLines, resolveButtonRadius, } from "@hjmds/design-contracts/recipes/base";
-import { Children, forwardRef, useEffect, useState } from "react";
+import { buttonRecipe, resolveButtonColors, resolveButtonDepth, resolveButtonEdgeOverhang, resolveButtonLabelLines, resolveButtonRadius, resolveDefaultButtonShape, } from "@hjmds/design-contracts/recipes/base";
+import { Children, forwardRef, useContext, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, View, } from "react-native";
 import Check from "lucide-react-native/icons/check";
 import { Text } from "../primitives.js";
 import { GlyphAppearanceProvider, IconInkProvider } from "./glyph-appearance.js";
 import { useHjmNativeTheme } from "../provider.js";
+import { useHaptics } from "./haptics.js";
 import { LucideGlyph } from "./lucide-glyph.js";
 import { PressableSurface, resolvePressTarget } from "./pressable-surface.js";
 import { SwapLayer } from "./swap-layer.js";
 import { settleValue } from "./settle-value.js";
+import { DangerActionContext } from "./slot-contexts.js";
 // React Native cannot render a raw string outside <Text>. JSX such as `{count} shared` or
 // `Filter{suffix}` produces an array of strings/numbers, which the single-string check used to miss,
 // so the label rendered bare inside Pressable and crashed ("Text strings must be rendered within a
@@ -27,9 +29,9 @@ function joinTextChildren(children) {
         : children;
 }
 // UI control labels keep the ui font even when their metric variant is body; content still uses reading.
-export const RecipeButton = forwardRef(function RecipeButton({ children, tone = buttonRecipe.defaults.tone, size = buttonRecipe.defaults.size, shape: suppliedShape, appearance: suppliedAppearance, align = buttonRecipe.defaults.align, selected, disabled = false, loading = false, completion, disableWhileLoading = false, growWithContent = false, loadingLabel, leading, trailing, edge, fullWidth = false, hitSlop, pressMotion, layoutStyle, style, labelStyle, renderLoadingIndicator, accessibilityLabel, accessibilityState, onPress, onLongPress, onPressIn, onPressOut, ...props }, ref) {
+export const RecipeButton = forwardRef(function RecipeButton({ children, tone = buttonRecipe.defaults.tone, size = buttonRecipe.defaults.size, shape: suppliedShape, appearance: suppliedAppearance, align = buttonRecipe.defaults.align, selected, disabled = false, loading = false, completion, disableWhileLoading = false, growWithContent = false, loadingLabel, leading, trailing, edge, fullWidth = false, hitSlop, pressMotion, layoutStyle, style, labelStyle, half, renderLoadingIndicator, accessibilityLabel, accessibilityState, onPress, onLongPress, onPressIn, onPressOut, ...props }, ref) {
     const { colors, environment, tokens, textScaling, designProfile } = useHjmNativeTheme();
-    const shape = suppliedShape ?? designProfile?.controls?.button?.shape ?? buttonRecipe.defaults.shape;
+    const shape = suppliedShape ?? designProfile?.controls?.button?.shape ?? resolveDefaultButtonShape(tokens.radius);
     const appearance = suppliedAppearance ?? designProfile?.controls?.button?.appearance ?? buttonRecipe.defaults.appearance;
     const depth = resolveButtonDepth(appearance, tone, size);
     const sideColor = tone === "secondary" ? colors.borderControl : tone === "outline" ? colors.border : tone === "danger" ? colors.dangerFill : colors.primary;
@@ -50,6 +52,13 @@ export const RecipeButton = forwardRef(function RecipeButton({ children, tone = 
         throw new TypeError("Button completion requires a nonempty label, a boolean confirmed value and text-only children");
     }
     const completed = completion?.confirmed === true && !loading;
+    const haptics = useHaptics();
+    const wasCompleted = useRef(completed);
+    useEffect(() => {
+        if (completed && !wasCompleted.current)
+            haptics("success");
+        wasCompleted.current = completed;
+    }, [completed, haptics]);
     const announcedContent = loading && loadingLabel !== undefined ? loadingLabel : completed ? completion.label : content;
     if (content === undefined || content === null || content === false) {
         throw new TypeError("Button requires children");
@@ -57,9 +66,19 @@ export const RecipeButton = forwardRef(function RecipeButton({ children, tone = 
     const toneContract = buttonRecipe.tones[tone];
     const edgeOverhang = edge === undefined ? 0 : resolveButtonEdgeOverhang(tone, size);
     const sizeContract = buttonRecipe.sizes[size];
-    const paint = resolveButtonColors(tone, colors, environment.theme, selected === true);
+    const inDangerAction = useContext(DangerActionContext);
+    const ownPaint = resolveButtonColors(tone, colors, environment.theme, selected === true);
+    // On a danger Notice brand or grey copy reads as a stray link, and a weak tint does not show, so that one takes the
+    // page's plate.
+    const paint = inDangerAction && (tone === "ghost" || tone === "weak" || tone === "link")
+        ? { ...ownPaint, content: colors.danger, background: tone === "weak" ? colors.surface : ownPaint.background }
+        : ownPaint;
     const contentColor = paint.content;
-    const radius = resolveButtonRadius(shape, size, tokens.radius);
+    const corners = {
+        borderRadius: resolveButtonRadius(shape, size, tokens.radius),
+        ...(half === "start" ? { borderTopEndRadius: 0, borderBottomEndRadius: 0 } : {}),
+        ...(half === "end" ? { borderTopStartRadius: 0, borderBottomStartRadius: 0 } : {}),
+    };
     const paddingHorizontal = toneContract.paddingHorizontal ?? sizeContract.paddingHorizontal;
     const visibleHeight = visibleControlHeight(sizeContract.height, environment.minimumVisualTarget);
     // Yoga has no intrinsic overlapping grid. Hidden flow labels supply the maximum
@@ -87,7 +106,7 @@ export const RecipeButton = forwardRef(function RecipeButton({ children, tone = 
         alignItems: "center",
         backgroundColor: paint.background ?? "transparent",
         borderColor: paint.border ?? "transparent",
-        borderRadius: radius,
+        ...corners,
         borderWidth: buttonRecipe.frameBorderWidth,
         direction: environment.direction,
         flexDirection: "row",
@@ -108,12 +127,12 @@ export const RecipeButton = forwardRef(function RecipeButton({ children, tone = 
             ...accessibilityState,
             ...(selected === undefined ? {} : { selected }),
             disabled: disabled || loading,
-            busy: loading,
+            busy: loading || accessibilityState?.busy === true,
         }, disabled: unavailable, hitSlop: hitSlop ??
             (sizeContract.hitSlop > 0 ? sizeContract.hitSlop : undefined), onPressIn: event => { if (!disabled && !loading && depth > 0)
             moveFace(depth); onPressIn?.(event); }, onPressOut: event => { if (depth > 0)
             moveFace(0); onPressOut?.(event); }, onPress: loading ? () => undefined : onPress, onLongPress: loading ? () => undefined : onLongPress, style: ({ pressed }) => depth > 0 ? [
-            { paddingBottom: depth, backgroundColor: sideColor, borderRadius: radius, opacity: inactive ? buttonRecipe.opacity.disabled : 1, ...widthStyle }, style,
+            { paddingBottom: depth, backgroundColor: sideColor, ...corners, opacity: inactive ? buttonRecipe.opacity.disabled : 1, ...widthStyle }, style,
         ] : [
             faceStyle,
             {
@@ -124,6 +143,6 @@ export const RecipeButton = forwardRef(function RecipeButton({ children, tone = 
                 ...widthStyle,
             },
             style,
-        ], children: depth > 0 ? _jsxs(_Fragment, { children: [_jsx(View, { pointerEvents: "none", style: { position: "absolute", inset: 0, borderRadius: radius, backgroundColor: "#000000", opacity: buttonRecipe.raised.sideShade } }), _jsx(Animated.View, { style: [faceStyle, { transform: [{ translateY: pressOffset }] }], children: slots })] }) : slots }));
+        ], children: depth > 0 ? _jsxs(_Fragment, { children: [_jsx(View, { pointerEvents: "none", style: { position: "absolute", inset: 0, ...corners, backgroundColor: "#000000", opacity: buttonRecipe.raised.sideShade } }), _jsx(Animated.View, { style: [faceStyle, { flexGrow: 1, transform: [{ translateY: pressOffset }] }], children: slots })] }) : slots }));
 });
 //# sourceMappingURL=recipe-button.js.map

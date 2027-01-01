@@ -57,6 +57,8 @@ Native additionally requires `rowId`, controlled `openRowId`, `onOpenRowChange`,
 
 ### CarouselMotion
 
+**Deprecated (2027-01-01).** The base `Carousel` now follows the finger on both platforms without an optional peer; use it for new screens and when touching an existing one. The entry stays until the next major API cleanup.
+
 Controlled `slides`, `currentKey`, `onCurrentKeyChange`, `renderSlide`, collection label, previous/next labels are shared. Native also takes measured positive `width`/`height`; do not guess device dimensions. Both engines disable looping and autoplay, expose previous/next buttons, and exclude inactive slides from accessibility and interaction. Reduced motion selects the final position without a timed animation. The host must accept selection changes into its controlled state. This opt-in entry does not replace the original Carousel API.
 
 ### Celebration

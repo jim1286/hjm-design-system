@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, AppState, Easing, Platform, Pressable, StyleSheet, View } from "react-native";
 import { resolveAspectRatioDescriptor, type AspectRatioValue } from "@hjmds/design-contracts/components/aspect-ratio";
-import { cardRecipe } from "@hjmds/design-contracts/components/card";
+import { cardRecipe, resolveCardRadius } from "@hjmds/design-contracts/components/card";
 import {
   flipCardRecipe,
   resolveFlipCardAngle,
@@ -102,7 +102,7 @@ export function FlipCard({
     // Perspective first: React Native applies the transform list in order.
     return { opacity: visible, transform: [{ perspective: flipCardRecipe.perspective }, axis === "horizontal" ? { rotateY: turn } : { rotateX: turn }] };
   };
-  const radius = tokens.radius.lg;
+  const radius = resolveCardRadius(tokens.radius);
   const ratio = sizing === "ratio" && aspectRatio !== undefined ? resolveAspectRatioDescriptor({ ratio: aspectRatio }).ratio : undefined;
   const renderFace = (side: FlipCardFace, content: ReactNode) => {
     const hidden = side !== face;

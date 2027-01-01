@@ -25,6 +25,7 @@ import {
   useLayoutEffect,
 } from "react";
 import { Button } from "./actions.js";
+import { ActionRow } from "./internal/action-row.js";
 import { classNames, composeRefs } from "./internal.js";
 import { AnchoredPortal, useAnchoredPopup } from "./portal.js";
 import { getModalLayer, HjmPortal, renderTrigger, useModalFocus, type OverlayTrigger } from "./modal.js";
@@ -239,12 +240,14 @@ export const Tour = forwardRef(function Tour<Id extends string = string>(
               leaves a hole in the card's tab order. Button keeps an aria-disabled
               control focusable and swallows the press (the Carousel boundary pattern).
             */}
-            <Button tone="secondary" aria-disabled={resolved.isFirstStep || undefined} onClick={() => advance("previous")}>
-              {descriptor.labels.previous}
-            </Button>
-            <Button onClick={() => advance("next")}>
-              {resolved.isLastStep ? descriptor.labels.done : descriptor.labels.next}
-            </Button>
+            <ActionRow>
+              <Button tone="secondary" aria-disabled={resolved.isFirstStep || undefined} onClick={() => advance("previous")}>
+                {descriptor.labels.previous}
+              </Button>
+              <Button onClick={() => advance("next")}>
+                {resolved.isLastStep ? descriptor.labels.done : descriptor.labels.next}
+              </Button>
+            </ActionRow>
           </div>
         </div>
       </AnchoredPortal>

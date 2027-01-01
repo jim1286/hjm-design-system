@@ -93,6 +93,7 @@ export declare const publicExportEntries: {
     readonly FilePicker: readonly ["./file-picker", "./inputs"];
     readonly FilterRecovery: readonly ["./collection-editing"];
     readonly FilterSheet: readonly ["./screen-flows"];
+    readonly FlapText: readonly ["./flap-text"];
     readonly FlipCard: readonly ["./flip-card"];
     readonly FloatingActionButton: readonly ["./floating-action-button"];
     readonly FolderPreview: readonly ["./folder-preview"];
@@ -134,6 +135,7 @@ export declare const publicExportEntries: {
     readonly KeyboardMotionProvider: readonly ["./keyboard-controller"];
     readonly LaunchScene: readonly ["./launch-scene"];
     readonly Layout: readonly ["./primitives"];
+    readonly LikeButton: readonly ["./like-button"];
     readonly LineChart: readonly ["./chart"];
     readonly LineScore: readonly ["./data-table"];
     readonly Link: readonly ["./bottom-cta", "./actions"];
@@ -174,6 +176,7 @@ export declare const publicExportEntries: {
     readonly OverviewScreen: readonly ["./design-profile"];
     readonly PageIndicator: readonly ["./carousel"];
     readonly Pagination: readonly ["./pagination"];
+    readonly PaperPiece: readonly ["./paper-piece"];
     readonly PasswordField: readonly ["./password-field", "./inputs"];
     readonly PasswordRulesField: readonly ["./task-controls"];
     readonly PatternBoard: readonly ["./pattern-board"];
@@ -208,10 +211,12 @@ export declare const publicExportEntries: {
     readonly SavedItemsScreen: readonly ["./saved-items"];
     readonly ScatterChart: readonly ["./chart"];
     readonly SceneBackdrop: readonly ["./scene-backdrop"];
+    readonly SceneBackdropCore: readonly ["./scene-backdrop-core"];
     readonly ScratchReveal: readonly ["./scratch-reveal"];
     readonly ScreenHost: readonly ["./screens"];
     readonly ScreenLayout: readonly ["./screens"];
     readonly ScreenRefreshControl: readonly ["./screens"];
+    readonly ScriptedScene: readonly ["./scripted-scene"];
     readonly ScrollProgress: readonly ["./scroll-progress"];
     readonly SearchField: readonly ["./inputs"];
     readonly SearchScreen: readonly ["./screen-flows"];

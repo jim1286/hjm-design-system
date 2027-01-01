@@ -10,7 +10,6 @@ import { defineHjmDesignProfile } from '@hjmds/design-contracts/design-profile';
 // screens/display/heading/actions are the entries Diairy re-exported from its own "use client" file until
 // every context-reading module declared the directive (2026-10-23).
 const profile = defineHjmDesignProfile({
-  extends: 'paper',
   id: 'rsc-owned',
   tokens: { radius: { md: 29 } },
   compositions: { collection: 'rows' },
@@ -21,7 +20,7 @@ export default function Page() {
     <HjmProvider theme="light" designProfile={profile}>
       <Surface as="article" radius="md" padding="md">
         <h1>Server-owned guide</h1>
-        <Text>Product-owned paper profile</Text>
+        <Text>Product-owned profile</Text>
         <input aria-label="Draft" defaultValue="server draft" />
         <CompositionLayout title="Server composition">
           <Card>

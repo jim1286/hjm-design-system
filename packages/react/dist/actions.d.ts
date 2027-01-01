@@ -77,7 +77,7 @@ export type ButtonLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & Pick<But
         ref: ForwardedRef<HTMLAnchorElement>;
     }) => ReactElement;
 }>;
-export declare const ButtonLink: import("react").ForwardRefExoticComponent<AnchorHTMLAttributes<HTMLAnchorElement> & Pick<ButtonProps, "appearance" | "layoutStyle" | "size" | "tone" | "align" | "leading" | "trailing" | "shape" | "fullWidth" | "pressMotion" | "edge"> & Readonly<{
+export declare const ButtonLink: import("react").ForwardRefExoticComponent<AnchorHTMLAttributes<HTMLAnchorElement> & Pick<ButtonProps, "appearance" | "layoutStyle" | "size" | "tone" | "shape" | "align" | "leading" | "trailing" | "edge" | "fullWidth" | "pressMotion"> & Readonly<{
     href: string;
     disabled?: boolean;
     /** Framework routing adapter; HJM still owns the anchor destination, ref and disabled guards. */
@@ -157,7 +157,7 @@ export type IconButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 
         ref: ForwardedRef<HTMLAnchorElement>;
     }) => ReactElement;
 }>;
-export declare const IconButtonLink: import("react").ForwardRefExoticComponent<Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "children" | "aria-current" | "aria-label"> & Pick<IconButtonProps, "layoutStyle" | "label" | "size" | "tone" | "shape" | "hitSlop" | "pressMotion" | "edge"> & Readonly<{
+export declare const IconButtonLink: import("react").ForwardRefExoticComponent<Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "children" | "aria-current" | "aria-label"> & Pick<IconButtonProps, "layoutStyle" | "label" | "size" | "tone" | "shape" | "edge" | "hitSlop" | "pressMotion"> & Readonly<{
     href: string;
     /** Icon only; `label` is the accessible name. */
     children: ReactNode;

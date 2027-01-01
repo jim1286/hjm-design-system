@@ -4,6 +4,7 @@ export { liquidToastRecipe, resolveLiquidToastLayout, buildLiquidToastGeometry, 
 export type { LiquidToastAnchor, LiquidToastLayout } from "./toast-liquid.js";
 
 export type ToastId = string;
+/** `liquid` is deprecated (2027-01-01): use `standard`. */
 export type ToastPresentation = "standard" | "liquid";
 export type ToastAnnouncementPriority = "normal" | "high";
 export type ToastPauseReason =
@@ -59,13 +60,19 @@ export type ToastDescriptor = Readonly<{
   title?: string;
   description: string;
   tone?: ToastTone;
-  /** Optional Native presentation; unsupported renderers retain the standard surface. */
+  /**
+   * Optional Native presentation; unsupported renderers retain the standard surface.
+   * @deprecated Leave it out (2027-01-01): every toast uses `standard`.
+   */
   presentation?: ToastPresentation;
   /** High priority interrupts; normal priority waits for a graceful announcement. */
   priority?: ToastAnnouncementPriority;
   /** Optional localized announcement when visible copy needs extra context. */
   announcement?: string;
-  /** `null` persists; short durations clamp to the configured floor. */
+  /**
+   * Omitted: `toastBehaviorDefaults.durationMs`, or `actionDurationMs` with an `action` or `press`. `null` stays until
+   * closed, but gives way to a waiting toast unless it shows `progress`. Short durations clamp to the configured floor.
+   */
   durationMs?: number | null;
   action?: ToastActionDescriptor;
   /** Whole-card activation; sibling action/close controls remain independent. */
@@ -109,8 +116,10 @@ export type ToastAnnouncement = Readonly<{
 }>;
 
 export const toastBehaviorDefaults = {
-  // 2026-10-02: product chose 3s over 5s for both presentations; actions may persist.
+  // 2026-10-02: product chose 3s over 5s for both presentations.
   durationMs: 3000,
+  // 2027-01-01: an undo left standing followed people onto the next screen, and two products already ended it at 10s.
+  actionDurationMs: 10_000,
   minimumDurationMs: 3000,
   priority: "normal",
   dismissOnAction: true,
@@ -121,6 +130,7 @@ export const toastBehaviorDefaults = {
   overflowPolicy: "discard-oldest",
 } as const satisfies Readonly<{
   durationMs: number;
+  actionDurationMs: number;
   minimumDurationMs: number;
   priority: ToastAnnouncementPriority;
   dismissOnAction: boolean;
@@ -200,12 +210,12 @@ export function validateToastDescriptor(descriptor: ToastDescriptor): void {
   }
 }
 
-/** Actions persist by default; timed notices follow the shared 3-second floor. */
+/** Only an explicit `null` stays; timed notices follow the shared 3-second floor. */
 export function resolveToastDuration(descriptor: ToastDescriptor): number | null {
   validateToastDescriptor(descriptor);
   if (descriptor.durationMs === null) return null;
   if (descriptor.durationMs === undefined) {
-    return descriptor.action || descriptor.press ? null : toastBehaviorDefaults.durationMs;
+    return descriptor.action || descriptor.press ? toastBehaviorDefaults.actionDurationMs : toastBehaviorDefaults.durationMs;
   }
   return Math.max(descriptor.durationMs, toastBehaviorDefaults.minimumDurationMs);
 }
@@ -268,6 +278,11 @@ export type ToastTimerSnapshot = Readonly<{
   status: ToastTimerStatus;
   durationMs: number | null;
   remainingMs: number | null;
+  /**
+   * While a persistent toast still has to stand before it may give way to a waiting one: the ms left, which the renderer
+   * advances like `remainingMs`. `null` once it has stood, while paused, and for timed and progress toasts.
+   */
+  standRemainingMs: number | null;
   pausedBy: readonly ToastPauseReason[];
 }>;
 
@@ -311,6 +326,8 @@ export function createToastSession(descriptor: ToastDescriptor): ToastSession {
   let phase: ToastPhase = "queued";
   let revision = 0;
   let elapsedMs = 0;
+  // Apart from elapsedMs, so a persistent toast updated to a timed one still gets its whole time.
+  let stoodMs = 0;
   let actionInvoked = false;
   let pressInvoked = false;
   let invokingControl = false;
@@ -330,6 +347,10 @@ export function createToastSession(descriptor: ToastDescriptor): ToastSession {
         status: "persistent",
         durationMs: null,
         remainingMs: null,
+        standRemainingMs:
+          phase !== "visible" || resolved.progress !== null || pausedBy.size > 0 || stoodMs >= toastBehaviorDefaults.minimumDurationMs
+            ? null
+            : toastBehaviorDefaults.minimumDurationMs - stoodMs,
         pausedBy: [...pausedBy],
       };
     }
@@ -346,6 +367,7 @@ export function createToastSession(descriptor: ToastDescriptor): ToastSession {
       status,
       durationMs: resolved.durationMs,
       remainingMs,
+      standRemainingMs: null,
       pausedBy: [...pausedBy],
     };
   };
@@ -403,7 +425,10 @@ export function createToastSession(descriptor: ToastDescriptor): ToastSession {
       pressInvoked = false;
       dismissReason = null;
       dismissNotified = false;
-      if (phase === "queued" || timerPolicy === "restart") elapsedMs = 0;
+      if (phase === "queued" || timerPolicy === "restart") {
+        elapsedMs = 0;
+        stoodMs = 0;
+      }
 
       if (
         phase === "visible" &&
@@ -430,13 +455,12 @@ export function createToastSession(descriptor: ToastDescriptor): ToastSession {
     },
     advanceTime(deltaMs) {
       assertElapsedTime(deltaMs);
-      if (
-        deltaMs === 0 ||
-        phase !== "visible" ||
-        resolved.durationMs === null ||
-        pausedBy.size > 0
-      ) {
-        return false;
+      if (deltaMs === 0 || phase !== "visible" || pausedBy.size > 0) return false;
+      if (resolved.durationMs === null) {
+        if (resolved.progress !== null || stoodMs >= toastBehaviorDefaults.minimumDurationMs) return false;
+        stoodMs = Math.min(toastBehaviorDefaults.minimumDurationMs, stoodMs + deltaMs);
+        notify();
+        return true;
       }
       elapsedMs = Math.min(resolved.durationMs, elapsedMs + deltaMs);
       if (elapsedMs >= resolved.durationMs) {
@@ -610,7 +634,9 @@ function resolveStoreOptions(options: ToastStoreOptions): ResolvedToastStoreOpti
 
 /**
  * Bounded FIFO coordinator. Visible items keep their slot through exit motion;
- * queued items begin timing only after promotion into a vacated slot.
+ * queued items begin timing only after promotion into a vacated slot. A persistent
+ * item without progress leaves (reason `timeout`) for a queued one once it has stood
+ * `minimumDurationMs`: it used to hold the queue until someone closed it (2027-01-01).
  */
 export function createToastStore(options: ToastStoreOptions = {}): ToastStore {
   const configuration = resolveStoreOptions(options);
@@ -665,6 +691,19 @@ export function createToastStore(options: ToastStoreOptions = {}): ToastStore {
       for (const reason of globalPauseReasons) session.pause(reason);
     }
   };
+  const mayGiveWay = ({ phase, descriptor, timer }: ToastSessionSnapshot) =>
+    phase === "visible" &&
+    descriptor.durationMs === null &&
+    descriptor.progress === null &&
+    timer.pausedBy.length === 0 &&
+    timer.standRemainingMs === null;
+  const giveWay = () => {
+    const shown = visibleIds.flatMap((id) => sessions.get(id) ?? []);
+    const leaving = shown.filter((session) => session.getSnapshot().phase === "closing").length;
+    const needed = queuedIds.length - leaving;
+    if (needed <= 0) return;
+    shown.filter((session) => mayGiveWay(session.getSnapshot())).slice(0, needed).forEach((session) => session.dismiss("timeout"));
+  };
   const removeClosed = (id: ToastId) => {
     removeId(visibleIds, id);
     removeId(queuedIds, id);
@@ -715,6 +754,7 @@ export function createToastStore(options: ToastStoreOptions = {}): ToastStore {
           descriptor,
           publishOptions.timerUpdatePolicy ?? configuration.timerUpdatePolicy,
         );
+        giveWay();
         return {
           outcome: "updated",
           id: descriptor.id,
@@ -758,6 +798,7 @@ export function createToastStore(options: ToastStoreOptions = {}): ToastStore {
       }
       queuedIds.push(descriptor.id);
       notify();
+      giveWay();
       return { outcome: "added", id: descriptor.id, position: "queued" };
     },
     invokePress(id) {
@@ -776,7 +817,9 @@ export function createToastStore(options: ToastStoreOptions = {}): ToastStore {
       return sessions.get(id)?.pause(reason) ?? false;
     },
     resume(id, reason) {
-      return sessions.get(id)?.resume(reason) ?? false;
+      const resumed = sessions.get(id)?.resume(reason) ?? false;
+      if (resumed) giveWay();
+      return resumed;
     },
     pauseAll(reason) {
       if (disposed) return 0;
@@ -788,17 +831,21 @@ export function createToastStore(options: ToastStoreOptions = {}): ToastStore {
     },
     resumeAll(reason) {
       globalPauseReasons.delete(reason);
-      return [...visibleIds].reduce(
+      const resumed = [...visibleIds].reduce(
         (count, id) => count + (sessions.get(id)?.resume(reason) ? 1 : 0),
         0,
       );
+      if (resumed > 0) giveWay();
+      return resumed;
     },
     advanceTime(deltaMs) {
       assertElapsedTime(deltaMs);
-      return [...visibleIds].reduce(
+      const advanced = [...visibleIds].reduce(
         (count, id) => count + (sessions.get(id)?.advanceTime(deltaMs) ? 1 : 0),
         0,
       );
+      if (advanced > 0) giveWay();
+      return advanced;
     },
     completeExit(id) {
       return sessions.get(id)?.completeExit() ?? false;

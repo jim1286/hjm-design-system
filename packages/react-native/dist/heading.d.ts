@@ -7,6 +7,8 @@ export type HeadingProps = HeadingDescriptor & Readonly<{
     layoutStyle?: HjmCompositionStyleProp;
     /** Text alignment inside the heading box; Web inherits it from the container's text-align. */
     align?: "start" | "center";
+    /** Cut the text with an ellipsis after this many lines; wraps in full when omitted. */
+    numberOfLines?: number;
 }>;
-export declare function Heading({ level, semanticLevel, children, layoutStyle, align }: HeadingProps): import("react").JSX.Element;
+export declare function Heading({ level, semanticLevel, children, layoutStyle, align, numberOfLines }: HeadingProps): import("react").JSX.Element;
 //# sourceMappingURL=heading.d.ts.map

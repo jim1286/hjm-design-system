@@ -4,11 +4,14 @@
 - 상태: 배포
 - 지원: Native
 - 적용: 1.12.1
-- 검토일: 2026-10-06
+- 검토일: 2027-01-01
 - 근거: [Optional interaction adapters · Shared screen transition](../../../../../docs/interaction-adapters.md#shared-screen-transition)(Native 전용, 문서화한 host에서 stable, supplemental, 카탈로그 계약 없음), `packages/react-native/src/screen-transition.tsx`, 시연은 구성 스토리 `배포/구성/직접 조작과 모션/끌기·밀기·화면 전환` › 카드 확대와 화면 전환. 예제 스토리는 2026-10-06 사용자 승인으로 스토리북 배포([승인 기록](../../../../../docs/STORYBOOK_NAVIGATION.md#21-2026-10-06-전체-승격과-규격-확정)). 스토리북 배포는 API 게시가 아니다(`적용` 참고)
 - 스토리북: `배포/구성/직접 조작과 모션/끌기·밀기·화면 전환`
 
 ## 언제 쓰나
+
+지원 중단 예정이라 새로 쓰지 않는다. 화면 이동은 제품 navigator의 기본 전환을 쓴다. Expo Router 앱은 이 stack을 얹을 수 없고
+쓰는 제품이 없다(2027-01-01). 아래는 다음 메이저까지 남는 기존 코드의 사용법이다.
 
 목록의 카드(사진·썸네일)를 눌러 상세 화면으로 갈 때, 같은 요소가 두 화면 사이에서 확대·축소되어
 이어지는 공유 요소 전환에 쓴다. 출발 화면과 도착 화면에 **같은 `id`** 로 하나씩 둔다.

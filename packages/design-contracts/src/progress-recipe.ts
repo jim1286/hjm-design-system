@@ -1,12 +1,13 @@
 import type { ColorReference } from "./color-references.js";
-import { radius, spacing } from "./foundations.js";
+import { fontWeight, radius, spacing, type FontWeightValue, type TextVariant } from "./foundations.js";
+import type { StatusSurfaceTone } from "./status-surface.js";
 import { semanticColors } from "./semantic-colors.js";
 
 export const progressRecipe = {
   slots: ["root", "track", "indicator", "label", "value"] as const,
   // Shared max default (Web was 100, Native 1): see docs/progress.md.
   defaults: { size: "medium", tone: "brand", shape: "linear", max: 100, showValue: true },
-  sizes: { small: 4, medium: 8, large: 12 },
+  sizes: { small: 4, medium: 10, large: 14 },
   /*
     같은 값을 원으로 그리는 변형이다. 새 컴포넌트가 아닌 이유는 의미가 완전히 같기
     때문이다 — min/max/now, 값 없는 진행, 발표 문구, tone이 전부 선형과 공유된다.
@@ -27,7 +28,13 @@ export const progressRecipe = {
     warning: semanticColors.feedback.warning.foreground,
     danger: semanticColors.content.danger,
   },
-  track: semanticColors.surface.sunken,
+  /** The unfilled part is a pale tint of the same meaning, never grey (2027-01-01). `resolveStatusSurface` names. */
+  track: semanticColors.selection.background,
+  trackSurfaces: { brand: "info", success: "success", warning: "warning", danger: "danger" },
+  /** The amount is what people look for. A worded `valueText` is copy, not a number, and keeps `wordedVariant`. */
+  value: { textVariant: "titleLarge", fontWeight: fontWeight.semibold, wordedVariant: "caption", color: semanticColors.content.primary },
+  /** The filled part ends round wherever it stops. */
+  fillRadius: "full",
   radius: "full",
 } as const satisfies {
   radius: keyof typeof radius;
@@ -47,6 +54,9 @@ export const progressRecipe = {
   };
   tones: Record<"brand" | "success" | "warning" | "danger", ColorReference>;
   track: ColorReference;
+  trackSurfaces: Record<"brand" | "success" | "warning" | "danger", StatusSurfaceTone>;
+  value: { textVariant: TextVariant; fontWeight: FontWeightValue; wordedVariant: TextVariant; color: ColorReference };
+  fillRadius: keyof typeof radius;
 };
 
 export type ProgressSize = keyof typeof progressRecipe.sizes;

@@ -89,7 +89,7 @@ export function resolveNativeElevationStyle(step, shadows, profiled) {
         shadowRadius: token.radius,
     };
 }
-/** The one light shadow under a Switch or Slider thumb (thumbContract). */
+/** One shadow layer given as numbers: a control thumb (thumbContract) or the card lift (cardRecipe.lift.native). */
 export function resolveNativeThumbStyle(shadow) {
     return {
         elevation: shadow.elevation,

@@ -14,7 +14,10 @@ export type GravityLettersProps = Readonly<{
    */
   level?: HeadingLevel;
 }>;
-/** Decorative only; keep a readable, static heading outside this hidden view. */
+/**
+ * Decorative only; keep a readable, static heading outside this hidden view.
+ * @deprecated Use `Heading` (2027-01-01): falling letters delay reading the title. Kept until the next major.
+ */
 export function GravityLetters({ glyphs, active = false, replayKey = 0, level }: GravityLettersProps) {
   const theme = useHjmNativeTheme();
   const { environment } = theme;

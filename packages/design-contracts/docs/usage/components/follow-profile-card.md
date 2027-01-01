@@ -73,7 +73,7 @@ import { FollowProfileCard } from "@hjmds/react-native/social-compositions";
 | --- | --- | --- |
 | 크기 | Card·Avatar·Button 기본 규격 | 양 renderer |
 | 간격 | 카드 본문 세로 md | 양 renderer |
-| 순서·정렬 | Card(leading 아바타, 제목, 설명) → 팔로워 수(AnimatedStatistic) → 팔로우 버튼 → 오류(가로 중앙) | 양 renderer |
+| 순서·정렬 | Card(leading 아바타, 제목, 설명) → 팔로워 수(AnimatedStatistic `compact`, 이름보다 작게) → 팔로우 버튼 → 오류(가로 중앙) | 양 renderer |
 | 고정·스크롤 | 바깥 화면 host 소유 | 별도 scroller 없음 |
 | 좁은 폭·큰 글자 | Card 기본 배치를 따름 | Card |
 

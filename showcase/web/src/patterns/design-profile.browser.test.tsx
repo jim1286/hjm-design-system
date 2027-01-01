@@ -43,12 +43,12 @@ it("dismisses the sample toast without reviving it when the profile changes", as
   await click(copy.showToast); expect(host.textContent).toContain(copy.toastCopy);
 });
 
-it("keeps record and visited tab inputs when product, profile, and tab appearance change", async () => {
+it("keeps record and visited tab inputs when product profile and tab appearance change", async () => {
   await render(true);
   await fill(copy.name, "내 기록 초안"); await fill(copy.tabsDraft, "탭 초안");
   const record = field(copy.name), tab = field(copy.tabsDraft);
   await click(copy.tabsHistory);
-  for (const name of ["문장 모음", "종이", copy.tabsGooey]) {
+  for (const name of ["제품 예시", "기본", copy.tabsGooey]) {
     const label = [...host.querySelectorAll("label")].find(node => node.textContent === name)!;
     await act(async () => userEvent.click(label));
   }

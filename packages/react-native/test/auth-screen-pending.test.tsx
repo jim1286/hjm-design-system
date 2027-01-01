@@ -3,11 +3,12 @@ import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 
 import { expect, it } from "vitest";
 import { AuthScreenFooter, AuthScreenHero, AuthScreenLayout } from "../src/auth-screen.js";
 import { authScreenRecipe } from "@hjmds/design-contracts/components/auth-screen";
-import { defineHjmDesignProfile, hjmDesignPresets, type HjmDesignProfile } from "@hjmds/design-contracts/design-profile";
+import type { HjmDesignProfile } from "@hjmds/design-contracts/design-profile";
 import { TextField } from "../src/inputs.js";
 import { AuthProviderButton } from "../src/provider-button.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import { pressableStyle } from "./pressable-surface.js";
+import { flatProduct, roundProduct } from "./fixtures/product-profile.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 it("preserves mounted actions while hiding them from touch and accessibility and restores them after cancellation", () => {
@@ -42,7 +43,6 @@ const flattenStyle = (style: unknown): Record<string, unknown> => typeof style =
 
 it("inherits product login-card corners without replacing drafts or pending actions", () => {
   let tree!: ReactTestRenderer;
-  const product = defineHjmDesignProfile({ id: "product-auth", tokens: { radius: { lg: 39 } } });
   const screen = (profile: HjmDesignProfile | undefined, theme: "light" | "dark", pending: boolean) => <HjmNativeProvider
     textScale={1} theme={theme} {...(profile ? { designProfile: profile } : {})}><HjmNativeProvider><AuthScreenLayout mainCard
       {...(pending ? { pendingLabel: "로그인 중" } : {})} hero={null}
@@ -53,7 +53,7 @@ it("inherits product login-card corners without replacing drafts or pending acti
     const input = tree.root.findByType(TextInput); const button = tree.root.findByType(Pressable);
     act(() => input.props.onChangeText("보존할 초안"));
     const providerShape = pressableStyle(button);
-    for (const theme of ["light", "dark"] as const) for (const profile of [...Object.values(hjmDesignPresets), product, undefined]) {
+    for (const theme of ["light", "dark"] as const) for (const profile of [roundProduct, flatProduct, undefined]) {
       for (const pending of [false, true]) {
         act(() => tree.update(screen(profile, theme, pending)));
         expect(tree.root.findByType(TextInput)).toBe(input); expect(input.props.value).toBe("보존할 초안");

@@ -1,18 +1,23 @@
-import { type ContentTransitionPreset } from "@hjmds/design-contracts/content-transition";
+import { type ContentTransitionPreset, type StampTransitionOptions } from "@hjmds/design-contracts/content-transition";
 import type { TextVariant } from "@hjmds/design-contracts/foundations";
 import { type ReactNode } from "react";
 import { spacing } from "@hjmds/design-contracts/foundations";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 export type ContentTransitionProps = {
-    preset?: ContentTransitionPreset;
+    /** `stamp` comes down on its place and stops dead; only for a moment the product confirms, never a profile's default. */
+    preset?: ContentTransitionPreset | "stamp";
     travelDirection?: "forward" | "backward";
     stateKey: string;
     children: ReactNode;
     motion?: "system" | "none";
     animateHeight?: boolean;
     enterOnMount?: boolean;
+    /** `preset="stamp"` only. */
+    stamp?: StampTransitionOptions;
+    /** `preset="stamp"` only: it touches the page, once a stamp — the product's haptic. At once when it does not animate. */
+    onLand?: () => void;
 };
-export declare function ContentTransition({ stateKey, children, motion: preference, preset: suppliedPreset, travelDirection, animateHeight, enterOnMount }: ContentTransitionProps): import("react").JSX.Element;
+export declare function ContentTransition({ stateKey, children, motion: preference, preset: suppliedPreset, travelDirection, animateHeight, enterOnMount, stamp, onLand }: ContentTransitionProps): import("react").JSX.Element;
 export declare function TextTransition({ text, motion: preference, preset }: {
     preset?: ContentTransitionPreset;
     text: string;

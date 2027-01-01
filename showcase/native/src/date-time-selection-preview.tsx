@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { HjmNativeProvider, useHjmNativeTheme } from "@hjmds/react-native/provider";
-import { hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
-import { profileOptions, profileCopy } from "../../shared/design-profile";
+import { profileCopy } from "../../shared/design-profile";
+import { useProductDesign } from "./product-design";
 import { DatePicker } from "@hjmds/react-native/date-picker";
 import { Select } from "@hjmds/react-native/forms";
 import { Button } from "@hjmds/react-native/actions";
@@ -16,8 +16,7 @@ import { PatternStatus } from "./pattern-status";
 import { PreviewToolButton, PreviewTools } from "./preview-tools";
 
 export function DateTimeSelectionPreview(props: DateTimeSelectionProps) {
-  const [themeIndex, setThemeIndex] = useState(0);
-  const profile = profileOptions[themeIndex]!;
+  const { design, next: nextProduct } = useProductDesign();
   const [model, setModel] = useState(() => initialDateTimeSelection(props.initialStatus));
   const send = (action: DateTimeSelectionAction) => setModel(current => dateTimeSelectionReducer(current, action, props.disabled));
   const busy = model.status === "pending", locked = !!props.disabled || busy;
@@ -41,13 +40,13 @@ export function DateTimeSelectionPreview(props: DateTimeSelectionProps) {
     {model.status === "saved" ? <Notice tone="success" announcement="polite" title={copy.saved} description={dateTimeSelectionDisplay(model.saved!)} /> : null}
     {/* Theme cycling and the deterministic service response are demo-only; they stay after the composition (SELECTION.md 조립 규칙). */}
     <PreviewTools>
-      <PreviewToolButton onPress={() => setThemeIndex(current => (current + 1) % profileOptions.length)}>{profileCopy.nextTheme}</PreviewToolButton>
+      <PreviewToolButton onPress={nextProduct}>{profileCopy.nextTheme}</PreviewToolButton>
       <PreviewToolButton disabled={!busy} onPress={() => send({ type: "respond" })}>{copy.respond}</PreviewToolButton>
       <PreviewToolButton selected={model.failNext} disabled={locked} onPress={() => send({ type: "toggleFailure" })}>{copy.fail}</PreviewToolButton>
     </PreviewTools>
   </Stack></Section></Container>;
   // Match the deployed time-selection host; product navigation owns safe-area padding.
-  return <HjmNativeProvider designProfile={hjmDesignPresets[profile.id]}><ProfileSurface>{contents}</ProfileSurface></HjmNativeProvider>;
+  return <HjmNativeProvider designProfile={design}><ProfileSurface>{contents}</ProfileSurface></HjmNativeProvider>;
 }
 
 // HjmNativeProvider only supplies context, while Web's HjmProvider root paints --hjm-color-bg. Without this the

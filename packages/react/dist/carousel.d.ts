@@ -4,9 +4,10 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 export type CarouselLabels = Readonly<{
     previous: string;
     next: string;
-    pause: string;
-    resume: string;
     navigation: string;
+    /** Name the rotation button, which only `autoplay` draws; required with it. */
+    pause?: string;
+    resume?: string;
 }>;
 export type CarouselProps = Omit<HTMLAttributes<HTMLDivElement>, "children" | "onChange"> & CarouselSelection & Readonly<{
     label: string;

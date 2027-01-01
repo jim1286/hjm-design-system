@@ -13,6 +13,8 @@ const InitialFocusContext = createContext(null);
 const EntryFocusEnabledContext = createContext(true);
 /** Layer of the enclosing HJM overlay; null on the page itself. A ScreenLayout inside a sheet uses the sheet's. */
 const ModalLayerContext = createContext(null);
+/** Whether this content stands in a sheet, dialog or other modal layer instead of being the page. */
+export function useInsideModalLayer() { return useContext(ModalLayerContext) !== null; }
 /**
  * Screen scopes rendered inside an HJM overlay, keyed by that overlay's layer. Their fields register with the screen,
  * not the overlay, so the overlay's activation asks them for the entry field instead of focusing its first control

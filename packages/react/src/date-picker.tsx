@@ -40,6 +40,7 @@ import { IconButton } from "./actions.js";
 import { Calendar, type CalendarOverflow, type CalendarHandle } from "./calendar.js";
 import { Icon } from "./supplemental-display.js";
 import { classNames } from "./internal.js";
+import { FieldInsideStack, fieldInsideClass } from "./internal/field-inside.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
 const popoverViewportInset = 16;
@@ -243,6 +244,7 @@ export function DatePicker<Content>({
     : page.grid;
   const label = descriptor.label ?? descriptor.accessibilityLabel;
   const triggerText = resolveDatePickerTriggerText(descriptor);
+  const value = <span data-placeholder={descriptor.displayValue === null || undefined}>{triggerText}</span>;
   return (
     <div style={{ "--hjm-date-picker-glyph": `${iconRecipe.sizes[datePickerRecipe.sizes[size].glyph]}px`, ...layoutStyle } as CSSProperties} className={classNames("hjm-date-picker", className)} onBlur={(event) => {
       const field = event.currentTarget;
@@ -252,7 +254,6 @@ export function DatePicker<Content>({
         if (open && dialogRef.current && !field.contains(next ?? document.activeElement)) requestOpen(false, "blur");
       });
     }} data-disabled={descriptor.disabled || undefined} data-invalid={descriptor.invalid || error !== undefined || undefined} data-size={size}>
-      {descriptor.label === undefined ? null : <span className="hjm-date-picker__label">{descriptor.label}{required ? <span aria-hidden="true"> *</span> : null}</span>}
       {/* While open, a press on something here that takes no focus (Safari: any button) leaves it inside the field; on the
           body it would read as leaving the calendar. */}
       <div className="hjm-date-picker__anchor" tabIndex={open ? -1 : undefined} onKeyDown={(event) => {
@@ -265,14 +266,14 @@ export function DatePicker<Content>({
           aria-expanded={open}
           aria-haspopup="dialog"
           aria-label={descriptor.accessibilityLabel ?? `${label}, ${triggerText}`}
-          className="hjm-date-picker__trigger"
+          className={classNames("hjm-date-picker__trigger", descriptor.label !== undefined && fieldInsideClass)}
           disabled={descriptor.disabled}
           onClick={() => !descriptor.readOnly && requestOpen(!open, "trigger")}
           ref={triggerRef}
           type="button"
         >
           <Icon name="calendar" size={datePickerRecipe.sizes[size].glyph} />
-          <span data-placeholder={descriptor.displayValue === null || undefined}>{triggerText}</span>
+          {descriptor.label === undefined ? value : <FieldInsideStack label={descriptor.label} required={required}>{value}</FieldInsideStack>}
         </button>
         {selectedDate === null || !clearable ? null : (
           <IconButton label={clearLabel} tone="ghost" className="hjm-date-picker__clear" disabled={descriptor.disabled || descriptor.readOnly} onClick={() => commit(null, "clear")}><Icon name="close" size={datePickerRecipe.sizes[size].glyph} /></IconButton>

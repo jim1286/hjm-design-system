@@ -10,7 +10,7 @@ import { Button, IconButton } from "@hjmds/react/actions";
 import { Heading } from "@hjmds/react/heading";
 import { Container, Stack, Surface, Text } from "@hjmds/react/layout";
 import { Avatar } from "@hjmds/react/display";
-import { ChatMessage, MessageComposer, NotificationItem } from "@hjmds/react/screens";
+import { ChatMessage, MessageComposer, NotificationItem, ScreenLayout } from "@hjmds/react/screens";
 import { resolveChatMessageGroups } from "@hjmds/design-contracts/screen-patterns";
 import { compositionBrandFixtures } from "../../../shared/composition-brand-fixtures.js";
 import { useDemoAction } from "./action-recovery-previews.js";
@@ -157,7 +157,7 @@ const notifications = [
   { id: 2, name: "민준", title: "민준님이 내 이야기에 공감했어요", description: "작은 일에도 기분 좋아지는 하루", time: "28분 전" },
   { id: 3, name: "지우", title: "함께 나누던 대화가 이어졌어요", description: "내일 3시, 같은 장소에서 만나요.", time: "1시간 전" },
 ] as const;
-// Read state ids map to copy through a table; statusLabel keeps read state readable without weight alone.
+// Read state ids map to copy through a table; statusLabel is what assistive technology hears for the unread ground.
 const readCopy = { read: "확인함", unread: "새 알림" } as const;
 const readStatusCopy = { idle: "알림을 누르면 읽음으로 바뀌어요.", pending: "읽음으로 표시하고 있어요.", success: "읽음으로 표시했어요.", error: "읽음으로 바꾸지 못해 이전 상태로 돌아왔어요." } as const;
 
@@ -174,16 +174,15 @@ export function NotificationItemPreview() {
     void session.run(() => request(next), { optimisticValue: next, retryable: true });
   };
   if(member)return <MemberProfilePreview name={member} avatar={<Avatar name={member} size="large" decorative/>} onBack={()=>setMember(null)}/>;
-  return <Container gutter="compact"><Stack gap="lg">
-    <Heading level="level3">알림 항목</Heading>
-    <Stack gap="sm">{notifications.map(entry => {
+  return <ScreenLayout title="알림 항목"><Stack gap="lg">
+    <div>{notifications.map(entry => {
       const read = state.value.includes(entry.id);
-      return <NotificationItem leadingAction={{label:`${entry.name} 프로필 보기`,onPress:()=>setMember(entry.name)}} key={entry.id} title={entry.title} description={entry.description} leading={<Avatar name={entry.name} size="small" />}
+      return <NotificationItem leadingAction={{label:`${entry.name} 프로필 보기`,onPress:()=>setMember(entry.name)}} key={entry.id} title={entry.title} actorName={entry.name} description={entry.description} leading={<Avatar name={entry.name} decorative />}
         read={read} statusLabel={read ? readCopy.read : readCopy.unread} timestamp={entry.time} aria-disabled={busy} onClick={() => open(entry.id)} />;
-    })}</Stack>
+    })}</div>
     <Text role="status">{readStatusCopy[state.status]}</Text>
     <PreviewTools><PreviewToolButton selected={failureArmed} disabled={busy} onClick={toggleFailure}>다음 읽음 처리 실패시키기</PreviewToolButton></PreviewTools>
-  </Stack></Container>;
+  </Stack></ScreenLayout>;
 }
 
 /** The draft and saved message are distinct: failed saves or cancelling never consume a new-message draft. */

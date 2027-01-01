@@ -152,6 +152,7 @@ export {
   BottomNavigation,
   BottomNavigationInsetProvider,
   useBottomNavigationInset,
+  useBottomNavigationReselect,
   getDynamicTabPanelId,
   getTabId,
   getTabPanelId,

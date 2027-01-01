@@ -6,9 +6,9 @@ it("captures immutable proposals and rejects invalid totals", () => {
  expect(resolveToggleFeedbackProposal(next, true).count).toBe(11); expect(resolveToggleFeedbackProposal(next, false)).toEqual(confirmed);
  expect(() => resolveToggleFeedbackProposal({ selected: true, count: 0 }, false)).toThrow(); expect(() => resolveToggleFeedbackProposal({ selected: false, count: Number.MAX_SAFE_INTEGER }, true)).toThrow();
 });
-it("provides distinct transient geometry that settles without changing the product state", () => {
- expect(resolveToggleFeedbackFrame("ripple", .5).radius).toBeGreaterThan(resolveToggleFeedbackFrame("ripple", 0).radius);
- expect(resolveToggleFeedbackFrame("ribbon", .5).translateY).toBeLessThan(0);
+it("moves only the burst and settles without changing the product state", () => {
+ for (const effect of ["ripple", "ribbon"] as const) expect(resolveToggleFeedbackFrame(effect, .5)).toMatchObject({ opacity: 0, translateY: 0, scale: 1 });
+ expect(resolveToggleFeedbackFrame("burst", .5).scale).toBeGreaterThan(1);
  expect(resolveToggleFeedbackFrame("burst", .5).rays).not.toBe(resolveToggleFeedbackFrame("burst", 0).rays);
  for (const effect of ["ripple", "ribbon", "burst"] as const) { expect(toggleFeedbackLucideNames[effect]).toMatch(/^[a-z]+$/); expect(resolveToggleFeedbackFrame(effect, 1)).toMatchObject({ opacity: 0, translateY: 0, scale: 1 }); }
  expect(() => resolveToggleFeedbackFrame("burst", Number.NaN)).toThrow();

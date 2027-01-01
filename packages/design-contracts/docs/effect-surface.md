@@ -83,10 +83,9 @@ intensity are shared, while Web pixels and Native logical units/rasterization di
 The existing decoration failure boundary preserves product children. The optional
 Native react-native-svg peer remains required; no new peer, asset or registry is added.
 
-Paper's canvas now composes grain/ruled at intensity0.06 and spacing24. An app can
-override canvas with plain grain or its chosen interval through its design profile.
-`실험/구성/비교와 검증/종이 줄무늬 비교` uses the public OverviewScreen to compare
-actual preset inheritance with explicit plain/ruled overrides and the same draft.
+An app opts in through its design profile: `material.canvas` takes the layers and the
+interval it wants. The HJM default canvas has no texture. The public OverviewScreen
+comparison keeps the same draft while the canvas changes.
 Neither tape, rotated content, perforation nor torn/hand-drawn boundaries are
 provided by this layer. Put important content on an opaque Surface when needed;
 arbitrary intensities and glyphs do not come with a readability guarantee.

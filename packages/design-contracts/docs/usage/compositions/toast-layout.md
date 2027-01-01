@@ -74,7 +74,7 @@ Toast 카드 한 장의 내부 배치(톤 배지·제목·설명·닫기·실행
 | neutral | 회색 배지 + 알림 아이콘 | 낭독은 `priority`가 정하고 tone과 무관 |
 | success·info·warning | 각 feedback 배지 색 + 아이콘 | 같음 |
 | danger | danger 배지 + 경고 아이콘, 흔히 "다시 시도" 실행 | 같음 |
-| 실행 버튼 있음 | 문구 아래 글자 버튼, `durationMs` 기본은 수동 닫기까지 유지 | 포커스가 카드에 있으면 타이머 정지 |
+| 실행 버튼 있음 | 문구 아래 글자 버튼, `durationMs` 기본 10초 | 포커스가 카드에 있으면 타이머 정지 |
 | 큰 글자·긴 문구 | 문구가 여러 줄로 늘고 카드가 길어진다. 버튼 라벨도 줄바꿈 | — |
 | 닫히는 중 | 투명해지며 `spacing.xs` 8만큼 내려감. 모션 감소면 이동 없음 | — |
 
@@ -120,7 +120,7 @@ toast.publish({
 | 큐·영역 | `ToastProvider`·`useToast` | `ToastRegion`·`useToastRegion` |
 | 하단 고정 바 회피 | `bottomOffset` | `keyboardOffset` |
 | 안전 영역 | `env(safe-area-inset-*)` | `safeAreaInsets` prop(기본 `{}`) |
-| `presentation: "liquid"` | 표준 카드로 대체 | `/toast-liquid`의 `createLiquidToastPresentation`을 등록하면 리퀴드 표현 |
+| `presentation: "liquid"`(지원 중단 예정, 새로 쓰지 않는다) | 표준 카드로 대체 | `/toast-liquid`의 `createLiquidToastPresentation`을 등록하면 리퀴드 표현 |
 
 ## 함정
 

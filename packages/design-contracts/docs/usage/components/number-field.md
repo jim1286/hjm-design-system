@@ -152,14 +152,15 @@ Native는 제품 프로필의 `tokens.fontFamily.ui`를 실제 텍스트/입력 
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 높이 `medium` 44(`fieldFrameContract.minHeight`) · `large` 56(`control.buttonHeight.large`). 증감 버튼 폭 44, 보이는 높이는 틀 안쪽(테두리를 뺀 42·54)이고 터치 영역은 테두리까지 덮어 44(`control.minTouchTarget`) 이상이다. 누르면 `interaction.pressed` 면(`stepper.pressedBackground`) | `numberFieldRecipe.sizes`, `.hjm-number-field__stepper` |
-| 간격 | 라벨·입력·설명·오류 사이 `spacing.xs` 8. 값 좌우는 버튼이 있으면 `medium` 4 · `large` 8, 버튼을 숨기면 `medium` 16(`spacing.md`) · `large` 20(`spacing.lg`). 버튼과 값 사이에 구분선은 없다. DurationField 칸 사이 `spacing.md` 16, 라벨과 칸 사이 `spacing.sm` 12 | `formSupportContract.gap`, `.hjm-number-field__input`, `duration-field.tsx` |
+| 크기 | 높이 `medium` 44(`fieldFrameContract.minHeight`) · `large` 56(`control.buttonHeight.large`). 증감 버튼을 숨기면 라벨이 틀 안에 서서 56이다([Field](field.md) 「보이는 라벨」, 2027-01-01). 버튼 사이의 값은 가운데 정렬이라 라벨을 위에 둔다. 증감 버튼 폭 44, 보이는 높이는 틀 안쪽(테두리를 뺀 42·54)이고 터치 영역은 테두리까지 덮어 44(`control.minTouchTarget`) 이상이다. 누르면 `interaction.pressed` 면(`stepper.pressedBackground`) | `numberFieldRecipe.sizes`, `.hjm-number-field__stepper` |
+| 간격 | 라벨·입력·설명·오류 사이 `spacing.xs` 8. 값 좌우는 버튼이 있으면 `medium` 4 · `large` 8, 버튼을 숨기면 14. 버튼과 값 사이에 구분선은 없다. DurationField 칸 사이 `spacing.md` 16, 라벨과 칸 사이 `spacing.sm` 12 | `formSupportContract.gap`, `.hjm-number-field__input`, `duration-field.tsx` |
 | 순서·정렬 | `[−] [  값  ] [+]`: 감소가 시작 쪽, 증가가 끝 쪽(RTL 반전). 값은 가운데 정렬·고정폭 숫자. DurationField는 시 → 분 → 초 | `.hjm-number-field__*`, `duration-field.tsx` |
 | 고정·스크롤 | 폼 안에서 다른 Field와 같은 열. 폭은 부모를 따르고, 짧은 값이면 `layoutStyle`/`className`으로 폭을 줄여 라벨 아래에 둔다 | — |
 | 좁은 폭·큰 글자 | DurationField는 줄바꿈된다(Web 칸 최소 `10ch`, Native 칸 기준 폭 `spacing.xxxl` × 3 × 글자 배율) | `duration-field.tsx`(Web·Native) |
 
 ## 꼭 지킬 것
 
+- Native는 증감으로 값이 실제로 바뀔 때마다 [Provider `haptics`](design-system-provider.md#진동-연결-native)로 `selection`을 한 번 울린다. 길게 눌러도 같고, 최솟값·최댓값에서는 울리지 않으며 직접 입력에도 울리지 않는다.
 - 값 칸이 포커스되면 스테퍼를 포함한 틀 전체가 [Field 상태별 틀](field.md#상태별-틀)을 그린다. Native는 틀이 스테퍼를 잘라 내므로 상태 겹침을 틀의 형제로 두고, 틀 테두리는 1로 남는다. 2026-12-13 전에는 포커스 때 틀 테두리를 2로 키워 칸이 2pt 커졌다.
 - `decrementLabel`·`incrementLabel`은 필수이며 i18n 키로 넣는다. 화면에 보이지 않아도 접근성 이름이다.
 - Native는 루트 Provider의 `keyboardDoneLabel`이 있어야 iOS 숫자 패드(`inputMode` `numeric`·`decimal`) 위에 완료 키가 붙는다. NumberField는 `submitBehavior`를 바꾸지 않으므로 누르면 return 키처럼 `onSubmitEditing` 뒤 blur하고, blur가 값을 확정한다(clamp·step snap). 칸마다 넘기는 문구 prop은 없다([DesignSystemProvider](design-system-provider.md)). `min < 0`의 기본 `text` 키보드는 자체 return 키가 있다.

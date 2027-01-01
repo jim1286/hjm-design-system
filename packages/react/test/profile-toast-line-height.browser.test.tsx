@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { defineHjmDesignProfile, hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
+import { defineHjmDesignProfile } from "@hjmds/design-contracts/design-profile";
 import { HjmProvider } from "../src/provider.js";
 import { Toast } from "../src/toast.js";
 import { Text } from "../src/layout.js";
@@ -17,7 +17,7 @@ it("inherits profile body line height while keeping focused Toast actions, body 
   const content = <><Toast descriptor={{ id: "notice", title: "Saved title", description: "Saved description", closeLabel: "Close", durationMs: null, action: { label: "Undo", onAction: action, dismissOnAction: false } }} onDismissRequest={dismiss} /><Text as="p">Reading sentinel</Text><Heading level="level3">Display sentinel</Heading></>;
   let focused: HTMLButtonElement | undefined;
   try {
-    for (const theme of ["light", "dark"] as const) for (const profile of [product, nearest, hjmDesignPresets.neutral, undefined]) {
+    for (const theme of ["light", "dark"] as const) for (const profile of [product, nearest, defineHjmDesignProfile(), undefined]) {
       await act(async () => root.render(<HjmProvider theme={theme} textScale={1} reducedMotion {...(profile ? { designProfile: product } : {})}><HjmProvider {...(profile ? { designProfile: profile } : {})}><HjmProvider>{content}</HjmProvider></HjmProvider></HjmProvider>));
       const button = host.querySelector<HTMLButtonElement>(".hjm-toast__action")!;
       if (!focused) { focused = button; button.focus(); }

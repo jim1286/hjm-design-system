@@ -28,7 +28,7 @@ export function TagsInput({ label, tags: controlledTags, defaultTags, onTagsChan
         inputType,
         singleLineEditorLineHeight(lineHeight),
         resolveNativeFontStyle(tokens.fontFamily.ui),
-        { flexGrow: 1, minWidth: 80, minHeight: tagsInputRecipe.tag.minHeight, paddingVertical: 0, color: content },
+        { flexGrow: 1, minWidth: 80, minHeight: tagsInputRecipe.tag.minHeight, paddingHorizontal: 0, paddingVertical: 0, color: content },
     ]);
     const setTags = (next) => {
         if (controlledTags === undefined)

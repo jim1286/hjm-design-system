@@ -1,5 +1,6 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { createContext, useContext, useMemo, useState } from "react";
+import { createNavigationReselectRegistry, NavigationReselectContext } from "./navigation-reselect.js";
 /**
  * Height of the screen bottom covered by an overlay BottomNavigation (0 when there is none, the bar is inline, or
  * it is hidden for the keyboard). It already contains the bar's safe-area padding. ScreenLayout reads it so a
@@ -17,11 +18,12 @@ export const BottomNavigationInsetReporterContext = createContext(null);
  */
 export function BottomNavigationInsetProvider({ children }) {
     const [inset, setInset] = useState(0);
+    const [registry] = useState(createNavigationReselectRegistry);
     const report = useMemo(() => (height) => {
         const next = Number.isFinite(height) && height > 0 ? height : 0;
         setInset(current => current === next ? current : next);
     }, []);
-    return (_jsx(BottomNavigationInsetReporterContext.Provider, { value: report, children: _jsx(BottomNavigationInsetContext.Provider, { value: inset, children: children }) }));
+    return (_jsx(BottomNavigationInsetReporterContext.Provider, { value: report, children: _jsx(BottomNavigationInsetContext.Provider, { value: inset, children: _jsx(NavigationReselectContext.Provider, { value: registry, children: children }) }) }));
 }
 /**
  * Bottom height covered by the nearest overlay BottomNavigation; 0 outside a provider. For layouts that are not a

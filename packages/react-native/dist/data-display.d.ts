@@ -242,6 +242,8 @@ type AvatarBaseProps = Readonly<{
     /** Product image host (e.g. Expo disk caching), without changing the avatar frame. */
     renderImage?: (props: AvatarImageRenderProps) => ReactNode;
     initials?: string;
+    /** Stable public id that picks the plate colour of initials, so a renamed member keeps it. Omitted, the name picks. */
+    tintSeed?: string;
     renderFallback?: (context: AvatarFallbackContext) => ReactNode;
     /**
      * A step from avatarRecipe.sizes (`xxsmall` 22 … `xlarge` 64), or points for existing callers. Numbers below the
@@ -271,7 +273,7 @@ type AvatarIdentity = Readonly<{
     name: string;
 }>;
 export type AvatarProps = AvatarBaseProps & AvatarIdentity;
-export declare function Avatar({ imageFit, action, source, renderImage, name, initials, renderFallback, size: sizeProp, shape, frame, accessory, accessoryPlacement, decorative, accessibilityLabel, layoutStyle, }: AvatarProps): import("react").JSX.Element;
+export declare function Avatar({ imageFit, action, source, renderImage, name, initials, tintSeed, renderFallback, size: sizeProp, shape, frame, accessory, accessoryPlacement, decorative, accessibilityLabel, layoutStyle, }: AvatarProps): import("react").JSX.Element;
 export type DividerProps = Readonly<{
     orientation?: "horizontal" | "vertical";
     inset?: number;

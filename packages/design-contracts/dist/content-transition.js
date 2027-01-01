@@ -15,6 +15,23 @@ export function resolveContentTransition(preset = "fade", direction = "ltr", tra
         default: throw new TypeError("Unsupported content transition preset");
     }
 }
+/**
+ * ContentTransition `preset="stamp"`: the content comes down on its place and stops dead, as a postmark or a seal does. It
+ * is not a `ContentTransitionPreset`: a design profile must not choose it for every content change, only the product for a
+ * moment it confirms. Numbers from Diairy's stampThump (1.35, -12deg, 320 ms); Unairplane's stamp falls from 2 after 120 ms.
+ * It is solid at 62.5% of the way down, before it lands.
+ */
+export const stampTransition = { fromScale: 1.35, tiltDeg: -12, duration: motion.slow, easing: "exit", solidAt: 0.625 };
+export function resolveStampTransition(options = {}) {
+    const { fromScale = stampTransition.fromScale, tiltDeg = stampTransition.tiltDeg, delayMs = 0 } = options;
+    if (!Number.isFinite(fromScale) || fromScale <= 1)
+        throw new RangeError("Stamp fromScale must be above 1");
+    if (!Number.isFinite(tiltDeg))
+        throw new RangeError("Stamp tiltDeg must be finite");
+    if (!Number.isFinite(delayMs) || delayMs < 0)
+        throw new RangeError("Stamp delayMs must not be negative");
+    return { fromScale, tiltDeg, delayMs };
+}
 /** Invert the destination around its center so it starts at the trigger bounds.
  * A renderer interpolates this transform to identity and owns cancellation,
  * measurement freshness, presence and focus; this resolver never clones content. */

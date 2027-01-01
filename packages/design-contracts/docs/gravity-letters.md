@@ -1,5 +1,7 @@
 # Gravity Letters
 
+Deprecated 2027-01-01: do not use it in new code; use `Heading`.
+
 Reviewed: 2026-10-01
 
 Optional `@hjmds/react/gravity-letters` and `@hjmds/react-native/gravity-letters`

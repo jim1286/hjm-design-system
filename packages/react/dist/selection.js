@@ -249,7 +249,7 @@ export const SegmentedControl = forwardRef(function SegmentedControl(props, ref)
     return _jsx(FilledSegmentedControl, { ...props, ref: ref });
 });
 const FilledSegmentedControl = forwardRef(function FilledSegmentedControl({ label, items, value: valueProp, defaultValue, onValueChange, size = segmentedControlRecipe.defaults.size, presentation = "connected", 
-// 2026-10-23 user review: filled brand selection is the default; neutral remains opt-in.
+// `brand` writes the chosen label in the brand colour; `neutral` keeps the same thumb with the text colour (2027-01-01).
 selectionTone = "brand", textEmphasis = "strong", selectionMotion: suppliedSelectionMotion, name, overflow = "wrap", actions, disabled = false, className, layoutStyle, style, ...props }, ref) {
     const designProfile = useDesignProfileDefaults();
     const selectionMotion = presentation === "text" ? "none" : suppliedSelectionMotion ?? designProfile?.interactions.selectionMotion ?? segmentedControlRecipe.defaults.selectionMotion;

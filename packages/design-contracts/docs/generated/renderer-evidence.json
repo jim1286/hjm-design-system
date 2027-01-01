@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "designSystemVersion": "2.11.2",
+  "designSystemVersion": "2.12.0",
   "source": "packages/design-contracts/docs/generated/showcase-manifest.json",
   "surfaces": {
     "web": {
       "packageName": "@hjmds/react",
-      "packageVersion": "2.11.2",
+      "packageVersion": "2.12.0",
       "activeComponents": 132,
       "claimedComponents": 132,
       "completeScenarioComponents": 132,
@@ -7124,7 +7124,7 @@
     },
     "native": {
       "packageName": "@hjmds/react-native",
-      "packageVersion": "2.11.2",
+      "packageVersion": "2.12.0",
       "activeComponents": 115,
       "claimedComponents": 115,
       "completeScenarioComponents": 115,

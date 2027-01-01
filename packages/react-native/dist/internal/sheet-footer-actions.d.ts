@@ -7,12 +7,10 @@ import { type ReactNode } from "react";
  */
 export declare function holdsOnlyActions(footer: ReactNode): boolean;
 /**
- * A narrow sheet's footer of plain Buttons (`sheetRecipe.footer.narrow`): one fills the row, two share it equally, more
- * stack. Anything else (a
+ * A sheet's footer of plain Buttons, on any width: one fills the row, two share it equally, more stack. Anything else (a
  * BottomCTA, copy beside an action, a product's own wrapper) keeps the arrangement it came with.
  */
-export declare function SheetFooterActions({ narrow, children }: Readonly<{
-    narrow: boolean;
+export declare function SheetFooterActions({ children }: Readonly<{
     children: ReactNode;
 }>): import("react").JSX.Element;
 //# sourceMappingURL=sheet-footer-actions.d.ts.map

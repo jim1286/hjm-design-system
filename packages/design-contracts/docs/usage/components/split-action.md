@@ -10,7 +10,7 @@
 
 ## 언제 쓰나
 
-실행 버튼 하나와 실행 방식 선택 메뉴를 나란히 둔다. 선택한 방식(`modeId`)으로 실제 작업을 실행하고, 메뉴에서는
+실행 버튼과 실행 방식 선택 메뉴를 하나로 이어진 버튼에 둔다. 선택한 방식(`modeId`)으로 실제 작업을 실행하고, 메뉴에서는
 방식만 바꾼다. 방식 선택과 실행을 한 버튼에 섞으면 메뉴를 고르는 순간 작업이 실행되므로 두 행동을 분리했다.
 배치·진행·실패 표시의 흐름은 [선택과 실제 실행](../compositions/task-controls.md) 구성 지침을 함께 본다.
 
@@ -67,13 +67,16 @@ import { SplitAction } from "@hjmds/react-native/task-controls";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 두 버튼 모두 [Button](button.md) 기본 `medium`(높이 44) | `task-controls.tsx` |
-| 간격 | 실행·메뉴 사이 `spacing.xs` 8, 버튼 줄과 실패 문구 사이 `spacing.sm` 12 | `Stack gap="xs"`, 바깥 `Stack gap="sm"` |
-| 순서·정렬 | [실행(primary)] → [방식 메뉴(secondary)], 실패 문구는 아래 가운데 정렬 | 양 renderer |
+| 크기 | 두 쪽 모두 [Button](button.md) 기본 `medium`(높이 44)이고, 실행 문구가 두 줄이 되면 메뉴 쪽도 같은 높이로 늘어난다 | `task-controls.tsx` |
+| 모양 | 하나의 캡슐을 둘로 나눈 모양. 시작 쪽이 실행, 끝 쪽이 메뉴이며 맞닿는 모서리는 각지다. 모서리가 작은 테마는 그 모서리를 따른다 | `.hjm-split-action`, Native `RecipeButton half` |
+| 간격 | 실행·메뉴 사이는 바탕이 보이는 `stroke.strong` 2, 버튼 줄과 실패 문구 사이 `spacing.sm` 12 | `task-controls.tsx`, 바깥 `Stack gap="sm"` |
+| 순서·정렬 | [실행(primary)][방식 메뉴(primary, 아래 화살표)], 메뉴는 끝 쪽에 맞춰 열린다. 실패 문구는 아래 가운데 정렬 | 양 renderer |
 | 고정·스크롤 | 자체 고정·스크롤 없음. 놓는 영역이 정한다 | — |
-| 좁은 폭·큰 글자 | 버튼 줄이 `wrap`으로 다음 줄로 넘어간다 | `Stack axis="inline" wrap` |
+| 좁은 폭·큰 글자 | 두 쪽은 떨어지지 않고 실행 문구가 줄바꿈된다 | 양 renderer |
 
-모든 방식이 `disabled`이면 메뉴 대신 비활성 버튼 하나(`menuLabel`)만 그린다.
+모든 방식이 `disabled`이면 메뉴 쪽은 같은 모양의 비활성 버튼(`menuLabel`이 이름)으로 남는다.
+
+2027-01-01: 캡슐 옆의 외곽선 화살표가 별개 도구로 읽혀 하나의 버튼으로 이었다. 한쪽만 줄어들면 이음새가 벌어지므로 누름은 색으로만 답한다.
 
 ## 꼭 지킬 것
 

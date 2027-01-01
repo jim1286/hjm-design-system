@@ -1,3 +1,4 @@
+/** `gooey` is deprecated (2027-01-01): use `slide`, which moves the line straight to the chosen tab. */
 export type TabsAppearance = "standard" | "slide" | "gooey";
 export type GooeyIndicatorRect = Readonly<{
     x: number;
@@ -22,7 +23,10 @@ export declare function resolveTabIndicator(from: GooeyIndicatorRect, to: GooeyI
 /** Capture the current JS-driver frame before cancellation so rapid input starts
  * where the indicator is visible, rather than jumping to the abandoned target. */
 export declare function sampleTabIndicator(recipe: ReturnType<typeof resolveTabIndicator>, progress: number): GooeyIndicatorRect;
-/** Stretch only the selected indicator; tab hit targets and text never move. */
+/**
+ * Stretch only the selected indicator; tab hit targets and text never move.
+ * @deprecated `slide` is the one moving indicator (2027-01-01). Kept until the next major.
+ */
 export declare function resolveGooeyIndicator(from: GooeyIndicatorRect, to: GooeyIndicatorRect): {
     readonly duration: 320;
     readonly input: readonly [0, 0.45, 1];

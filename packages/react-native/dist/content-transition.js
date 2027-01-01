@@ -1,14 +1,18 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { contentTransitionMotion, resolveContentTransition, resolveRevealFrames, resolveRevealIntervals, revealTextMotion } from "@hjmds/design-contracts/content-transition";
+import { contentTransitionMotion, resolveContentTransition, resolveRevealFrames, resolveRevealIntervals, resolveStampTransition, revealTextMotion, stampTransition } from "@hjmds/design-contracts/content-transition";
 import { Children, isValidElement, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Animated, AppState, Easing, View } from "react-native";
 import { easing, motion as timing, spacing, stagger } from "@hjmds/design-contracts/foundations";
 import { useHjmNativeTheme } from "./provider.js";
 import { Text } from "./primitives.js";
 import { settleValue } from "./internal/settle-value.js";
-export function ContentTransition({ stateKey, children, motion: preference = "system", preset: suppliedPreset, travelDirection = "forward", animateHeight = false, enterOnMount = false }) {
+export function ContentTransition({ stateKey, children, motion: preference = "system", preset: suppliedPreset, travelDirection = "forward", animateHeight = false, enterOnMount = false, stamp, onLand }) {
     const { environment, designProfile } = useHjmNativeTheme();
-    const preset = suppliedPreset ?? designProfile?.interactions.contentTransition ?? "fade";
+    const stamping = suppliedPreset === "stamp";
+    const preset = stamping ? "fade" : suppliedPreset ?? designProfile?.interactions.contentTransition ?? "fade";
+    const falling = stamping ? resolveStampTransition(stamp) : null;
+    const landing = useRef({ falling, onLand, due: false });
+    landing.current = { falling, onLand, due: landing.current.due };
     const from = resolveContentTransition(preset, environment.direction, travelDirection);
     // An entrance starts at its first frame, so nothing is written on mount.
     const [opacity] = useState(() => new Animated.Value(enterOnMount && !environment.reducedMotion && preference !== "none" ? 0 : 1));
@@ -46,28 +50,46 @@ export function ContentTransition({ stateKey, children, motion: preference = "sy
     const previous = useRef(null);
     useEffect(() => {
         opacity.stopAnimation();
+        const land = () => { if (landing.current.due) {
+            landing.current.due = false;
+            landing.current.onLand?.();
+        } };
         // A new data row can opt in without using a timer or changing an existing row's key.
         const changed = previous.current === null ? enterOnMount : previous.current !== stateKey;
         previous.current = stateKey;
+        const down = landing.current.falling;
+        if (changed)
+            landing.current.due = down !== null;
         if (!changed || environment.reducedMotion || preference === "none" || AppState.currentState !== "active") {
             settleValue(opacity, 1);
+            land();
             return;
         }
         settleValue(opacity, 0);
         // RN's implicit easing differs from Web. Translate the shared curve instead
         // of introducing another engine for a single opacity/transform transition.
-        const animation = Animated.timing(opacity, { toValue: 1, duration: timing.normal, easing: Easing.bezier(...easing.enter), useNativeDriver: true });
-        animation.start();
+        const animation = Animated.timing(opacity, down
+            ? { toValue: 1, duration: stampTransition.duration, delay: down.delayMs, easing: Easing.bezier(...easing[stampTransition.easing]), useNativeDriver: true }
+            : { toValue: 1, duration: timing.normal, easing: Easing.bezier(...easing.enter), useNativeDriver: true });
+        if (down)
+            animation.start(({ finished }) => { if (finished)
+                land(); });
+        else
+            animation.start();
         const sub = AppState.addEventListener("change", state => { if (state !== "active") {
             animation.stop();
             opacity.setValue(1);
+            land();
         } });
         return () => { animation.stop(); sub.remove(); };
         // A new preset/direction mid-flight must settle the current content rather
         // than bend an already running transform onto a different path.
-    }, [stateKey, opacity, environment.reducedMotion, environment.direction, preference, preset, enterOnMount, travelDirection]);
+    }, [stateKey, opacity, environment.reducedMotion, environment.direction, preference, preset, stamping, enterOnMount, travelDirection]);
+    // A stamp hugs its content to turn about its own middle: in a full-width box a short mark swung in from outside the screen.
     // Keep only the current subtree; exit copies could remain touchable or spoken.
-    return _jsx(Animated.View, { style: heightEnabled && measured ? { height, overflow: "hidden" } : undefined, children: _jsx(View, { onLayout: animateHeight ? measureHeight : undefined, children: _jsx(Animated.View, { style: { opacity, transform: [{ translateX: opacity.interpolate({ inputRange: [0, 1], outputRange: [from.translateX, 0] }) }, { translateY: opacity.interpolate({ inputRange: [0, 1], outputRange: [from.translateY, 0] }) }, { scale: opacity.interpolate({ inputRange: [0, 1], outputRange: [from.scale, 1] }) }] }, children: children }) }) });
+    return _jsx(Animated.View, { style: heightEnabled && measured ? { height, overflow: "hidden" } : undefined, children: _jsx(View, { onLayout: animateHeight ? measureHeight : undefined, children: _jsx(Animated.View, { style: falling
+                    ? { alignSelf: "flex-start", opacity: opacity.interpolate({ inputRange: [0, stampTransition.solidAt, 1], outputRange: [0, 1, 1] }), transform: [{ scale: opacity.interpolate({ inputRange: [0, 1], outputRange: [falling.fromScale, 1] }) }, { rotate: opacity.interpolate({ inputRange: [0, 1], outputRange: [`${falling.tiltDeg}deg`, "0deg"] }) }] }
+                    : { opacity, transform: [{ translateX: opacity.interpolate({ inputRange: [0, 1], outputRange: [from.translateX, 0] }) }, { translateY: opacity.interpolate({ inputRange: [0, 1], outputRange: [from.translateY, 0] }) }, { scale: opacity.interpolate({ inputRange: [0, 1], outputRange: [from.scale, 1] }) }] }, children: children }) }) });
 }
 export function TextTransition({ text, motion: preference, preset }) {
     return _jsx(ContentTransition, { stateKey: text, ...(preset ? { preset } : {}), ...(preference ? { motion: preference } : {}), children: _jsx(Text, { children: text }) });

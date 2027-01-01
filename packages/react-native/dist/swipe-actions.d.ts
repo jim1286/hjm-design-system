@@ -20,7 +20,7 @@ export type SwipeActionsProps = {
     moreButton?: "always" | "assistive";
     onAction(id: string): void | Promise<void>;
     onError(error: unknown): void;
-    /** Once each time a drag crosses the open threshold or comes back under it: the product's haptic. */
+    /** Once each time a drag crosses the open threshold or comes back under it. The row plays the provider's haptic there. */
     onArmedChange?: (armed: boolean) => void;
     /** The surface the row sits on, painted under the row so the tiles never show through. Default `"canvas"`. */
     rowSurface?: SwipeActionsRowSurface;

@@ -145,7 +145,7 @@ export declare const selectionTreatmentContract: {
         }>;
         readonly content: Readonly<{
             source: "theme";
-            key: "text";
+            key: "contentBrand";
             alpha?: number;
         }>;
         readonly labelFontWeight: "600";

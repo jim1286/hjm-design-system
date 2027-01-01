@@ -5,7 +5,7 @@ import { Disclosure } from "./internal/disclosure.js";
 import { IdentityAction } from "./internal/identity-action.js";
 import { isolateValue } from "./internal/isolate-value.js";
 
-import { resolveAvatarInitials, type AvatarFallbackContext } from "@hjmds/design-contracts/avatar-fallback";
+import { avatarTints, resolveAvatarInitials, resolveAvatarTint, type AvatarFallbackContext } from "@hjmds/design-contracts/avatar-fallback";
 import { TableSortButton } from "./table-sort-button.js";
 import { dataTableColumnDefaults, getNextDataTableSortState } from "@hjmds/design-contracts/components/data-table";
 import {
@@ -70,6 +70,7 @@ import {
   type RefAttributes,
   type TableHTMLAttributes,
 } from "react";
+import { PortraitSizeContext } from "./internal/slot-contexts.js";
 import { SurfaceFrameContext } from "./internal/surface-frame.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { assignRef, classNames, useControllableState, useElementWidth } from "./internal.js";
@@ -300,6 +301,8 @@ export type AvatarProps = Omit<HTMLAttributes<HTMLSpanElement>, "children"> &
     /** Profile navigation; products provide the member route and localized name. */
     action?: Readonly<{ label: string; onPress(): void; disabled?: boolean }>;
     src?: string;
+    /** Stable public id that picks the plate colour of initials, so a renamed member keeps it. Omitted, the name picks. */
+    tintSeed?: string;
     /** contain preserves the entire picture inside the shaped frame, including its corners. */
     imageFit?: "cover" | "contain";
     fallback?: ReactNode;
@@ -323,6 +326,7 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
     name,
     action,
     src,
+    tintSeed,
     imageFit = "cover",
     alt: altProp,
     decorative = false,
@@ -343,7 +347,8 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
 ) {
   if (renderImage && imageProps) throw new TypeError("Avatar renderImage and imageProps are exclusive; pass image attributes to the host");
   validateAvatarPresentation({ shape, frame, accessoryPlacement });
-  const diameter = resolveAvatarSize(size);
+  const portrait = useContext(PortraitSizeContext);
+  const diameter = portrait ?? resolveAvatarSize(size);
   const alt = decorative ? "" : altProp ?? name ?? "";
   const generation = useMemo(() => ({}), [src]);
   const active = useRef<object | null>(generation);
@@ -353,17 +358,23 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
   const { onError, className: imageClassName, ...restImageProps } = imageProps ?? {};
   const fail = () => { if (active.current === generation) setFailed(generation); };
   const initials = name !== undefined && name.trim().length > 0 ? resolveAvatarInitials(name) : null;
+  // Both themes' pairs go down as variables and the stylesheet picks, so the plate also follows a theme set outside React.
+  const tinted = initials !== null && !imageAvailable && !renderFallback && fallback === undefined && frame !== "none";
+  const lightTint = tinted ? resolveAvatarTint("light", tintSeed ?? name ?? "") : null;
+  const darkTint = lightTint ? avatarTints.dark[avatarTints.light.findIndex(tint => tint.background === lightTint.background)] : undefined;
   const avatarNode = (
     <span
       {...props}
+      data-tinted={tinted || undefined}
       aria-hidden={decorative || props["aria-hidden"]}
       style={{ ...props.style, ...(action ? {} : layoutStyle), "--hjm-avatar-size": `${diameter}px`,
+        ...(lightTint && darkTint ? { "--hjm-avatar-tint": lightTint.background, "--hjm-avatar-ink": lightTint.content, "--hjm-avatar-tint-dark": darkTint.background, "--hjm-avatar-ink-dark": darkTint.content } : {}),
         "--hjm-avatar-contained-ratio": avatarRecipe.containedImageRatio,
         // Absolute children are placed from the padding edge; subtract the frame border so the offset is from the box.
         "--hjm-avatar-accessory-inset": `${0 - avatarRecipe.accessory.offset - avatarRecipe.frames[frame].borderWidth}px` } as CSSProperties}
       ref={ref}
       className={classNames("hjm-avatar", className)}
-      data-size={size}
+      data-size={portrait === null ? size : undefined}
       data-shape={shape}
       data-image-fit={imageFit}
       data-frame={frame}

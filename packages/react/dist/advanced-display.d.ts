@@ -82,6 +82,8 @@ export type AvatarProps = Omit<HTMLAttributes<HTMLSpanElement>, "children"> & Av
         disabled?: boolean;
     }>;
     src?: string;
+    /** Stable public id that picks the plate colour of initials, so a renamed member keeps it. Omitted, the name picks. */
+    tintSeed?: string;
     /** contain preserves the entire picture inside the shaped frame, including its corners. */
     imageFit?: "cover" | "contain";
     fallback?: ReactNode;

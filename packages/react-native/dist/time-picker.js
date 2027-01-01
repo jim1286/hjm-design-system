@@ -7,7 +7,7 @@ import { timePickerDraft, timePickerItems, timePickerParts, timePickerRowText, t
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { datePickerRecipe } from "@hjmds/design-contracts/components/date-picker";
 import { glyph, opacity as opacityToken, spacing } from "@hjmds/design-contracts/foundations";
-import { FieldLabel, FieldMessage, useFieldControlFrame } from "./internal/field-frame.js";
+import { FieldInsideColumn, FieldMessage, useFieldControlFrame } from "./internal/field-frame.js";
 import { Button } from "./actions.js";
 import { Sheet } from "./overlays.js";
 import { Text } from "./primitives.js";
@@ -18,7 +18,7 @@ import { isWebRenderer } from "./internal/web-a11y.js";
 const clockTime = () => { const now = new Date(); return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`; };
 // React Native Web reports no drag for a mouse, so a wheel there would turn without choosing.
 const defaultSelectionStyle = isWebRenderer ? timePickerRecipe.defaults.selectionStyle : timePickerRecipe.defaults.nativeSelectionStyle;
-export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, ...given }) {
+export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, readoutVisibility = "visible", ...given }) {
     const props = { ...given, value: readTimePickerValue(given.value), selectionStyle };
     if (props.value === null && given.value != null)
         warnUnreadValue("TimePicker", given.value);
@@ -40,7 +40,7 @@ export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, ...giv
     useImperativeHandle(ref, () => ({ settle: () => new Promise(whenSettled) }));
     const triggerRef = useRef(null);
     const locked = !!(disabled || readOnly);
-    const frame = useFieldControlFrame({ invalid: Boolean(error) });
+    const frame = useFieldControlFrame({ invalid: Boolean(error), inside: true });
     // Every value sent and not yet echoed: a fast wheel sends several before the first echo returns, and remembering only
     // the last one took the earlier echoes for outside changes (2026-12-22 Unairplane wheel QA).
     const emitted = useRef([]);
@@ -91,8 +91,8 @@ export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, ...giv
     }
     const shown = value === null ? labels.placeholder : timePickerText(timePickerDraft(value), props);
     const confirm = _jsx(Button, { disabled: locked || resolved === null, onPress: commit, children: labels.confirm });
-    const panel = _jsxs(View, { style: { gap: timePickerRecipe.sectionGap, direction: environment.direction }, children: [_jsx(Text, { fontRole: "ui", accessibilityLiveRegion: "polite", accessibilityLabel: timePickerText(draft, props), style: { textAlign: "center", fontSize: timePickerRecipe.readoutSize, lineHeight: timePickerRecipe.readoutLineHeight, fontVariant: ["tabular-nums"], fontWeight: "500" }, children: timePickerText(draft, props) }), _jsx(View, { style: { flexDirection: "row", gap: timePickerRecipe.gap }, children: parts.map(part => _jsx(TimeColumn, { ref: columns[part], motion: motion, part: part, label: part === "period" ? props.dayPeriod.label : labels[part], draft: draft, latest: latest, options: props, locked: locked, onSelect: next => select(part, next) }, part)) })] });
-    return _jsxs(View, { style: [{ gap: fieldRecipe.label.gap }, layoutStyle], children: [presentation === "inline" ? _jsx(View, { style: dimmed, children: panel }) : _jsxs(_Fragment, { children: [_jsx(FieldLabel, { required: required, ...(disabled ? { disabledOpacity: fieldRecipe.disabledOpacity } : {}), children: labels.label }), _jsxs(Pressable, { ref: triggerRef, accessibilityRole: "button", accessibilityLabel: `${labels.label}, ${shown}`, accessibilityState: { disabled: locked, expanded: open }, disabled: locked, onPress: () => setOpen(true), style: ({ pressed }) => ({ ...frame.style, gap: spacing.xs, opacity: disabled ? fieldRecipe.disabledOpacity : pressed ? opacityToken.pressed : 1 }), children: [_jsx(LucideGlyph, { icon: Clock, size: glyph[datePickerRecipe.sizes.medium.glyph], color: colors.textMuted }), _jsx(Text, { fontRole: "ui", style: { flex: 1, minWidth: 0, color: value === null ? colors.textMuted : colors.textBody, fontVariant: ["tabular-nums"] }, children: shown }), frame.ring] }), _jsx(Sheet, { open: open, onOpenChange: setOpen, title: labels.label, closeLabel: labels.cancel, scrollable: true, returnFocusRef: triggerRef, footer: confirm, ...(safeAreaInsets ? { safeAreaInsets } : {}), children: panel })] }), _jsx(FieldMessage, { ...(error === undefined ? {} : { error }), ...(description === undefined ? {} : { supportText: description }) })] });
+    const panel = _jsxs(View, { style: { gap: timePickerRecipe.sectionGap, direction: environment.direction }, children: [readoutVisibility === "hidden" ? null : _jsx(Text, { fontRole: "ui", accessibilityLiveRegion: "polite", accessibilityLabel: timePickerText(draft, props), style: { textAlign: "center", fontSize: timePickerRecipe.readoutSize, lineHeight: timePickerRecipe.readoutLineHeight, fontVariant: ["tabular-nums"], fontWeight: "500" }, children: timePickerText(draft, props) }), _jsx(View, { style: { flexDirection: "row", gap: timePickerRecipe.gap }, children: parts.map(part => _jsx(TimeColumn, { ref: columns[part], motion: motion, part: part, label: part === "period" ? props.dayPeriod.label : labels[part], draft: draft, latest: latest, options: props, locked: locked, onSelect: next => select(part, next) }, part)) })] });
+    return _jsxs(View, { style: [{ gap: fieldRecipe.label.gap }, layoutStyle], children: [presentation === "inline" ? _jsx(View, { style: dimmed, children: panel }) : _jsxs(_Fragment, { children: [_jsxs(Pressable, { ref: triggerRef, accessibilityRole: "button", accessibilityLabel: `${labels.label}, ${shown}`, accessibilityState: { disabled: locked, expanded: open }, disabled: locked, onPress: () => setOpen(true), style: ({ pressed }) => ({ ...frame.style, gap: spacing.xs, opacity: disabled ? fieldRecipe.disabledOpacity : pressed ? opacityToken.pressed : 1 }), children: [_jsx(LucideGlyph, { icon: Clock, size: glyph[datePickerRecipe.sizes.medium.glyph], color: colors.textMuted }), _jsx(FieldInsideColumn, { label: labels.label, color: frame.labelColor, required: required, children: _jsx(Text, { fontRole: "ui", variant: fieldRecipe.inside.textVariant, style: { color: value === null ? colors.textMuted : colors.textBody, fontVariant: ["tabular-nums"] }, children: shown }) }), frame.ring] }), _jsx(Sheet, { open: open, onOpenChange: setOpen, title: labels.label, closeLabel: labels.cancel, scrollable: true, returnFocusRef: triggerRef, footer: confirm, ...(safeAreaInsets ? { safeAreaInsets } : {}), children: panel })] }), _jsx(FieldMessage, { ...(error === undefined ? {} : { error }), ...(description === undefined ? {} : { supportText: description }) })] });
 }
 function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, onSelect }) {
     const { colors, tokens, environment } = useHjmNativeTheme();

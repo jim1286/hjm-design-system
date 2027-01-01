@@ -11,6 +11,8 @@ import { resolveComboboxInputSync, } from "@hjmds/design-contracts/components/co
 import { formRecipe, } from "@hjmds/design-contracts/components/form";
 import { forwardRef, useCallback, useEffect, useId, useMemo, useRef, useState, } from "react";
 import { Field } from "./forms.js";
+import { FieldInsideStack, fieldInsideClass, isVisibleFieldLabel, ownsPress, pressFieldFrame } from "./internal/field-inside.js";
+import { FieldLabelPlacementContext } from "./internal/slot-contexts.js";
 import { classNames, composeRefs, useControllableState } from "./internal.js";
 import { AnchoredPortal, useAnchoredPopup } from "./portal.js";
 import { ChevronDown } from "lucide";
@@ -34,6 +36,15 @@ function validateOptions(options, component) {
         }
         values.add(option.value);
     }
+}
+/** The label line of the frame opens the list as the select under it does; a browser that refuses leaves it focused. */
+function openNativeSelect(select) {
+    if (!select || select.disabled)
+        return;
+    try {
+        select.showPicker?.();
+    }
+    catch { /* Without a user activation or in a cross-origin frame showPicker throws. */ }
 }
 /** A native select keeps browser keyboard, form, autofill, and mobile picker behavior. */
 export const NativeSelect = forwardRef(function NativeSelect({ id, label, description, error, options, placeholder, value: valueProp, defaultValue = "", onValueChange, size = selectRecipe.defaults.size, density = selectRecipe.defaults.density, fieldClassName, className, layoutStyle, disabled = false, required = false, ...props }, ref) {
@@ -61,7 +72,15 @@ export const NativeSelect = forwardRef(function NativeSelect({ id, label, descri
         if (valueProp === undefined && value !== storedValue)
             setValue(value);
     }, [storedValue, value, valueProp, setValue]);
-    return (_jsx(Field, { controlId: controlId, label: label, description: description, error: error, required: required, disabled: disabled, className: classNames("hjm-select", fieldClassName), ...(layoutStyle === undefined ? {} : { layoutStyle }), "data-size": size, "data-density": density, children: (controlProps) => (_jsxs("div", { className: "hjm-field__control hjm-select__control", children: [_jsxs("select", { ...props, ...controlProps, ref: ref, value: value, className: classNames("hjm-field__input hjm-select__native", className), onChange: (event) => setValue(event.target.value), children: [placeholder !== undefined ? (_jsx("option", { value: "", disabled: required, children: placeholder })) : null, options.map((option) => (_jsx("option", { value: option.value, disabled: option.disabled, children: option.label }, option.value)))] }), _jsx("span", { className: "hjm-select__indicator", "aria-hidden": "true", children: _jsx(LucideGlyph, { node: ChevronDown, size: fieldGlyphSize }) })] })) }));
+    const labelInside = isVisibleFieldLabel(label);
+    return (_jsx(FieldLabelPlacementContext.Provider, { value: labelInside ? "inside" : "above", children: _jsx(Field, { controlId: controlId, label: label, description: description, error: error, required: required, disabled: disabled, className: classNames("hjm-select", fieldClassName), ...(layoutStyle === undefined ? {} : { layoutStyle }), "data-size": size, "data-density": density, children: (controlProps) => {
+                const editor = (_jsxs("select", { ...props, ...controlProps, ref: ref, value: value, className: classNames("hjm-field__input hjm-select__native", className), onChange: (event) => setValue(event.target.value), children: [placeholder !== undefined ? (_jsx("option", { value: "", disabled: required, children: placeholder })) : null, options.map((option) => (_jsx("option", { value: option.value, disabled: option.disabled, children: option.label }, option.value)))] }));
+                return (_jsxs("div", { className: classNames("hjm-field__control hjm-select__control", labelInside && fieldInsideClass), ...(labelInside ? {
+                        onMouseDown: pressFieldFrame,
+                        onClick: (event) => { if (!ownsPress(event))
+                            openNativeSelect(event.currentTarget.querySelector("select")); },
+                    } : {}), children: [labelInside ? _jsx(FieldInsideStack, { label: label, required: required, htmlFor: controlId, children: editor }) : editor, _jsx("span", { className: "hjm-select__indicator", "aria-hidden": "true", children: _jsx(LucideGlyph, { node: ChevronDown, size: fieldGlyphSize }) })] }));
+            } }) }));
 });
 function nextEnabled(items, current, direction) {
     if (items.length === 0)
@@ -250,47 +269,51 @@ export const Combobox = forwardRef(function Combobox({ id, name, label, descript
     };
     const activeItem = activeIndex >= 0 ? filteredItems[activeIndex] : undefined;
     const { pointedAt, followKey } = useActiveRowInView(open && activeItem ? `${controlId}-option-${activeIndex}` : undefined, popupPosition.style.visibility === "visible", loading);
-    return (_jsx(Field, { controlId: controlId, label: label, description: description, error: error, required: required, disabled: disabled, className: classNames("hjm-combobox", fieldClassName), ...(layoutStyle === undefined ? {} : { layoutStyle }), "data-size": size, "data-density": density, "data-state": disabled ? "disabled" : open ? "open" : "closed", children: (controlProps) => (_jsxs("div", { ref: rootRef, className: "hjm-combobox__anchor", onBlur: (event) => {
-                if (!event.currentTarget.contains(event.relatedTarget) &&
-                    !listboxRef.current?.contains(event.relatedTarget))
-                    setOpen(false, "blur");
-            }, children: [_jsxs("div", { ref: controlRef, className: "hjm-field__control hjm-combobox__control", children: [_jsx("input", { ...props, ...controlProps, ref: composeRefs(forwardedRef, inputRef), className: classNames("hjm-field__input hjm-combobox__input", className), value: query, readOnly: readOnly, role: "combobox", autoComplete: autoComplete, "aria-autocomplete": "list", "aria-controls": listboxId, "aria-expanded": open, "aria-activedescendant": open && activeItem ? `${controlId}-option-${activeIndex}` : undefined, onFocus: (event) => {
-                                onFocus?.(event);
-                                if (!event.defaultPrevented &&
-                                    !disabled && !readOnly && openOnFocus &&
-                                    !suppressFocusOpenRef.current)
-                                    setOpen(true, "focus");
-                            }, onBlur: (event) => {
-                                onBlur?.(event);
-                                setTyped(false);
-                            }, onCompositionStart: (event) => {
-                                onCompositionStart?.(event);
-                                setComposing(true);
-                            }, onCompositionEnd: (event) => {
-                                onCompositionEnd?.(event);
-                                setComposing(false);
-                            }, onChange: (event) => {
-                                if (disabled || readOnly)
-                                    return;
-                                // New results are read from the top. Choosing also writes the query, but its list is leaving as it stands.
-                                if (listboxRef.current)
-                                    listboxRef.current.scrollTop = 0;
-                                setQuery(event.target.value);
-                                setTyped(true);
-                                setSelectedValue("");
-                                setOpen(true, "input");
-                                setActiveIndex(-1);
-                            }, onKeyDown: handleKeyDown }), loading ? _jsx("span", { className: "hjm-combobox__spinner", "aria-hidden": "true" }) : null, _jsx("span", { className: "hjm-select__indicator", "aria-hidden": "true", children: _jsx(LucideGlyph, { node: ChevronDown, size: fieldGlyphSize }) })] }), name ? _jsx("input", { type: "hidden", name: name, value: selectedValue }) : null, visible ? (_jsx(AnchoredPortal, { anchorRef: controlRef, ssrFallback: "inline", ...(portalContainer === undefined ? {} : { container: portalContainer }), children: _jsx("div", { ref: setListboxRef, id: listboxId, role: "listbox", ...exitingProps(open), className: "hjm-combobox__listbox", "data-density": density, "aria-label": typeof label === "string" ? label : undefined, "aria-busy": loading || undefined, "data-placement": popupPosition.placement, "data-align": popupPosition.align, style: { ...popupPosition.style, "--hjm-anchored-row-height": `${menuRecipe.presentations.anchored.rowHeight}px` }, children: loading ? (_jsx("div", { className: "hjm-combobox__message", role: "status", children: _jsx("span", { className: "hjm-visually-hidden", children: loadingMessage }) })) : shownItems.length === 0 ? (_jsx("div", { className: "hjm-combobox__message", children: emptyMessage })) : (shownItems.map((item, index) => (_jsxs("div", { id: `${controlId}-option-${index}`, role: "option", "aria-selected": item.value === selectedValue, "aria-disabled": item.disabled || undefined, 
-                            // Shared selection treatments (selectionTreatmentContract): the committed value is the trailing
-                            // check only; the keyboard/pointer candidate (`data-active`) draws the brand inset ring.
-                            className: "hjm-combobox__option hjm-selection-row", "data-active": (!item.disabled && index === activeIndex) || undefined, "data-state": item.disabled
-                                ? "disabled"
-                                : index === activeIndex
-                                    ? "active"
-                                    : item.value === selectedValue
-                                        ? "selected"
-                                        : "idle", onMouseDown: (event) => event.preventDefault(), onMouseMove: (event) => { if (!item.disabled && pointedAt(event, `${controlId}-option-${index}`))
-                                setActiveIndex(index); }, onClick: () => selectItem(item), children: [_jsx("span", { className: "hjm-combobox__option-label", children: item.label }), _jsx(ChosenMark, { selected: item.value === selectedValue })] }, item.value)))) }) })) : null] })) }));
+    const labelInside = isVisibleFieldLabel(label);
+    return (_jsx(FieldLabelPlacementContext.Provider, { value: labelInside ? "inside" : "above", children: _jsx(Field, { controlId: controlId, label: label, description: description, error: error, required: required, disabled: disabled, className: classNames("hjm-combobox", fieldClassName), ...(layoutStyle === undefined ? {} : { layoutStyle }), "data-size": size, "data-density": density, "data-state": disabled ? "disabled" : open ? "open" : "closed", children: (controlProps) => {
+                const editor = (_jsx("input", { ...props, ...controlProps, ref: composeRefs(forwardedRef, inputRef), className: classNames("hjm-field__input hjm-combobox__input", className), value: query, readOnly: readOnly, role: "combobox", autoComplete: autoComplete, "aria-autocomplete": "list", "aria-controls": listboxId, "aria-expanded": open, "aria-activedescendant": open && activeItem ? `${controlId}-option-${activeIndex}` : undefined, onFocus: (event) => {
+                        onFocus?.(event);
+                        if (!event.defaultPrevented &&
+                            !disabled && !readOnly && openOnFocus &&
+                            !suppressFocusOpenRef.current)
+                            setOpen(true, "focus");
+                    }, onBlur: (event) => {
+                        onBlur?.(event);
+                        setTyped(false);
+                    }, onCompositionStart: (event) => {
+                        onCompositionStart?.(event);
+                        setComposing(true);
+                    }, onCompositionEnd: (event) => {
+                        onCompositionEnd?.(event);
+                        setComposing(false);
+                    }, onChange: (event) => {
+                        if (disabled || readOnly)
+                            return;
+                        // New results are read from the top. Choosing also writes the query, but its list is leaving as it stands.
+                        if (listboxRef.current)
+                            listboxRef.current.scrollTop = 0;
+                        setQuery(event.target.value);
+                        setTyped(true);
+                        setSelectedValue("");
+                        setOpen(true, "input");
+                        setActiveIndex(-1);
+                    }, onKeyDown: handleKeyDown }));
+                return (_jsxs("div", { ref: rootRef, className: "hjm-combobox__anchor", onBlur: (event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget) &&
+                            !listboxRef.current?.contains(event.relatedTarget))
+                            setOpen(false, "blur");
+                    }, children: [_jsxs("div", { ref: controlRef, className: classNames("hjm-field__control hjm-combobox__control", labelInside && fieldInsideClass), ...(labelInside ? { onMouseDown: pressFieldFrame } : {}), children: [labelInside ? _jsx(FieldInsideStack, { label: label, required: required, htmlFor: controlId, children: editor }) : editor, loading ? _jsx("span", { className: "hjm-combobox__spinner", "aria-hidden": "true" }) : null, _jsx("span", { className: "hjm-select__indicator", "aria-hidden": "true", children: _jsx(LucideGlyph, { node: ChevronDown, size: fieldGlyphSize }) })] }), name ? _jsx("input", { type: "hidden", name: name, value: selectedValue }) : null, visible ? (_jsx(AnchoredPortal, { anchorRef: controlRef, ssrFallback: "inline", ...(portalContainer === undefined ? {} : { container: portalContainer }), children: _jsx("div", { ref: setListboxRef, id: listboxId, role: "listbox", ...exitingProps(open), className: "hjm-combobox__listbox", "data-density": density, "aria-label": typeof label === "string" ? label : undefined, "aria-busy": loading || undefined, "data-placement": popupPosition.placement, "data-align": popupPosition.align, style: { ...popupPosition.style, "--hjm-anchored-row-height": `${menuRecipe.presentations.anchored.rowHeight}px` }, children: loading ? (_jsx("div", { className: "hjm-combobox__message", role: "status", children: _jsx("span", { className: "hjm-visually-hidden", children: loadingMessage }) })) : shownItems.length === 0 ? (_jsx("div", { className: "hjm-combobox__message", children: emptyMessage })) : (shownItems.map((item, index) => (_jsxs("div", { id: `${controlId}-option-${index}`, role: "option", "aria-selected": item.value === selectedValue, "aria-disabled": item.disabled || undefined, 
+                                    // Shared selection treatments (selectionTreatmentContract): the committed value is the trailing
+                                    // check only; the keyboard/pointer candidate (`data-active`) draws the brand inset ring.
+                                    className: "hjm-combobox__option hjm-selection-row", "data-active": (!item.disabled && index === activeIndex) || undefined, "data-state": item.disabled
+                                        ? "disabled"
+                                        : index === activeIndex
+                                            ? "active"
+                                            : item.value === selectedValue
+                                                ? "selected"
+                                                : "idle", onMouseDown: (event) => event.preventDefault(), onMouseMove: (event) => { if (!item.disabled && pointedAt(event, `${controlId}-option-${index}`))
+                                        setActiveIndex(index); }, onClick: () => selectItem(item), children: [_jsx("span", { className: "hjm-combobox__option-label", children: item.label }), _jsx(ChosenMark, { selected: item.value === selectedValue })] }, item.value)))) }) })) : null] }));
+            } }) }));
 });
 export const Form = forwardRef(function Form({ onSubmit, busy = false, formError, actions, density = formRecipe.defaults.density, className, children, layoutStyle, ...props }, ref) {
     const [submitting, setSubmitting] = useState(false);

@@ -24,12 +24,13 @@ it("keeps ruling in host units outside motion and preserves a focused draft acro
     expect(animation).not.toHaveBeenCalled();
   } finally { await act(() => root.unmount()); host.remove(); animation.mockRestore(); }
 });
-it("propagates the paper canvas through a public screen and removes it in a neutral profile", async () => {
+it("propagates a product canvas through a public screen and removes it in the default profile", async () => {
   const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
-  const render = (preset: "paper" | "neutral") => act(() => root.render(<HjmProvider designProfile={defineHjmDesignProfile({ extends: preset })}><OverviewScreen title="Notes" toolbarLabel="Note tools" toolbar={<TextField label="Draft" defaultValue="initial" />} items={[{ id: "one", children: "One" }]} /></HjmProvider>));
+  const ruled = defineHjmDesignProfile({ id: "ruled", material: { canvas: { layers: ["ruled"], active: false } } });
+  const render = (profile: typeof ruled) => act(() => root.render(<HjmProvider designProfile={profile}><OverviewScreen title="Notes" toolbarLabel="Note tools" toolbar={<TextField label="Draft" defaultValue="initial" />} items={[{ id: "one", children: "One" }]} /></HjmProvider>));
   try {
-    await render("paper"); const input = host.querySelector("input")!; await act(() => { input.value = "kept"; });
+    await render(ruled); const input = host.querySelector("input")!; await act(() => { input.value = "kept"; });
     expect(host.querySelector('[data-hjm-effect-layer="ruled"]')).not.toBeNull();
-    await render("neutral"); expect(host.querySelector('[data-hjm-effect-layer="ruled"]')).toBeNull(); expect(host.querySelector("input")).toBe(input); expect(input.value).toBe("kept");
+    await render(defineHjmDesignProfile()); expect(host.querySelector('[data-hjm-effect-layer="ruled"]')).toBeNull(); expect(host.querySelector("input")).toBe(input); expect(input.value).toBe("kept");
   } finally { await act(() => root.unmount()); host.remove(); }
 });

@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { StatusBar, StyleSheet, View } from "react-native";
 import Animated, { Easing, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { sceneSeg } from "@hjmds/design-contracts/components/scripted-scene";
+
+/** A ScriptedScene's helpers, under the names launch pictures already use. */
+export { sceneBump as launchBump, sceneOvershoot as launchOvershoot, sceneSeg as launchPart } from "@hjmds/design-contracts/components/scripted-scene";
 
 /**
  * The launch animation's shell. The system splash can only be a still picture, so an app keeps it up, draws the same
@@ -20,21 +24,6 @@ export const launchTiming = {
   pictureLimit: 1000,
 } as const;
 
-/** How far `t` is through `from`..`to`, held to 0..1. */
-export function launchPart(t: number, from: number, to: number): number {
-  "worklet";
-  return Math.min(1, Math.max(0, (t - from) / (to - from)));
-}
-/** Up and back down once over `from`..`to`: 0 at both ends, 1 in the middle. */
-export function launchBump(t: number, from: number, to: number): number {
-  "worklet";
-  return Math.sin(Math.PI * launchPart(t, from, to));
-}
-/** Ease-out that runs a little past 1 and settles back on it. */
-export function launchOvershoot(p: number): number {
-  "worklet";
-  return 1 + 2.5 * (p - 1) ** 3 + 1.5 * (p - 1) ** 2;
-}
 /** Whether to leave now: the scene is told (or was touched away) and the app is ready, or time is up. */
 export function launchShouldLeave(t: number, ready: boolean, skipped: boolean): boolean {
   "worklet";
@@ -43,7 +32,7 @@ export function launchShouldLeave(t: number, ready: boolean, skipped: boolean): 
 /** How solid the ground still is while leaving. */
 function groundOpacity(leave: number): number {
   "worklet";
-  return 1 - launchPart(leave, 0.15, 1);
+  return 1 - sceneSeg(leave, 0.15, 1);
 }
 
 export type LaunchClock = Readonly<{

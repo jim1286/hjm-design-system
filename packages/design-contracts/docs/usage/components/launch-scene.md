@@ -21,6 +21,7 @@
 | 상황 | 대신 쓸 것 |
 | --- | --- |
 | 데이터를 불러오는 동안의 표시 | [Skeleton](skeleton.md) |
+| 앱을 쓰는 중에 한 번 보여 주는 장면(발권·편지 열기·보내기) | [ScriptedScene](scripted-scene.md) |
 
 ## 공개 이름과 import
 

@@ -8,19 +8,21 @@ import { passwordFieldRecipe, resolvePasswordFieldDescriptor, } from "@hjmds/des
 import { getOtpFieldSlotValues, otpFieldRecipe, resolveOtpFieldValue, } from "@hjmds/design-contracts/components/otp-field";
 import { resolveCharacterCount, resolveCharacterCountMaxLength, shouldAnnounceCharacterCount, } from "@hjmds/design-contracts/character-count";
 import { forwardRef, useContext, useEffect, useId, useLayoutEffect, useRef, useState, } from "react";
-import { FieldDisabledOpacityContext } from "./internal/slot-contexts.js";
+import { FieldDisabledOpacityContext, FieldLabelPlacementContext } from "./internal/slot-contexts.js";
+import { FieldInsideStack, fieldInsideClass, isVisibleFieldLabel, pressFieldFrame } from "./internal/field-inside.js";
 import { composeRefs, classNames, isAriaInvalid, useControllableState } from "./internal.js";
 import { useInitialFocusTarget } from "./internal/initial-focus.js";
 import { Icon } from "./supplemental-display.js";
 import { FieldError } from "./internal/field-error.js";
 import { X } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
-function FieldFrame({ controlId, label, description, error, descriptionId, errorId, required = false, disabled = false, focused = false, invalid = false, variant = fieldRecipe.defaults.variant, shape = fieldRecipe.defaults.shape, align = fieldRecipe.defaults.align, disabledOpacity, className, children, layoutStyle, style, ...props }) {
+function FieldFrame({ controlId, label, description, error, descriptionId, errorId, required = false, disabled = false, focused = false, invalid = false, variant = fieldRecipe.defaults.variant, shape = fieldRecipe.defaults.shape, align = fieldRecipe.defaults.align, disabledOpacity, labelInside = false, className, children, layoutStyle, style, ...props }) {
     // A grouped field may reference one external error; aria-invalid must still
     // use the invalid recipe even when no inline error copy is repeated.
     const state = disabled ? "disabled" : error || invalid ? "invalid" : focused ? "focused" : "idle";
     const inheritedOpacity = useContext(FieldDisabledOpacityContext);
     const recipeOpacity = disabledOpacity ?? inheritedOpacity;
+    const placement = useContext(FieldLabelPlacementContext);
     return (_jsxs("div", { ...props, 
         // The stylesheet fades the label and control with --hjm-field-disabled-opacity
         // (theme value: fieldRecipe.disabledOpacity); a component recipe value is set
@@ -31,7 +33,7 @@ function FieldFrame({ controlId, label, description, error, descriptionId, error
             ...(disabled && recipeOpacity !== undefined
                 ? { "--hjm-field-disabled-opacity": recipeOpacity }
                 : {}),
-        }, className: classNames("hjm-field", className), "data-state": state, "data-invalid": Boolean(error || invalid) || undefined, "data-variant": variant, "data-shape": shape, "data-align": align, children: [label !== undefined && label !== null ? (_jsxs("label", { className: "hjm-field__label", htmlFor: controlId, children: [label, required ? _jsx("span", { "aria-hidden": "true", children: " *" }) : null] })) : null, children, description ? (_jsx("div", { id: descriptionId, className: "hjm-field__description", children: description })) : null, _jsx(FieldError, { id: errorId, error: error })] }));
+        }, className: classNames("hjm-field", className), "data-state": state, "data-invalid": Boolean(error || invalid) || undefined, "data-variant": variant, "data-shape": shape, "data-align": align, children: [label !== undefined && label !== null && !labelInside && placement !== "inside" ? (_jsxs("label", { className: "hjm-field__label", htmlFor: controlId, children: [label, required ? _jsx("span", { "aria-hidden": "true", children: " *" }) : null] })) : null, children, description ? (_jsx("div", { id: descriptionId, className: "hjm-field__description", children: description })) : null, _jsx(FieldError, { id: errorId, error: error })] }));
 }
 /** Generic frame for custom native controls; `controlId` keeps the label explicit. */
 export function Field({ controlId, description, error, required = false, disabled = false, children, ...props }) {
@@ -117,6 +119,8 @@ export const TextField = forwardRef(function TextField({ id, label, description,
     const [countedValue, setDraft] = useDraftValue(props.value, props.defaultValue);
     const count = useCharacterCount(characterCount, countedValue, ownMaxLength);
     const countId = `${ids.controlId}-count`;
+    const placement = useContext(FieldLabelPlacementContext);
+    const labelInside = placement !== "above" && isVisibleFieldLabel(label);
     const control = useRef(null);
     useInitialFocusTarget(control, initialFocusTarget);
     const handleFocus = (event) => {
@@ -127,11 +131,12 @@ export const TextField = forwardRef(function TextField({ id, label, description,
         setFocused(false);
         onBlur?.(event);
     };
-    return (_jsxs(FieldFrame, { controlId: ids.controlId, label: label, description: description, error: error, required: required ?? false, disabled: disabled ?? false, focused: focused, invalid: isAriaInvalid(ariaInvalid) || count.state?.status === "over", variant: variant ?? fieldRecipe.defaults.variant, shape: shape ?? fieldRecipe.defaults.shape, align: align ?? fieldRecipe.defaults.align, className: fieldClassName, ...(layoutStyle === undefined ? {} : { layoutStyle }), ...(description ? { descriptionId: ids.descriptionId } : {}), ...(error ? { errorId: ids.errorId } : {}), children: [_jsxs("div", { className: "hjm-field__control", children: [leading ? _jsx("span", { className: "hjm-field__affix", children: leading }) : null, _jsx("input", { ...props, ref: composeRefs(control, ref), id: ids.controlId, className: classNames("hjm-field__input", className), required: required, disabled: disabled, ...(count.maxLength === undefined ? {} : { maxLength: count.maxLength }), "aria-invalid": error || count.state?.status === "over" ? true : ariaInvalid, "aria-label": ariaLabel, "aria-describedby": describedBy([ariaDescribedBy, count.state ? countId : undefined].filter(Boolean).join(" ") || undefined, description, error, ids.descriptionId, ids.errorId), onFocus: handleFocus, onBlur: handleBlur, onChange: (event) => {
-                            setDraft(event.currentTarget.value);
-                            onChange?.(event);
-                            onValueChange?.(event.currentTarget.value);
-                        } }), trailing ? _jsx("span", { className: "hjm-field__affix", children: trailing }) : null] }), count.state ? _jsx(CharacterCountRow, { id: countId, state: count.state, announcement: count.announcement }) : null] }));
+    const editor = (_jsx("input", { ...props, ref: composeRefs(control, ref), id: ids.controlId, className: classNames("hjm-field__input", className), required: required, disabled: disabled, ...(count.maxLength === undefined ? {} : { maxLength: count.maxLength }), "aria-invalid": error || count.state?.status === "over" ? true : ariaInvalid, "aria-label": ariaLabel, "aria-describedby": describedBy([ariaDescribedBy, count.state ? countId : undefined].filter(Boolean).join(" ") || undefined, description, error, ids.descriptionId, ids.errorId), onFocus: handleFocus, onBlur: handleBlur, onChange: (event) => {
+            setDraft(event.currentTarget.value);
+            onChange?.(event);
+            onValueChange?.(event.currentTarget.value);
+        } }));
+    return (_jsxs(FieldFrame, { controlId: ids.controlId, label: label, labelInside: labelInside, description: description, error: error, required: required ?? false, disabled: disabled ?? false, focused: focused, invalid: isAriaInvalid(ariaInvalid) || count.state?.status === "over", variant: variant ?? fieldRecipe.defaults.variant, shape: shape ?? fieldRecipe.defaults.shape, align: align ?? fieldRecipe.defaults.align, className: fieldClassName, ...(layoutStyle === undefined ? {} : { layoutStyle }), ...(description ? { descriptionId: ids.descriptionId } : {}), ...(error ? { errorId: ids.errorId } : {}), children: [_jsxs("div", { className: classNames("hjm-field__control", labelInside && fieldInsideClass), ...(labelInside ? { onMouseDown: pressFieldFrame } : {}), children: [leading ? _jsx("span", { className: "hjm-field__affix", children: leading }) : null, labelInside ? _jsx(FieldInsideStack, { label: label, required: required ?? false, htmlFor: ids.controlId, children: editor }) : editor, trailing ? _jsx("span", { className: "hjm-field__affix", children: trailing }) : null] }), count.state ? _jsx(CharacterCountRow, { id: countId, state: count.state, announcement: count.announcement }) : null] }));
 });
 export const TextArea = forwardRef(function TextArea({ id, label, description, error, required, disabled, variant, shape, trailing, leadingAction, align, fieldClassName, className, onFocus, onBlur, "aria-describedby": ariaDescribedBy, "aria-invalid": ariaInvalid, "aria-label": ariaLabel, minVisibleLines, maxVisibleLines, contentFontFamily, style, layoutStyle, initialFocusTarget, characterCount, maxLength: ownMaxLength, onChange, ...props }, ref) {
     const ids = useFieldIds(id);
@@ -140,6 +145,8 @@ export const TextArea = forwardRef(function TextArea({ id, label, description, e
     const [countedValue, setDraft] = useDraftValue(props.value, props.defaultValue);
     const count = useCharacterCount(characterCount, countedValue, ownMaxLength);
     const countId = `${ids.controlId}-count`;
+    const placement = useContext(FieldLabelPlacementContext);
+    const labelInside = placement !== "above" && isVisibleFieldLabel(label);
     const control = useRef(null);
     useInitialFocusTarget(control, initialFocusTarget);
     // Bounds are expressed in lines so the recipe keeps line height and padding.
@@ -151,16 +158,17 @@ export const TextArea = forwardRef(function TextArea({ id, label, description, e
             ? {}
             : { "--hjm-field-max-visible-lines": maxVisibleLines }),
     };
-    return (_jsxs(FieldFrame, { controlId: ids.controlId, label: label, description: description, error: error, required: required ?? false, disabled: disabled ?? false, focused: focused, invalid: isAriaInvalid(ariaInvalid) || count.state?.status === "over", variant: variant ?? fieldRecipe.defaults.variant, shape: shape ?? fieldRecipe.defaults.shape, align: align ?? fieldRecipe.defaults.align, className: fieldClassName, ...(layoutStyle === undefined ? {} : { layoutStyle }), ...(description ? { descriptionId: ids.descriptionId } : {}), ...(error ? { errorId: ids.errorId } : {}), children: [_jsxs("div", { className: "hjm-field__control hjm-field__control--multiline", children: [leadingAction ? _jsx("span", { className: "hjm-field__leading", children: leadingAction }) : null, _jsx("textarea", { ...props, ref: composeRefs(control, ref), id: ids.controlId, className: classNames("hjm-field__input", className), style: { ...style, ...lineBounds, ...(contentFontFamily ? { fontFamily: contentFontFamily } : {}) }, required: required, disabled: disabled, ...(count.maxLength === undefined ? {} : { maxLength: count.maxLength }), "aria-invalid": error || count.state?.status === "over" ? true : ariaInvalid, "aria-label": ariaLabel, "aria-describedby": describedBy([ariaDescribedBy, count.state ? countId : undefined].filter(Boolean).join(" ") || undefined, description, error, ids.descriptionId, ids.errorId), onChange: (event) => {
-                            setDraft(event.currentTarget.value);
-                            onChange?.(event);
-                        }, onFocus: (event) => {
-                            setFocused(true);
-                            onFocus?.(event);
-                        }, onBlur: (event) => {
-                            setFocused(false);
-                            onBlur?.(event);
-                        } }), trailing ? _jsx("span", { className: "hjm-field__trailing", children: trailing }) : null] }), count.state ? _jsx(CharacterCountRow, { id: countId, state: count.state, announcement: count.announcement }) : null] }));
+    const editor = (_jsx("textarea", { ...props, ref: composeRefs(control, ref), id: ids.controlId, className: classNames("hjm-field__input", className), style: { ...style, ...lineBounds, ...(contentFontFamily ? { fontFamily: contentFontFamily } : {}) }, required: required, disabled: disabled, ...(count.maxLength === undefined ? {} : { maxLength: count.maxLength }), "aria-invalid": error || count.state?.status === "over" ? true : ariaInvalid, "aria-label": ariaLabel, "aria-describedby": describedBy([ariaDescribedBy, count.state ? countId : undefined].filter(Boolean).join(" ") || undefined, description, error, ids.descriptionId, ids.errorId), onChange: (event) => {
+            setDraft(event.currentTarget.value);
+            onChange?.(event);
+        }, onFocus: (event) => {
+            setFocused(true);
+            onFocus?.(event);
+        }, onBlur: (event) => {
+            setFocused(false);
+            onBlur?.(event);
+        } }));
+    return (_jsxs(FieldFrame, { controlId: ids.controlId, label: label, labelInside: labelInside, description: description, error: error, required: required ?? false, disabled: disabled ?? false, focused: focused, invalid: isAriaInvalid(ariaInvalid) || count.state?.status === "over", variant: variant ?? fieldRecipe.defaults.variant, shape: shape ?? fieldRecipe.defaults.shape, align: align ?? fieldRecipe.defaults.align, className: fieldClassName, ...(layoutStyle === undefined ? {} : { layoutStyle }), ...(description ? { descriptionId: ids.descriptionId } : {}), ...(error ? { errorId: ids.errorId } : {}), children: [_jsxs("div", { className: classNames("hjm-field__control hjm-field__control--multiline", labelInside && fieldInsideClass), ...(labelInside ? { onMouseDown: pressFieldFrame } : {}), children: [leadingAction ? _jsx("span", { className: "hjm-field__leading", children: leadingAction }) : null, labelInside ? _jsx(FieldInsideStack, { label: label, required: required ?? false, htmlFor: ids.controlId, children: editor }) : editor, trailing ? _jsx("span", { className: "hjm-field__trailing", children: trailing }) : null] }), count.state ? _jsx(CharacterCountRow, { id: countId, state: count.state, announcement: count.announcement }) : null] }));
 });
 export const SearchField = forwardRef(function SearchField({ value: valueProp, defaultValue = "", onValueChange, onChange, size = searchFieldRecipe.defaults.size, clearLabel, onClear, loading = false, renderSearchIcon, renderClearIcon, renderLoadingIndicator, leading, trailing, fieldClassName, disabled, "aria-busy": ariaBusy, ...props }, forwardedRef) {
     const [value, setValue] = useControllableState({
@@ -174,14 +182,14 @@ export const SearchField = forwardRef(function SearchField({ value: valueProp, d
         size: iconRecipe.sizes[searchFieldRecipe.sizes[size].glyph],
     };
     const canClear = value.length > 0 && !disabled && !props.readOnly;
-    return (_jsx(FieldDisabledOpacityContext.Provider, { value: searchFieldRecipe.states.disabledOpacity, children: _jsx(TextField, { ...props, ref: composeRefs(inputRef, forwardedRef), type: "search", value: value, "data-size": size, "data-loading": loading || undefined, disabled: disabled, "aria-busy": loading || ariaBusy || undefined, fieldClassName: classNames("hjm-search-field", fieldClassName), leading: leading ?? (renderSearchIcon ? renderSearchIcon(iconAppearance) : undefined), onChange: (event) => {
-                setValue(event.currentTarget.value);
-                onChange?.(event);
-            }, trailing: loading ? (_jsx("span", { className: "hjm-search-field__spinner", "aria-hidden": "true", style: { inlineSize: iconAppearance.size, blockSize: iconAppearance.size }, children: renderLoadingIndicator?.(iconAppearance) })) : canClear ? (_jsx("button", { type: "button", className: "hjm-search-field__clear", style: fieldEndOverhang(searchFieldRecipe.sizes[size].clearDiameter, iconAppearance.size), "aria-label": clearLabel, onMouseDown: (event) => event.preventDefault(), onClick: () => {
-                    setValue("");
-                    onClear?.();
-                    inputRef.current?.focus();
-                }, children: renderClearIcon?.(iconAppearance) ?? _jsx(LucideGlyph, { node: X, size: iconAppearance.size }) })) : trailing }) }));
+    return (_jsx(FieldDisabledOpacityContext.Provider, { value: searchFieldRecipe.states.disabledOpacity, children: _jsx(FieldLabelPlacementContext.Provider, { value: "above", children: _jsx(TextField, { ...props, ref: composeRefs(inputRef, forwardedRef), type: "search", value: value, "data-size": size, "data-loading": loading || undefined, disabled: disabled, "aria-busy": loading || ariaBusy || undefined, fieldClassName: classNames("hjm-search-field", fieldClassName), leading: leading ?? (renderSearchIcon ? renderSearchIcon(iconAppearance) : undefined), onChange: (event) => {
+                    setValue(event.currentTarget.value);
+                    onChange?.(event);
+                }, trailing: loading ? (_jsx("span", { className: "hjm-search-field__spinner", "aria-hidden": "true", style: { inlineSize: iconAppearance.size, blockSize: iconAppearance.size }, children: renderLoadingIndicator?.(iconAppearance) })) : canClear ? (_jsx("button", { type: "button", className: "hjm-search-field__clear", style: fieldEndOverhang(searchFieldRecipe.sizes[size].clearDiameter, iconAppearance.size), "aria-label": clearLabel, onMouseDown: (event) => event.preventDefault(), onClick: () => {
+                        setValue("");
+                        onClear?.();
+                        inputRef.current?.focus();
+                    }, children: renderClearIcon?.(iconAppearance) ?? _jsx(LucideGlyph, { node: X, size: iconAppearance.size }) })) : trailing }) }) }));
 });
 /** Password input with an independently controlled, selection-safe reveal action. */
 export const PasswordField = forwardRef(function PasswordField({ value: valueProp, defaultValue = "", onValueChange, onChange, revealed: revealedProp, defaultRevealed = false, onRevealedChange, autofillHint, revealLabel, concealLabel, size = passwordFieldRecipe.defaults.size, renderToggleIcon, fieldClassName, className, disabled, readOnly, ...props }, forwardedRef) {

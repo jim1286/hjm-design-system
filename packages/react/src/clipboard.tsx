@@ -2,6 +2,7 @@
 
 import { forwardRef, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, IconButton, type ButtonProps, type IconButtonProps } from "./actions.js";
+import { IconTransition } from "./icon-transition.js";
 import { Icon } from "./supplemental-display.js";
 
 // `onCopy` also names the DOM clipboard event handler on ButtonProps; intersected, the
@@ -25,14 +26,12 @@ type ClipboardCopyOptions = Readonly<{ value: string; feedbackDuration: number; 
 /** One copy state machine for the labelled and the icon presentation. */
 function useClipboardCopy({ value, feedbackDuration, onCopy, onCopyError }: ClipboardCopyOptions) {
   const [copied, setCopied] = useState(false);
-  const [copying, setCopying] = useState(false);
   const pending = useRef(false);
   const generation = useRef(0);
   const mounted = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
     mounted.current = true;
-    setCopying(pending.current);
     return () => {
       mounted.current = false;
       generation.current += 1;
@@ -50,11 +49,10 @@ function useClipboardCopy({ value, feedbackDuration, onCopy, onCopyError }: Clip
   const copy = useCallback(async () => {
     // OS clipboard promises cannot be cancelled. A per-value generation ignores
     // obsolete feedback/callbacks instead of announcing an old source as copied.
-    // A ref also closes the gap before React paints the unavailable busy button.
+    // The ref alone keeps it single flight: the write takes a moment too short to show as busy (2027-01-01).
     if (!mounted.current || pending.current) return;
     const request = ++generation.current;
     pending.current = true;
-    setCopying(true);
     setCopied(false);
     if (timer.current !== undefined) clearTimeout(timer.current);
     try {
@@ -72,13 +70,11 @@ function useClipboardCopy({ value, feedbackDuration, onCopy, onCopyError }: Clip
       // Keep the OS write single-flight across value changes as well: starting a
       // second write early could let the first overwrite its clipboard contents.
       pending.current = false;
-      if (mounted.current) setCopying(false);
     }
   }, [value, feedbackDuration, onCopy, onCopyError]);
 
-  return { copied, copying, copy };
+  return { copied, copy };
 }
-
 
 /**
  * Copying is three things products kept re-deriving: the async clipboard call,
@@ -94,11 +90,14 @@ export const ClipboardButton = forwardRef<HTMLButtonElement, ClipboardButtonProp
     { value, labels, feedbackDuration = defaultFeedbackDuration, onCopy, onCopyError, tone = "secondary", ...props },
     forwardedRef,
   ) {
-    const { copied, copying, copy } = useClipboardCopy({ value, feedbackDuration, onCopy, onCopyError });
+    const { copied, copy } = useClipboardCopy({ value, feedbackDuration, onCopy, onCopyError });
+    // Button's completion keeps the width and draws the check; it takes text only, so a label with its own elements swaps.
+    const textLabels = typeof labels.idle === "string" && typeof labels.copied === "string" ? { idle: labels.idle, copied: labels.copied } : null;
     return (
       <>
-        <Button {...props} tone={tone} loading={props.loading || copying} ref={forwardedRef} onClick={() => { void copy(); }}>
-          {copied ? labels.copied : labels.idle}
+        <Button {...props} tone={tone} ref={forwardedRef} onClick={() => { void copy(); }}
+          {...(textLabels ? { completion: { confirmed: copied, label: textLabels.copied } } : {})}>
+          {textLabels ? textLabels.idle : copied ? labels.copied : labels.idle}
         </Button>
         {/* The state change is announced, not only painted. */}
         <span role="status" className="hjm-visually-hidden">{copied ? labels.copied : ""}</span>
@@ -126,11 +125,11 @@ export const ClipboardIconButton = forwardRef<HTMLButtonElement, ClipboardIconBu
     { value, labels, feedbackDuration = defaultFeedbackDuration, onCopy, onCopyError, tone = "ghost", ...props },
     forwardedRef,
   ) {
-    const { copied, copying, copy } = useClipboardCopy({ value, feedbackDuration, onCopy, onCopyError });
+    const { copied, copy } = useClipboardCopy({ value, feedbackDuration, onCopy, onCopyError });
     return (
       <>
-        <IconButton {...props} tone={tone} label={copied ? labels.copied : labels.idle} loading={props.loading || copying} ref={forwardedRef} onClick={() => { void copy(); }}>
-          <Icon name={copied ? "check" : "copy"} />
+        <IconButton {...props} tone={tone} label={copied ? labels.copied : labels.idle} ref={forwardedRef} onClick={() => { void copy(); }}>
+          <IconTransition stateKey={copied ? "copied" : "copy"}><Icon name={copied ? "check" : "copy"} /></IconTransition>
         </IconButton>
         <span role="status" className="hjm-visually-hidden">{copied ? labels.copied : ""}</span>
       </>

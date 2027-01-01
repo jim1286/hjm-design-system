@@ -1,4 +1,4 @@
-import { THEMES, accentFill } from "./colors.js";
+import { THEMES, accentFill, compositeColor } from "./colors.js";
 const readable = ["text", "textBody", "textMuted", "textSub", "contentBrand", "danger"];
 const surfaces = ["bg", "surface"];
 export const paletteContrastRules = [
@@ -31,6 +31,10 @@ export function contrastRatio(foreground, background) {
     const b = luminance(background);
     return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
+/** Which theme a resolved palette belongs to, for callers that hold only the palette. */
+export function resolvePaletteTheme(palette) {
+    return contrastRatio(palette.bg, "#000000") >= contrastRatio(palette.bg, "#ffffff") ? "light" : "dark";
+}
 /** Fixed status fills remain outside the product palette, but participate in the same report. */
 export function resolveContrastBackground(palette, key) {
     return key.startsWith("accentFill.") ? accentFill[key.slice("accentFill.".length)] : palette[key];
@@ -45,15 +49,35 @@ export function checkPaletteContrast(palette) {
     }
     return findings;
 }
+/**
+ * A product palette over its base. A product that names its brand but not `surfaceSelected` gets the tint of its own
+ * brand: the base's would put HJM blue behind another brand's chosen chip. The tint thins until every text role reads on it.
+ */
+export function mergeBrandPalette(base, override) {
+    if (override === undefined)
+        return base;
+    const merged = { ...base, ...override };
+    if (override.surfaceSelected !== undefined || (override.contentBrand === undefined && override.surface === undefined))
+        return merged;
+    // Validation of malformed colours belongs to the caller, which reports the role by name.
+    if (![...readable.map(key => merged[key]), merged.surface].every(value => sixDigitHex.test(value)))
+        return merged;
+    for (const share of [0.12, 0.1, 0.08, 0.06, 0.04]) {
+        const tint = compositeColor(merged.contentBrand, share, merged.surface);
+        if (readable.every(key => contrastRatio(merged[key], tint) >= 4.5))
+            return { ...merged, surfaceSelected: tint };
+    }
+    return { ...merged, surfaceSelected: merged.surface };
+}
 /** Checks a `brandPalette` the way the Provider applies it: each theme merged over the HJM defaults. */
 export function checkBrandPaletteContrast(brandPalette) {
     return {
-        light: checkPaletteContrast({ ...THEMES.light, ...brandPalette.light }),
-        dark: checkPaletteContrast({ ...THEMES.dark, ...brandPalette.dark }),
+        light: checkPaletteContrast(mergeBrandPalette(THEMES.light, brandPalette.light)),
+        dark: checkPaletteContrast(mergeBrandPalette(THEMES.dark, brandPalette.dark)),
     };
 }
 /** Shared whole-surface fill adaptation. This palette-only entry keeps ordinary
- * renderer imports independent of the optional preset registry/effect descriptors.
+ * renderer imports independent of the optional profile/effect descriptors.
  * The supported 0.85..1 interval keeps readable foregrounds outside the backdrop
  * luminance interval; testing its black/white endpoints bounds any opaque backdrop.
  * See docs/design-profile.md for why a reference card's low alpha is not copied. */

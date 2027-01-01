@@ -18,6 +18,9 @@ export type CompletionScreenProps = Omit<CompletionScreenDescriptor, "status"> &
     as?: NonNullable<ScreenLayoutProps["as"]>;
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-/** The end of a flow: one outcome in the middle, the next action fixed at the bottom. */
+/**
+ * The end of a flow: one outcome in the middle, the next action fixed at the bottom. The outcome enters once, when the
+ * screen mounts; the actions stand from the first frame.
+ */
 export declare function CompletionScreen({ screenTitle, status, title, description, icon, children, primaryAction, secondaryAction, exit, celebration, as, layoutStyle }: CompletionScreenProps): import("react").JSX.Element;
 //# sourceMappingURL=completion-screen.d.ts.map

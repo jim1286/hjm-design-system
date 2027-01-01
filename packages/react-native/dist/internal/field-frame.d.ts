@@ -3,7 +3,7 @@ import { type ThemeColors } from "@hjmds/design-contracts/colors";
 import { radius as radiusTokens } from "@hjmds/design-contracts/foundations";
 import { type FieldFrameState } from "@hjmds/design-contracts/recipes/base";
 import { type ReactNode, type RefObject } from "react";
-import { View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { View, type StyleProp, type TextInput, type TextStyle, type ViewProps, type ViewStyle } from "react-native";
 import { Text } from "../primitives.js";
 /**
  * The shared Field error announcement (Web: internal/field-error.tsx). Android announces the assertive
@@ -67,16 +67,37 @@ type FieldControlFrameInput = Readonly<{
     radius?: keyof typeof radiusTokens;
     background?: string;
     paddingHorizontal?: number;
+    /** A visible label stands inside, over the value (fieldRecipe.inside); draw it with `FieldInsideColumn`. */
+    inside?: boolean;
 }>;
 /**
  * The one box every field-like control draws: a single resting outline around the theme's base surface, the shared
  * height and inset, and the state ring. Nothing inside it adds a divider or a second border (2026-12-23). Put `ring`
  * last inside the element that takes `style`; that element must not clip.
  */
-export declare function useFieldControlFrame({ focused, invalid, minHeight, radius, background, paddingHorizontal, }?: FieldControlFrameInput): Readonly<{
-    style: ViewStyle;
+export declare function useFieldControlFrame({ focused, invalid, minHeight, radius, background, paddingHorizontal, inside, }?: FieldControlFrameInput): Readonly<{
+    style: ViewStyle & {
+        paddingHorizontal: number;
+    };
     ring: ReactNode;
+    labelColor: string;
+    affixMargin: number;
 }>;
+/**
+ * The label line over the value, between the affixes of a frame that took `inside`. The line is drawn only: the editor
+ * or the trigger already carries the label as its accessible name, and reading it here said it twice.
+ */
+export declare function FieldInsideColumn({ label, color, required, intrinsic, children }: Readonly<{
+    label: string;
+    /** `labelColor` of the frame. */
+    color: string;
+    required?: boolean;
+    /** Keeps the width of the content as the basis, for a trigger that may be sized by it. */
+    intrinsic?: boolean;
+    children: ReactNode;
+}>): import("react").JSX.Element;
+/** A press on the label, the padding or a decorative affix goes to the editor; buttons inside keep their own press. */
+export declare function fieldFramePress(enabled: boolean, editor: RefObject<ComponentRef<typeof TextInput> | null>): ViewProps;
 /**
  * How far a trailing action's target passes the frame's inset. Its glyph sits in the middle of a 36–44 target, so a
  * target placed inside the inset drew the glyph up to 28 from the frame and one flush with the frame drew it at 12, on

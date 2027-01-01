@@ -5,7 +5,10 @@ import { gridRevealTiles, gridRevealDuration } from "@hjmds/design-contracts/gri
 import { HeldPictureContext } from "./internal/held-picture.js";
 import { useHjmTheme } from "./provider.js";
 const subscribeNever = () => () => { };
-/** Connect ready to Image.onLoadStatusChange; the image retains loading/error/accessibility. */
+/**
+ * Connect ready to Image.onLoadStatusChange; the image retains loading/error/accessibility.
+ * @deprecated Use `Image` alone (2027-01-01): tiles say nothing about the picture. Kept until the next major.
+ */
 export function GridReveal({ ready, active = true, children, layoutStyle }) {
     const { environment } = useHjmTheme();
     const overlay = useRef(null);

@@ -1,8 +1,9 @@
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
-import { ContentBelowContext, ContentBelowReporterContext, ScrollEdgeFade, useContentBelowTracker } from "./internal/scroll-edge-fade.js";
+import { BodyOffsetReporterContext, ContentBelowContext, ContentBelowReporterContext, ScrollEdgeFade, useContentBelowTracker } from "./internal/scroll-edge-fade.js";
 import { SurfaceFrameContext } from "./internal/surface-frame.js";
-import { IdentityAction } from "./internal/identity-action.js";
+import { SurfaceFillContext } from "./internal/surface-fill.js";
+import { IdentityAction, IdentityNameAction } from "./internal/identity-action.js";
 import { withAlpha } from "@hjmds/design-contracts/colors";
 import { iconTileRecipe, resolveIconTileFillEdge, notificationRowRecipe as notificationRecipe } from "@hjmds/design-contracts/screen-patterns";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
@@ -45,16 +46,19 @@ import { TitleBadge } from "./internal/title-badge.js";
 import { ScreenFooterContext, ScreenHeaderEdgeReporterContext, resolveScreenBottomPadding } from "./internal/screen-footer.js";
 import { HostInlineInsetContext, ScreenBodyInsetContext, ScreenBodyScrollContext, ScreenBodyViewportContext } from "./internal/screen-body-inset.js";
 import { BottomNavigationInsetContext } from "./internal/bottom-navigation-inset.js";
+import { useBottomNavigationReselect } from "./internal/navigation-reselect.js";
+import { HostTopForgetContext, HostTopTintContext, useHostTopTint, useReportTopTint } from "./internal/host-top-tint.js";
 import { BottomEntryFocusBoundary, InitialFocusProvider, useInitialFocusScope } from "./internal/initial-focus.js";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import { useScreenPullDismiss } from "./internal/screen-dismiss.js";
-import { commentThreadRecipe, isReplySwipe, timestampRevealOffset, canSubmitMessage, validateMessageAttachments, resolveScreenContentState, resolveCompositionStateMinHeight, screenPatternRecipe, chatMessageRecipe, composerQuickInsertRecipe, resolveChatMessageGroupDisplay, resolveChatReactionSummary, typingIndicatorRecipe, chatDateSeparatorRecipe, screenHeaderRecipe, validateScreenExit, resolveScreenHostInsets, screenHostDefaults, initialFocusDefaults } from "@hjmds/design-contracts/screen-patterns";
+import { commentThreadRecipe, isReplySwipe, timestampRevealOffset, canSubmitMessage, validateMessageAttachments, resolveScreenContentState, resolveCompositionStateMinHeight, screenPatternRecipe, chatMessageRecipe, composerQuickInsertRecipe, resolveChatMessageGroupDisplay, resolveChatReactionSummary, typingIndicatorRecipe, chatDateSeparatorRecipe, screenHeaderRecipe, screenLeadRecipe, validateScreenExit, resolveScreenHostInsets, screenHostDefaults, initialFocusDefaults } from "@hjmds/design-contracts/screen-patterns";
 import { glyph, motion } from "@hjmds/design-contracts/foundations";
 import { ScreenRefreshContext } from "./internal/slot-contexts.js";
 import { InheritedTextColorContext } from "./internal/text-colors.js";
 import { Stack, Text } from "./primitives.js";
 import { Heading } from "./heading.js";
 import { List, ListRow } from "./data-display.js";
+import { NotificationPortrait, NotificationSentence, actorSentence, spokenUnread } from "./internal/notification-parts.js";
 import { useHjmNativeSafeAreaInsets, useHjmNativeTheme } from "./provider.js";
 import { steadySize, useMeasureBeforePaint, useMeasureSlotBeforePaint } from "./internal/use-measure-before-paint.js";
 import { settleValue } from "./internal/settle-value.js";
@@ -125,7 +129,43 @@ function NestedKeyboardOwnersHost({ avoiding, owners, children }) {
  * previous screen's height is normally exact.
  */
 let lastOverlayHeaderHeight = 0;
-export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility = "visible", headerAlignment = "center", header, headerPosition = "flow", scrollEdgeEffect, contentInset = "default", contentAlignment = "start", surface = "default", presentation: suppliedPresentation, exit, actions, notice, footer, state = { kind: "ready" }, stateAction, loadingIndicator, loadingPlaceholder, children, scroll = "screen", layoutStyle, testID, scrollRef, scrollProps, pullToDismiss = false, keyboardAvoidance = true, safeAreaBottom = 0, safeAreaTop = 0, initialFocus = initialFocusDefaults.screen, onRefresh, refreshing = false, refreshLabel, hjmBodyInlinePadding, hjmExitSlot = false, hjmBodyFollowsKeyboard = false }) {
+/** The centred title goes up with the content and is gone within `titleAway.distance`; `gone` only stops its touches. */
+function useTitleAway(enabled) {
+    const { environment } = useHjmNativeTheme();
+    const [offset] = useState(() => new Animated.Value(0));
+    const [gone, setGone] = useState(false);
+    const { distance, rise } = screenHeaderRecipe.titleAway;
+    const onOffset = useCallback((y) => { if (!enabled)
+        return; offset.setValue(y); setGone(y >= distance); }, [distance, enabled, offset]);
+    const [leaving] = useState(() => ({
+        opacity: offset.interpolate({ inputRange: [0, distance], outputRange: [1, 0], extrapolate: "clamp" }),
+        translateY: offset.interpolate({ inputRange: [0, distance], outputRange: [0, -rise], extrapolate: "clamp" }),
+    }));
+    return { gone, onOffset, style: enabled ? { opacity: leaving.opacity, ...(environment.reducedMotion ? {} : { transform: [{ translateY: leaving.translateY }] }) } : null };
+}
+/** What the bar answers to: whether anything has gone under it, and whether the lead is gone. State changes only at the two edges. */
+function useTopEdge() {
+    const [scrolled, setScrolled] = useState(false), [leadPassed, setLeadPassed] = useState(false);
+    const end = useRef(Number.POSITIVE_INFINITY), offset = useRef(0);
+    const settle = () => { setScrolled(offset.current > 1); setLeadPassed(offset.current >= end.current); };
+    return {
+        scrolled, leadPassed,
+        onOffset(y) { offset.current = y; settle(); },
+        onLeadLayout(event) { end.current = event.nativeEvent.layout.y + event.nativeEvent.layout.height; settle(); },
+    };
+}
+function BodyScrollView({ onScroll, ...props }) {
+    const report = useContext(BodyOffsetReporterContext);
+    return _jsx(SheetScrollView, { scrollEventThrottle: 16, ...props, onScroll: event => { report?.(event.nativeEvent.contentOffset.y); onScroll?.(event); } });
+}
+/**
+ * For a product's own list in a `scroll="content"` ScreenLayout, so that the title leaves with the content:
+ * `<FlatList renderScrollComponent={renderScreenBodyScroll} />`. VirtualList and a screen-scrolled body need nothing.
+ */
+export function renderScreenBodyScroll(props) {
+    return _jsx(BodyScrollView, { ...props });
+}
+export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility = "visible", headerAlignment = "center", header, headerPosition = "flow", scrollEdgeEffect, contentInset = "default", contentAlignment = "start", surface = "default", presentation: suppliedPresentation, exit, lead, leadTone = screenLeadRecipe.defaults.tone, actions, notice, footer, state = { kind: "ready" }, stateAction, loadingIndicator, loadingPlaceholder, children, scroll = "screen", layoutStyle, testID, scrollRef, navigationKey, scrollProps, pullToDismiss = false, keyboardAvoidance = true, safeAreaBottom = 0, safeAreaTop = 0, initialFocus = initialFocusDefaults.screen, onRefresh, refreshing = false, refreshLabel, hjmBodyInlinePadding, hjmExitSlot = false, hjmBodyFollowsKeyboard = false, hjmSingleLineTitle = false }) {
     if (exit)
         validateScreenExit(exit, false);
     if (!Number.isFinite(safeAreaTop) || safeAreaTop < 0)
@@ -143,6 +183,8 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
         if (scrollProps?.refreshControl)
             throw new TypeError("ScreenLayout owns the refresh control with onRefresh; drop scrollProps.refreshControl");
     }
+    if (lead != null && scroll !== "screen")
+        throw new TypeError('ScreenLayout lead requires scroll="screen"');
     const dismissal = useScreenPullDismiss(pullToDismiss && !exit?.disabled, exit?.onPress, testID, exit?.label);
     // A pull-dismiss sheet exposes its close action on the handle, without a second header row.
     const leading = exit && !pullToDismiss ? _jsx(ScreenExitButton, { ...exit })
@@ -164,6 +206,8 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     const footerRef = useRef(null);
     const { height: windowHeight } = useWindowDimensions();
     const bodyScroll = useRef(null);
+    const reselectMotion = useHjmNativeTheme().environment.reducedMotion;
+    useBottomNavigationReselect(navigationKey, () => bodyScroll.current?.scrollTo({ y: 0, animated: !reselectMotion }));
     const focusScope = useInitialFocusScope({ mode: initialFocus });
     const focusedInputReveal = useFocusedInputReveal(bodyScroll, { enabled: avoidKeyboard, mode: "keyboard", pendingCut: () => glide.pending((from, to) => bodyRoomLost(from, to)) });
     useRevealWithGlide(focusedInputReveal, glide, liveKeyboardOverlap);
@@ -248,7 +292,13 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
         setBodyViewportHeight(height); });
     const [leadingWidth, setLeadingWidth] = useState(0), [actionsWidth, setActionsWidth] = useState(0);
     const sideWidth = Math.max(leadingWidth, actionsWidth);
-    const centeredHeader = !overlayHeader && header == null && showHeader && headerAlignment === "center";
+    const hostInline = useContext(HostInlineInsetContext);
+    const barCentered = headerAlignment === "center";
+    // A timeline rests at its end, so a chat's subject stays (hjmSingleLineTitle).
+    const titleAway = useTitleAway(header == null && barCentered && !hjmSingleLineTitle);
+    const onTitleOffset = titleAway.onOffset;
+    const scrollEdges = useTopEdge();
+    const centeredHeader = !overlayHeader && header == null && showHeader && barCentered;
     // Equal side columns are measured before the first paint, as the overlay header: from onLayout alone the title was drawn
     // 18 off centre beside a lone exit and then slid into place (2026-12-23). onLayout keeps following later changes.
     const leadingRef = useRef(null), actionsRef = useRef(null);
@@ -273,24 +323,25 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
         if (screenScrolled.current && !screenScrolls)
             belowTracker.leave();
         // A scroller replaced while pulled never reports its return to the top, and the next one starts there.
-        if (screenScrolled.current !== screenScrolls)
+        if (screenScrolled.current !== screenScrolls) {
             trackPull(0);
+            onTitleOffset(0);
+        }
         screenScrolled.current = screenScrolls;
-    }, [belowTracker, screenScrolls, trackPull]);
-    const { colors, environment, designProfile } = useHjmNativeTheme();
+    }, [belowTracker, onTitleOffset, screenScrolls, trackPull]);
+    const { colors, palette, environment, designProfile } = useHjmNativeTheme();
     const presentation = suppliedPresentation ?? designProfile?.screens.overview;
     const profileLayout = presentation === undefined ? undefined : resolveDesignProfileScreen(presentation);
     const recipe = screenPatternRecipe;
     const padding = contentInset === "none" ? 0 : recipe.padding;
     // Inside a Sheet the sheet's own inline padding is the gutter; this screen keeps only its vertical padding.
-    const hostInline = useContext(HostInlineInsetContext);
     const inline = hostInline ? 0 : padding;
     // body-edge (review S5#9): list rows supply their own 16pt inset, so the body adds none; ChatScreen's narrower
     // timeline gutter only replaces the shared default gutter.
     const bodyInline = contentInset === "default" && !hostInline ? hjmBodyInlinePadding ?? padding : 0;
     // Icon-only route headers need no title breathing room: otherwise the 60pt
     // heading plus full body inset leaves category tabs detached from navigation.
-    const compactHeader = header == null && showHeader && headerAlignment === "center" && titleVisibility === "hidden" && !hasMark;
+    const compactHeader = header == null && showHeader && barCentered && titleVisibility !== "visible" && !hasMark;
     const headerVerticalPadding = compactHeader ? screenHeaderRecipe.compactPaddingVertical : screenHeaderRecipe.paddingVertical;
     // The centred header's one-line band (44 in both sizes). Its columns centre their content in this band instead of
     // in the row, so a title that wraps grows downward while exit and actions stay where a one-line header puts them
@@ -299,7 +350,7 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     // body-bleed: a map or canvas body has no gutter on any side; header, notice and footer keep theirs.
     const bleed = contentInset === "body-bleed";
     // A notice can contain navigation tabs; keep its separation from body filters.
-    const bodyPaddingTop = bleed ? 0 : compactHeader && !notice ? Math.min(padding, screenHeaderRecipe.compactBodyTop) : padding;
+    const bodyPaddingTop = bleed || lead != null ? 0 : compactHeader && !notice ? Math.min(padding, screenHeaderRecipe.compactBodyTop) : padding;
     // The last region owns the bottom inset once. A footer uses max(gutter, safe area), never gutter + inset; a body that
     // ends the screen adds its gutter above the inset (see bodyEndPadding).
     // An overlay BottomNavigation covers `navigationInset` of the screen bottom (its safe area included), so the last
@@ -369,6 +420,16 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     const canvas = surface === "transparent" || designProfile?.material.canvas ? "transparent" : surface === "grouped" ? groupedCanvas(colors) : colors.bg;
     // A transparent screen in a Sheet stands on the sheet's colour.
     const ground = canvas === "transparent" ? glideScope?.ground : canvas;
+    const hasLead = lead != null && !resolved.replacesContent;
+    const leadTint = hasLead && leadTone === "brand" ? resolveColorReference(screenLeadRecipe.background, palette) : null;
+    const barTint = leadTint !== null && !scrollEdges.leadPassed ? leadTint : null;
+    // The host keeps the status bar clear and paints it with the page colour, which cut a tinted lead off below the clock
+    // (2027-01-01 Yajalal), and a navigator clips what a screen draws above itself. So the screen tells ScreenHost its tint.
+    const windowTop = useHjmNativeSafeAreaInsets().top ?? 0;
+    const [underStatusBar, setUnderStatusBar] = useState(false);
+    const measureWindowTop = () => { if (windowTop > 0)
+        rootRef.current?.measureInWindow?.((_x, y) => setUnderStatusBar(Math.abs(y - windowTop) < 1)); };
+    useReportTopTint(underStatusBar, barTint);
     const bodyGlide = useBodyGlideScope(glideScope !== null && !screenScrolls && !bodyFollows && !isCentered ? glideScope : null, contentRoomLost, ground);
     const body = placeholder.held || state.kind === "ready" ? _jsx(ScreenBodyInsetContext.Provider, { value: bodyInline, children: placeholder.held ?? ready }) : center(_jsxs(View, { style: { alignItems: "center", gap: recipe.stateGap, paddingVertical: profileLayout?.gap ?? recipe.sectionGap, paddingHorizontal: stateInline }, children: [resolved.busy ? (loadingIndicator ? _jsx(View, { accessible: true, accessibilityRole: "progressbar", accessibilityLabel: [state.title, state.description].filter(Boolean).join(". "), accessibilityState: { busy: true }, accessibilityLiveRegion: "polite", style: { alignItems: "center" }, children: _jsx(View, { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", children: loadingIndicator }) }) : _jsx(Spinner, { label: [state.title, state.description].filter(Boolean).join(". ") })) : _jsx(ScreenStateCopy, { state: state }), stateAction] }));
     // The mark is decorative beside a visible title (hidden from assistive tech, as TopBar titleLeading); standing
@@ -377,6 +438,8 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     // A mark labels its title, so the two form one non-wrapping group whose heading shrinks and wraps beside the mark.
     // In the wrapping title row the heading kept its natural width and a long title dropped under a lone mark
     // (2026-10-23, same fault as StatisticGroup and CompositionLayout); the badge still wraps after the group.
+    // The name opens what the picture beside it opens (2026-12-31: the 1:1 header name did nothing when tapped).
+    const namedTitle = titleLeadingAction && hasMark ? _jsx(IdentityNameAction, { action: titleLeadingAction, children: title }) : title;
     const markedTitle = (heading) => mark ? _jsxs(Stack, { axis: "inline", gap: "xs", align: "center", layoutStyle: { flexShrink: 1, minWidth: 0, maxWidth: "100%" }, children: [mark, _jsx(View, { style: { flexShrink: 1, minWidth: 0 }, children: heading })] }) : heading;
     const badge = _jsx(TitleBadge, { children: titleBadge });
     const standaloneMark = (centered) => mark ? _jsx(View, { accessible: true, accessibilityRole: "header", accessibilityLabel: title, style: { alignItems: centered ? "center" : "flex-start" }, children: mark }) : null;
@@ -392,11 +455,13 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
     // claim it first) and only while a field holds the keyboard, and ends the typing on release. Until 2026-12-20 a body
     // with no scrolling (a Utilverse 3D draft under its 고치기 field) kept the keyboard whatever was tapped (QA round 35·36).
     const endsTypingOnTap = () => Keyboard.isVisible() && TextInput.State.currentlyFocusedInput() != null;
-    return _jsx(Root, { ref: rootRef, onLayout: () => { keyboardHostLayout(); measureHeaderEdge(); }, onAccessibilityEscape: pullToDismiss ? dismissal.close : undefined, testID: testID, accessibilityLabel: titleVisibility === "hidden" || header ? title : undefined, onTouchStart: focusScope.onTouchStart, style: [{ flex: 1, minHeight: 0, width: "100%", maxWidth: profileLayout?.maxWidth ?? recipe.maxWidth, alignSelf: "center", backgroundColor: canvas, ...(keyboardOverlap > 0 ? { paddingBottom: keyboardOverlap } : {}) }, layoutStyle, ...(pullToDismiss ? [{ transform: [{ translateY: dismissal.offset }] }] : [])], children: _jsx(ScreenRefreshContext.Provider, { value: refresh, children: _jsx(KeyboardGlideContext.Provider, { value: null, children: _jsx(KeyboardAvoidanceContext.Provider, { value: insideAvoidance || avoidKeyboard, children: _jsx(NestedKeyboardOwnersHost, { avoiding: avoidKeyboard, owners: nestedOwners, children: _jsxs(InitialFocusProvider, { scope: focusScope, children: [dismissal.handle, scrollEdgeEffect ? _jsx(View, { pointerEvents: "none", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { position: "absolute", top: 0, start: 0, end: 0, height: (overlayHeader ? overlayHeaderHeight : safeAreaTop) + recipe.padding, zIndex: 1 }, children: scrollEdgeEffect }) : null, overlayHeader ? _jsx(View, { ref: overlayHeaderRef, pointerEvents: "box-none", onLayout: event => { const height = event.nativeEvent.layout.height; setOverlayHeaderHeight(height); if (height > 0)
-                                        lastOverlayHeaderHeight = height; chromeHeight.current = height; measureHeaderEdge(); }, style: { position: "absolute", top: 0, start: 0, end: 0, zIndex: 2 }, children: header }) : header ?? (!showHeader ? null : headerAlignment === "center" ? _jsxs(View, { style: { minHeight: compactHeader ? screenHeaderRecipe.compactMinHeight : screenHeaderRecipe.minHeight, paddingHorizontal: inline, paddingVertical: headerVerticalPadding, flexDirection: "row", alignItems: "flex-start", gap: recipe.itemGap }, children: [_jsx(View, { style: { minWidth: sideWidth, minHeight: headerBand, flexShrink: 0, alignItems: "flex-start", justifyContent: "center" }, children: _jsx(View, { ref: leadingRef, onLayout: event => { const { width } = event.nativeEvent.layout; setLeadingWidth(held => steadySize(held, width)); }, style: { alignSelf: "flex-start", flexShrink: 0, flexDirection: "row", alignItems: "center" }, children: leading }) }), _jsx(View, { style: { flex: 1, minWidth: 0, minHeight: headerBand, alignItems: "center", justifyContent: "center", gap: 4 }, children: titleVisibility === "visible" ? _jsxs(Stack, { axis: "inline", gap: "xs", align: "center", justify: "center", layoutStyle: { flexWrap: "wrap" }, children: [markedTitle(_jsx(Heading, { level: screenHeaderRecipe.centeredTitleLevel, semanticLevel: 1, align: "center", children: title })), badge] }) : standaloneMark(true) }), _jsx(View, { style: { minWidth: sideWidth, minHeight: headerBand, flexShrink: 0, alignItems: "flex-end", justifyContent: "center" }, children: _jsx(View, { ref: actionsRef, onLayout: event => { const { width } = event.nativeEvent.layout; setActionsWidth(held => steadySize(held, width)); }, style: { alignSelf: "flex-end", flexShrink: 0, flexDirection: "row", alignItems: "center", gap: topBarRecipe.gap }, children: actions }) })] }) : _jsxs(View, { style: { flexDirection: profileLayout?.headerAxis ?? "row", flexWrap: "wrap", alignItems: profileLayout ? (profileLayout.centered ? "center" : "flex-start") : "center", paddingVertical: padding, paddingHorizontal: inline, gap: recipe.itemGap }, children: [leading, _jsx(View, { style: { flexGrow: 1, flexShrink: 1, ...(profileLayout?.headerAxis === "column" ? { width: "100%" } : { flexBasis: recipe.headerMinWidth * environment.textScale }) }, children: titleVisibility === "visible" ? _jsxs(Stack, { axis: "inline", gap: "xs", align: "center", justify: profileLayout?.centered ? "center" : "start", wrap: true, children: [markedTitle(_jsx(Heading, { level: screenHeaderRecipe.titleLevel, semanticLevel: 1, ...(profileLayout?.centered ? { align: "center" } : {}), children: title })), badge] }) : standaloneMark(!!profileLayout?.centered) }), _jsx(Stack, { axis: "inline", align: "center", gap: topBarRecipe.gap, children: actions })] })), notice ? _jsx(View, { style: { paddingTop: topInset, paddingHorizontal: inline, paddingBottom: bleed ? padding : 0 }, children: notice }) : null, _jsx(SurfaceFrameContext.Provider, { value: null, children: _jsx(ContentBelowReporterContext.Provider, { value: screenScrolls ? null : setContentBelow, children: _jsx(FollowingBody, { enabled: hjmBodyFollowsKeyboard, glide: following, bodyRef: followingBodyRef, onBodyLayout: onBodyLayout, children: screenScrolls ? _jsx(SheetScrollView, { ...scrollProps, ...(refresh ? { refreshControl: _jsx(HjmRefreshControl, { refresh: refresh }) } : {}), onLayout: event => { const { y, height } = event.nativeEvent.layout; setBodyViewportHeight(height); belowTracker.onViewport(height); focusedInputReveal.onLayoutChange(); if (!hjmBodyFollowsKeyboard && (refresh || reportHeaderEdge))
-                                                    onBodyLayout(y); }, ref: bodyScroll, style: { flex: 1 }, keyboardShouldPersistTaps: "handled", keyboardDismissMode: keyboardDismissMode, scrollEventThrottle: scrollProps?.scrollEventThrottle ?? 16, onContentSizeChange: (_width, height) => { belowTracker.onContent(height); focusedInputReveal.onLayoutChange(); }, onFocus: focusedInputReveal.focusProps.onFocus, ...cutInset, scrollToOverflowEnabled: glide.rising /* the field's place in the cut body can lie past the end of the taller one */, onScroll: event => { focusedInputReveal.onScroll(event); belowTracker.onOffset(event.nativeEvent.contentOffset.y); if (refresh?.productIndicator)
-                                                    trackPull(event.nativeEvent.contentOffset.y); scrollProps?.onScroll?.(event); }, alwaysBounceVertical: pullToDismiss || scrollProps?.alwaysBounceVertical, onScrollBeginDrag: event => { dismissal.onScrollBeginDrag(event); scrollProps?.onScrollBeginDrag?.(event); }, onScrollEndDrag: event => { dismissal.onScrollEndDrag(event); scrollProps?.onScrollEndDrag?.(event); }, contentContainerStyle: { flexGrow: 1, padding, paddingTop: bodyPaddingTop + bodyTopInset, paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }, accessibilityState: { busy: resolved.busy }, children: _jsx(ScreenBodyScrollContext.Provider, { value: "screen", children: _jsxs(ScreenBodyViewportContext.Provider, { value: bodyViewport, children: [body, placeholder.leaving] }) }) })
-                                                : _jsx(View, { ref: contentBodyRef, collapsable: false, onLayout: !hjmBodyFollowsKeyboard && (refresh || reportHeaderEdge) ? event => onBodyLayout(event.nativeEvent.layout.y) : undefined, onStartShouldSetResponder: endsTypingOnTap, onResponderRelease: () => Keyboard.dismiss(), style: { flex: 1, minHeight: 0, padding, paddingTop: bodyPaddingTop + bodyTopInset, paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }, children: _jsxs(ScreenBodyScrollContext.Provider, { value: "content", children: [_jsx(KeyboardGlideContext.Provider, { value: bodyGlide, children: body }), placeholder.leaving] }) }) }) }) }), refresh && refresh.productIndicator && (refresh.refreshing || pulled) && !resolved.busy && !placeholder.held ? _jsx(View, { pointerEvents: "none", ...(refresh.refreshing ? { accessible: true, accessibilityRole: "progressbar", accessibilityLabel: refreshLabel, accessibilityState: { busy: true }, accessibilityLiveRegion: "polite" } : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" }), testID: "hjm-screen-refresh-indicator", style: { position: "absolute", top: bodyTop + refresh.progressViewOffset + recipe.refresh.indicatorOffset, start: 0, end: 0, alignItems: "center", zIndex: 1 }, children: _jsx(View, { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", children: loadingIndicator }) }) : null, footer ? _jsx(Animated.View, { pointerEvents: "box-none", collapsable: false, onLayout: footerGlide.refresh, style: { transform: [{ translateY: footerGlide.shift }] }, children: _jsxs(View, { ref: footerRef, testID: "hjm-screen-footer", collapsable: false, style: { padding, paddingHorizontal: inline, paddingBottom: bottomPadding, ...footerGlide.fixedStyle }, children: [footerGlide.moving && ground !== undefined ? _jsx(View, { testID: "hjm-screen-footer-cover", pointerEvents: "none", style: { position: "absolute", top: 0, bottom: -windowHeight, left: 0, right: 0, backgroundColor: ground } }) : null, contentInset === "none" ? null : _jsx(ScrollEdgeFade, { testID: "hjm-screen-footer-fade", visible: contentBelow, color: ground ?? colors.bg, gap: screenScrolls ? 0 : bodyPaddingBottom }), _jsx(ContentBelowContext.Provider, { value: contentBelow, children: _jsx(ScreenFooterContext.Provider, { value: contentInset === "none" ? null : { bottomPadding }, children: _jsx(BottomEntryFocusBoundary, { children: footer }) }) })] }) }) : null] }) }) }) }) }) });
+    return _jsx(Root, { ref: rootRef, onLayout: () => { keyboardHostLayout(); measureHeaderEdge(); measureWindowTop(); }, onAccessibilityEscape: pullToDismiss ? dismissal.close : undefined, testID: testID, accessibilityLabel: titleVisibility !== "visible" || header ? title : undefined, onTouchStart: focusScope.onTouchStart, style: [{ flex: 1, minHeight: 0, width: "100%", maxWidth: profileLayout?.maxWidth ?? recipe.maxWidth, alignSelf: "center", backgroundColor: canvas, ...(keyboardOverlap > 0 ? { paddingBottom: keyboardOverlap } : {}) }, layoutStyle, ...(pullToDismiss ? [{ transform: [{ translateY: dismissal.offset }] }] : [])], children: _jsx(ScreenRefreshContext.Provider, { value: refresh, children: _jsx(KeyboardGlideContext.Provider, { value: null, children: _jsx(KeyboardAvoidanceContext.Provider, { value: insideAvoidance || avoidKeyboard, children: _jsx(NestedKeyboardOwnersHost, { avoiding: avoidKeyboard, owners: nestedOwners, children: _jsxs(InitialFocusProvider, { scope: focusScope, children: [dismissal.handle, scrollEdgeEffect ? _jsx(View, { pointerEvents: "none", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { position: "absolute", top: 0, start: 0, end: 0, height: (overlayHeader ? overlayHeaderHeight : safeAreaTop) + recipe.padding, zIndex: 1 }, children: scrollEdgeEffect }) : null, overlayHeader ? _jsx(View, { ref: overlayHeaderRef, pointerEvents: "box-none", onLayout: event => { const height = event.nativeEvent.layout.height; setOverlayHeaderHeight(height); if (height > 0)
+                                        lastOverlayHeaderHeight = height; chromeHeight.current = height; measureHeaderEdge(); }, style: { position: "absolute", top: 0, start: 0, end: 0, zIndex: 2 }, children: header }) : header ?? (!showHeader ? null : barCentered ? _jsxs(View, { style: { minHeight: compactHeader ? screenHeaderRecipe.compactMinHeight : screenHeaderRecipe.minHeight, ...(barTint ? { backgroundColor: barTint } : {}), paddingHorizontal: inline, paddingVertical: headerVerticalPadding, flexDirection: "row", alignItems: "flex-start", gap: recipe.itemGap }, children: [_jsx(View, { style: { minWidth: sideWidth, minHeight: headerBand, flexShrink: 0, alignItems: "flex-start", justifyContent: "center" }, children: _jsx(View, { ref: leadingRef, onLayout: event => { const { width } = event.nativeEvent.layout; setLeadingWidth(held => steadySize(held, width)); }, style: { alignSelf: "flex-start", flexShrink: 0, flexDirection: "row", alignItems: "center" }, children: leading }) }), _jsx(Animated.View, { testID: "hjm-screen-title", pointerEvents: titleAway.gone ? "none" : "auto", style: [{ flex: 1, minWidth: 0, minHeight: headerBand, alignItems: "center", justifyContent: "center", gap: 4 }, titleAway.style], children: titleVisibility === "visible" ? _jsxs(Stack, { axis: "inline", gap: "xs", align: "center", justify: "center", layoutStyle: { flexWrap: hjmSingleLineTitle ? "nowrap" : "wrap", maxWidth: "100%" }, children: [markedTitle(_jsx(Heading, { level: screenHeaderRecipe.centeredTitleLevel, semanticLevel: 1, align: "center", ...(hjmSingleLineTitle ? { numberOfLines: 1 } : {}), children: namedTitle })), badge] }) : standaloneMark(true) }), _jsx(View, { style: { minWidth: sideWidth, minHeight: headerBand, flexShrink: 0, alignItems: "flex-end", justifyContent: "center" }, children: _jsx(View, { ref: actionsRef, onLayout: event => { const { width } = event.nativeEvent.layout; setActionsWidth(held => steadySize(held, width)); }, style: { alignSelf: "flex-end", flexShrink: 0, flexDirection: "row", alignItems: "center", gap: topBarRecipe.gap }, children: actions }) })] }) : _jsxs(View, { style: { ...(barTint ? { backgroundColor: barTint } : {}), flexDirection: profileLayout?.headerAxis ?? "row", flexWrap: "wrap", alignItems: profileLayout ? (profileLayout.centered ? "center" : "flex-start") : "center", ...(profileLayout ? { paddingVertical: padding } : { minHeight: screenHeaderRecipe.startMinHeight, paddingVertical: screenHeaderRecipe.paddingVertical }), paddingHorizontal: inline, gap: recipe.itemGap }, children: [leading, _jsx(View, { style: { flexGrow: 1, flexShrink: 1, ...(profileLayout?.headerAxis === "column" ? { width: "100%" } : { flexBasis: recipe.headerMinWidth * environment.textScale }) }, children: titleVisibility === "visible" ? _jsxs(Stack, { axis: "inline", gap: "xs", align: "center", justify: profileLayout?.centered ? "center" : "start", wrap: true, children: [markedTitle(_jsx(Heading, { level: screenHeaderRecipe.titleLevel, semanticLevel: 1, ...(profileLayout?.centered ? { align: "center" } : {}), children: namedTitle })), badge] }) : standaloneMark(!!profileLayout?.centered) }), _jsx(Stack, { axis: "inline", align: "center", gap: topBarRecipe.gap, children: actions })] })), notice ? _jsx(View, { style: { paddingTop: topInset, paddingHorizontal: inline, paddingBottom: bleed ? padding : 0 }, children: notice }) : null, screenScrolls && !overlayHeader && !scrollEdgeEffect && (header != null || showHeader) && (barTint ?? ground) !== undefined
+                                    ? _jsx(View, { pointerEvents: "none", style: { height: 0, zIndex: 1 }, children: _jsx(ScrollEdgeFade, { testID: "hjm-screen-top-fade", edge: "top", visible: scrollEdges.scrolled, color: (barTint ?? ground) }) }) : null, _jsx(SurfaceFillContext.Provider, { value: null, children: _jsx(SurfaceFrameContext.Provider, { value: null, children: _jsx(ContentBelowReporterContext.Provider, { value: screenScrolls ? null : setContentBelow, children: _jsx(BodyOffsetReporterContext.Provider, { value: screenScrolls ? null : onTitleOffset, children: _jsx(FollowingBody, { enabled: hjmBodyFollowsKeyboard, glide: following, bodyRef: followingBodyRef, onBodyLayout: onBodyLayout, children: screenScrolls ? _jsx(SheetScrollView, { ...scrollProps, ...(refresh ? { refreshControl: _jsx(HjmRefreshControl, { refresh: refresh }) } : {}), onLayout: event => { const { y, height } = event.nativeEvent.layout; setBodyViewportHeight(height); belowTracker.onViewport(height); focusedInputReveal.onLayoutChange(); if (!hjmBodyFollowsKeyboard && (refresh || reportHeaderEdge))
+                                                            onBodyLayout(y); }, ref: bodyScroll, style: { flex: 1 }, keyboardShouldPersistTaps: "handled", keyboardDismissMode: keyboardDismissMode, scrollEventThrottle: scrollProps?.scrollEventThrottle ?? 16, onContentSizeChange: (_width, height) => { belowTracker.onContent(height); focusedInputReveal.onLayoutChange(); }, onFocus: focusedInputReveal.focusProps.onFocus, ...cutInset, scrollToOverflowEnabled: glide.rising /* the field's place in the cut body can lie past the end of the taller one */, onScroll: event => { focusedInputReveal.onScroll(event); belowTracker.onOffset(event.nativeEvent.contentOffset.y); onTitleOffset(event.nativeEvent.contentOffset.y); scrollEdges.onOffset(event.nativeEvent.contentOffset.y); if (refresh?.productIndicator)
+                                                            trackPull(event.nativeEvent.contentOffset.y); scrollProps?.onScroll?.(event); }, alwaysBounceVertical: pullToDismiss || scrollProps?.alwaysBounceVertical, onScrollBeginDrag: event => { dismissal.onScrollBeginDrag(event); scrollProps?.onScrollBeginDrag?.(event); }, onScrollEndDrag: event => { dismissal.onScrollEndDrag(event); scrollProps?.onScrollEndDrag?.(event); }, contentContainerStyle: { flexGrow: 1, padding, paddingTop: bodyPaddingTop + bodyTopInset, paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }, accessibilityState: { busy: resolved.busy }, children: _jsx(ScreenBodyScrollContext.Provider, { value: "screen", children: _jsxs(ScreenBodyViewportContext.Provider, { value: bodyViewport, children: [hasLead ? _jsxs(View, { onLayout: scrollEdges.onLeadLayout, style: { marginHorizontal: -bodyInline, marginBottom: screenLeadRecipe.gap,
+                                                                            ...(leadTint ? { backgroundColor: leadTint, paddingBottom: screenLeadRecipe.paddingBlock.bottom } : {}) }, children: [leadTint ? _jsx(View, { pointerEvents: "none", style: { position: "absolute", left: 0, right: 0, top: -screenLeadRecipe.overscroll, height: screenLeadRecipe.overscroll, backgroundColor: leadTint } }) : null, _jsx(View, { style: leadTint ? { paddingTop: screenLeadRecipe.paddingBlock.top, paddingHorizontal: inline } : null, children: lead })] }) : null, body, placeholder.leaving] }) }) })
+                                                        : _jsx(View, { ref: contentBodyRef, collapsable: false, onLayout: !hjmBodyFollowsKeyboard && (refresh || reportHeaderEdge) ? event => onBodyLayout(event.nativeEvent.layout.y) : undefined, onStartShouldSetResponder: endsTypingOnTap, onResponderRelease: () => Keyboard.dismiss(), style: { flex: 1, minHeight: 0, padding, paddingTop: bodyPaddingTop + bodyTopInset, paddingBottom: bodyPaddingBottom, paddingHorizontal: bodyInline }, children: _jsxs(ScreenBodyScrollContext.Provider, { value: "content", children: [_jsx(KeyboardGlideContext.Provider, { value: bodyGlide, children: body }), placeholder.leaving] }) }) }) }) }) }) }), refresh && refresh.productIndicator && (refresh.refreshing || pulled) && !resolved.busy && !placeholder.held ? _jsx(View, { pointerEvents: "none", ...(refresh.refreshing ? { accessible: true, accessibilityRole: "progressbar", accessibilityLabel: refreshLabel, accessibilityState: { busy: true }, accessibilityLiveRegion: "polite" } : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" }), testID: "hjm-screen-refresh-indicator", style: { position: "absolute", top: bodyTop + refresh.progressViewOffset + recipe.refresh.indicatorOffset, start: 0, end: 0, alignItems: "center", zIndex: 1 }, children: _jsx(View, { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", children: loadingIndicator }) }) : null, footer ? _jsx(Animated.View, { pointerEvents: "box-none", collapsable: false, onLayout: footerGlide.refresh, style: { transform: [{ translateY: footerGlide.shift }] }, children: _jsxs(View, { ref: footerRef, testID: "hjm-screen-footer", collapsable: false, style: { padding, paddingHorizontal: inline, paddingBottom: bottomPadding, ...footerGlide.fixedStyle }, children: [footerGlide.moving && ground !== undefined ? _jsx(View, { testID: "hjm-screen-footer-cover", pointerEvents: "none", style: { position: "absolute", top: 0, bottom: -windowHeight, left: 0, right: 0, backgroundColor: ground } }) : null, contentInset === "none" ? null : _jsx(ScrollEdgeFade, { testID: "hjm-screen-footer-fade", visible: contentBelow, color: ground ?? colors.bg, gap: screenScrolls ? 0 : bodyPaddingBottom }), _jsx(ContentBelowContext.Provider, { value: contentBelow, children: _jsx(ScreenFooterContext.Provider, { value: contentInset === "none" ? null : { bottomPadding }, children: _jsx(BottomEntryFocusBoundary, { children: footer }) }) })] }) }) : null] }) }) }) }) }) });
 }
 /**
  * The outer host of routes (around a navigator or one screen): the full window, painted with the canvas, padded by
@@ -404,10 +469,11 @@ export function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingActi
  */
 export function ScreenHost({ children, edges = screenHostDefaults.edges, surface = screenHostDefaults.surface, testID }) {
     const { colors } = useHjmNativeTheme();
+    const { tint, report, forget } = useHostTopTint();
     const padding = resolveScreenHostInsets(edges, useHjmNativeSafeAreaInsets());
     if (surface !== "default" && surface !== "transparent")
         throw new TypeError(`Unsupported ScreenHost surface: ${String(surface)}`);
-    return _jsx(View, { testID: testID, style: { flex: 1, minHeight: 0, width: "100%", backgroundColor: surface === "transparent" ? "transparent" : colors.bg, paddingTop: padding.top, paddingRight: padding.right, paddingBottom: padding.bottom, paddingLeft: padding.left }, children: children });
+    return _jsxs(View, { testID: testID, style: { flex: 1, minHeight: 0, width: "100%", backgroundColor: surface === "transparent" ? "transparent" : colors.bg, paddingTop: padding.top, paddingRight: padding.right, paddingBottom: padding.bottom, paddingLeft: padding.left }, children: [tint !== null && padding.top > 0 ? _jsx(View, { testID: "hjm-screen-host-tint", pointerEvents: "none", style: { position: "absolute", top: 0, left: 0, right: 0, height: padding.top, backgroundColor: tint } }) : null, _jsx(HostTopTintContext.Provider, { value: report, children: _jsx(HostTopForgetContext.Provider, { value: forget, children: children }) })] });
 }
 /**
  * Styles for a product scroller that owns the body with `scroll="content"` (FlatList, SectionList): `style` reaches
@@ -425,19 +491,22 @@ export function SettingsScreen({ profile, sections, footnote, ...props }) {
     // editorial headings, which overwhelmed ordinary rows in Spint (2026-10-08 QA).
     return _jsx(ScreenLayout, { surface: sections.some(section => section.rows) ? "grouped" : "default", ...props, children: _jsxs(Stack, { gap: "md", children: [profile, sections.map(section => _jsxs(Stack, { gap: "xs", children: [_jsx(Text, { variant: "label", emphasis: "strong", tone: "muted", accessibilityRole: "header", children: section.title }), section.description ? _jsx(Text, { variant: "caption", tone: "muted", children: section.description }) : null, section.rows ? _jsx(List, { label: section.title, children: section.rows }) : null, section.children] }, section.id)), footnote ? _jsx(Text, { variant: "caption", tone: "muted", children: footnote }) : null] }) });
 }
-export function ConversationListScreen({ search, notice, ...props }) {
-    return _jsx(ScreenLayout, { ...props, contentInset: "body-edge", notice: search || notice ? _jsxs(Stack, { gap: "sm", children: [search, notice] }) : undefined });
+export function ConversationListScreen({ search, notice, initialFocus = "none", ...props }) {
+    // The list is what the reader came for; its search field is a tool. The screen default put the cursor there on every
+    // visit, and the keyboard covered half the conversations (2027-01-01 Yajalal).
+    return _jsx(ScreenLayout, { ...props, initialFocus: initialFocus, contentInset: "body-edge", notice: search || notice ? _jsxs(Stack, { gap: "sm", children: [search, notice] }) : undefined });
 }
 export function NotificationInboxScreen({ filters, children, notice, rowPresentation = "item", ...props }) {
     return _jsx(ScreenLayout, { ...props, ...(rowPresentation === "preview" ? { contentInset: "body-edge" } : {}), notice: notice || filters ? _jsxs(Stack, { gap: "sm", children: [notice, filters] }) : undefined, children: children });
 }
-export function NotificationItem({ read, statusLabel, timestamp, description, unreadLabel, ...props }) {
+export function NotificationItem({ actorName, read, statusLabel, timestamp, description, unreadLabel, avatarBadge, leading, ...props }) {
     if (unreadLabel !== undefined && unreadLabel.trim().length === 0)
         throw new TypeError("NotificationItem unreadLabel must not be empty");
-    // Status·time is a separate muted caption, as on Web, not a second description line.
-    const privateProps = { hjmTitleEmphasis: read ? "regular" : "strong", hjmMeta: `${statusLabel} · ${timestamp}`,
-        ...(!read && unreadLabel !== undefined ? { hjmUnreadLabel: unreadLabel } : {}) };
-    return _jsx(ListRow, { ...props, ...privateProps, ...(description === undefined ? {} : { description }) });
+    const unreadName = spokenUnread(!read, unreadLabel, statusLabel);
+    const privateProps = { hjmUnread: !read, hjmSpokenMeta: `${statusLabel} · ${timestamp}`, hjmPortrait: Boolean(leading),
+        hjmSentence: { content: actorSentence(props.title, actorName, props.leadingAction), time: timestamp },
+        ...(unreadName === undefined ? {} : { hjmSpokenUnread: unreadName }) };
+    return _jsx(ListRow, { ...props, ...(leading === undefined ? {} : { leading: leading ? _jsx(NotificationPortrait, { badge: avatarBadge, unread: !read, children: leading }) : leading }), ...privateProps, ...(description === undefined ? {} : { description }) });
 }
 /** Wrap with existing KeyboardAvoiding (or the host's keyboard adapter), never both. */
 export function ChatScreen({ composer, jumpToLatest, avatar, avatarAction, scroll = "content", ...props }) {
@@ -449,7 +518,8 @@ export function ChatScreen({ composer, jumpToLatest, avatar, avatarAction, scrol
     const showComposer = !props.state || props.state.kind === "ready" || props.state.kind === "empty" || placeholderLoad;
     // Anchor the jump control to the composer edge so it floats over the timeline without measuring the footer.
     // Conversations center the peer between back and tools and use the measured 10pt timeline gutter (2026-10-16).
-    return _jsx(ScreenLayout, { ...props, scroll: scroll, hjmBodyFollowsKeyboard: true, hjmBodyInlinePadding: chatMessageRecipe.timelineInset, titleLeading: avatar, ...(avatarAction ? { titleLeadingAction: avatarAction } : {}), footer: showComposer ? _jsxs(View, { style: { position: "relative" }, ...(placeholderLoad ? { pointerEvents: "none", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" } : {}), children: [jumpToLatest && !placeholderLoad ? _jsx(View, { style: { position: "absolute", bottom: "100%", end: 0, marginBottom: chatMessageRecipe.jumpToLatestGap + screenPatternRecipe.padding }, children: _jsx(IconButton, { label: jumpToLatest.label, size: "small", shape: "circle", tone: "secondary", onPress: jumpToLatest.onPress, children: jumpToLatest.icon }) }) : null, composer] }) : null });
+    // A room named after its people is longer than the row: it is cut, and the count stays beside it (2027-01-01 QA).
+    return _jsx(ScreenLayout, { ...props, scroll: scroll, hjmSingleLineTitle: true, hjmBodyFollowsKeyboard: true, hjmBodyInlinePadding: chatMessageRecipe.timelineInset, titleLeading: avatar, ...(avatarAction ? { titleLeadingAction: avatarAction } : {}), footer: showComposer ? _jsxs(View, { style: { position: "relative" }, ...(placeholderLoad ? { pointerEvents: "none", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" } : {}), children: [jumpToLatest && !placeholderLoad ? _jsx(View, { style: { position: "absolute", bottom: "100%", end: 0, marginBottom: chatMessageRecipe.jumpToLatestGap + screenPatternRecipe.padding }, children: _jsx(IconButton, { label: jumpToLatest.label, size: "small", shape: "circle", tone: "secondary", onPress: jumpToLatest.onPress, children: jumpToLatest.icon }) }) : null, composer] }) : null });
 }
 export function MessageComposer({ leading, quickInserts, value, label, sendLabel, placeholder = label, description, descriptionAlign = "start", error, invalid = false, submitMode = "newline", onBlur, disabled = false, pending = false, onValueChange, onSend, maxLength, lengthFeedback, sendDisabled = false, additionalContent = false, leadingAction, inputRef, context, replyTo, editTarget, sendIcon, sendPresentation = "inline", attachmentAction, attachments = [], onRemoveAttachment }) {
     if (replyTo && editTarget)
@@ -466,6 +536,10 @@ export function MessageComposer({ leading, quickInserts, value, label, sendLabel
     const exceeds = (text) => maxLength !== undefined && text.length > maxLength;
     const canSend = !sendDisabled && !exceeds(value) && canSubmitMessage({ value, label, sendLabel, disabled, pending, attachmentCount: attachments.length + (additionalContent ? 1 : 0) });
     const locked = disabled || pending;
+    // Sending empties the field and the attach button takes the send button's place, so the second tap of a double tap
+    // opened the photo picker (2027-01-01 Utilverse QA).
+    const sentAt = useRef(0);
+    const doublePressWindow = 800;
     const sendDiameter = iconButtonRecipe.sizes[sendPresentation === "circle" ? "small" : "medium"].diameter;
     // A bounded corner radius keeps multiline/large-text content inside the field instead of a tall pill.
     const hasContent = !!value.trim() || attachments.length > 0 || additionalContent;
@@ -474,10 +548,15 @@ export function MessageComposer({ leading, quickInserts, value, label, sendLabel
     const compactField = { hjmCompactMultiline: true, hjmHeld: pending, hjmDescriptionAlign: descriptionAlign };
     // Drawn once: a kept button is not repeated at the end of the attachment strip.
     const keepsAttach = !!sendIcon && !!attachmentAction?.persistent;
-    const attach = attachmentAction ? _jsx(IconButton, { label: attachmentAction.label, tone: "ghost", disabled: locked || (attachmentAction.disabled ?? false), onPress: attachmentAction.onPress, children: attachmentAction.icon }) : null;
-    const send = sendIcon ? _jsx(IconButton, { label: sendLabel, size: sendPresentation === "circle" ? "small" : "medium", shape: "circle", tone: sendPresentation === "circle" ? "primary" : "ghost", disabled: !canSend, loading: pending, onPress: () => { if (canSend)
-            onSend(value); }, children: sendIcon }) : _jsx(Button, { disabled: !canSend, loading: pending, onPress: () => { if (canSend)
-            onSend(value); }, children: sendLabel });
+    const attach = attachmentAction ? _jsx(IconButton, { label: attachmentAction.label, tone: "ghost", disabled: locked || (attachmentAction.disabled ?? false), onPress: () => { if (Date.now() - sentAt.current > doublePressWindow)
+            attachmentAction.onPress(); }, children: attachmentAction.icon }) : null;
+    const send = sendIcon ? _jsx(IconButton, { label: sendLabel, size: sendPresentation === "circle" ? "small" : "medium", shape: "circle", tone: sendPresentation === "circle" ? "primary" : "ghost", disabled: !canSend, loading: pending, onPress: () => { if (canSend) {
+            sentAt.current = Date.now();
+            onSend(value);
+        } }, children: sendIcon }) : _jsx(Button, { disabled: !canSend, loading: pending, onPress: () => { if (canSend) {
+            sentAt.current = Date.now();
+            onSend(value);
+        } }, children: sendLabel });
     // The mark itself stands on the field's text inset: its blank target came on top of the inset and the + floated 25 in
     // (2026-12-31 Yajalal).
     const startAction = leadingAction ? _jsx(View, { style: { marginStart: tokens.spacing.xxs - tokens.spacing.md }, children: leadingAction }) : undefined;
@@ -601,7 +680,7 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
     return _jsxs(View, { style: { position: "relative", overflow: "hidden", marginTop: display.spacingBefore,
             // Reserve tip room only where it protrudes: the trailing edge of own messages, or the leading edge
             // when no avatar column hosts it. Symmetric 8pt padding narrowed every row (2026-10-16 review).
-            ...(bubbleTail ? (outgoing ? { paddingEnd: chatMessageRecipe.tailWidth } : avatar ? {} : { paddingStart: chatMessageRecipe.tailWidth }) : {}) }, children: [revealTime ? _jsx(Animated.View, { pointerEvents: "none", style: { position: "absolute", ...(timeFromEnd ? { right: 0, alignItems: "flex-end" } : { left: 0 }), top: 0, bottom: 0, width: 80, justifyContent: "center", opacity: offset.interpolate({ inputRange: [-16, 0, 16], outputRange: [1, 0, sharedSwipe ? 0 : 1], extrapolate: "clamp" }) }, children: _jsx(Text, { variant: "caption", tone: "muted", children: timestamp }) }) : null, _jsxs(Animated.View, { style: { transform: [{ translateX: offset }], flexDirection: "row", justifyContent: outgoing ? "flex-end" : "flex-start", alignItems: "flex-start", gap: chatMessageRecipe.avatarGap }, children: [!outgoing ? avatarSlot : null, _jsxs(View, { ...gesture.panHandlers, style: { maxWidth: screenPatternRecipe.messageMaxWidth, flexShrink: 1, gap: chatMessageRecipe.authorGap, alignItems: outgoing ? "flex-end" : "flex-start", ...(attached ? { paddingBottom: attachedReactionsReach(!bare) } : {}) }, children: [author && display.showAuthor && !outgoing ? _jsx(Text, { variant: "caption", tone: "muted", ...(captionCarriesReply && !meta ? replyAccessibility : {}), children: author }) : null, _jsxs(View, { style: { flexDirection: outgoing ? "row-reverse" : "row", alignItems: "flex-end", gap: chatMessageRecipe.metaGap, alignSelf: "stretch" }, children: [reactionMenu ? _jsx(MessageReactions, { ...reactionMenu, mediaHold: mediaHold, menuRef: menu, ...(summary?.placement === "attached" ? { attachment: attached ? _jsx(AttachedReactions, { overText: !bare, label: summary.label, items: summaryItems, disabled: reactionMenu.disabled ?? false, ...(summary.readOnly ? {} : { onPress: openSummary }) }) : null } : {}), align: outgoing ? "end" : "start", interactiveContent: interactive, ...(timestamp ? { menuTitle: timestamp } : {}), ...(replyAction && !replyAction.disabled ? { replyAction } : {}), children: _jsx(View, { style: bare ? { flexShrink: 1 } : bubbleStyle, children: bubbleContent }) }) : _jsx(View, { style: bare ? { flexShrink: 1 } : bubbleStyle, accessible: !interactive, ...(interactive ? {} : replyAccessibility), children: bubbleContent }), meta || actions || summaryButton ? _jsx(View, { style: { flexShrink: 0, ...(besideControls ? { minHeight: albumControlHeight, justifyContent: "center" } : {}) }, children: _jsxs(Stack, { axis: "inline", gap: "xs", align: "center", layoutStyle: { flexShrink: 0 }, children: [summaryButton, meta ? _jsx(Text, { variant: "caption", tone: "muted", ...(captionCarriesReply ? replyAccessibility : {}), children: meta }) : null, actions] }) }) : null] })] }), outgoing ? avatarSlot : null] })] });
+            ...(bubbleTail ? (outgoing ? { paddingEnd: chatMessageRecipe.tailWidth } : avatar ? {} : { paddingStart: chatMessageRecipe.tailWidth }) : {}) }, children: [revealTime ? _jsx(Animated.View, { pointerEvents: "none", style: { position: "absolute", ...(timeFromEnd ? { right: 0, alignItems: "flex-end" } : { left: 0 }), top: 0, bottom: 0, width: 80, justifyContent: "center", opacity: offset.interpolate({ inputRange: [-16, 0, 16], outputRange: [1, 0, sharedSwipe ? 0 : 1], extrapolate: "clamp" }) }, children: _jsx(Text, { variant: "caption", tone: "muted", children: timestamp }) }) : null, _jsxs(Animated.View, { style: { transform: [{ translateX: offset }], flexDirection: "row", justifyContent: outgoing ? "flex-end" : "flex-start", alignItems: "flex-start", gap: chatMessageRecipe.avatarGap }, children: [!outgoing ? avatarSlot : null, _jsxs(View, { ...gesture.panHandlers, style: { maxWidth: screenPatternRecipe.messageMaxWidth, flexShrink: 1, gap: chatMessageRecipe.authorGap, alignItems: outgoing ? "flex-end" : "flex-start", ...(attached ? { paddingBottom: attachedReactionsReach(!bare) } : {}) }, children: [author && display.showAuthor && !outgoing ? _jsx(Text, { variant: "caption", tone: "muted", ...(captionCarriesReply && !meta ? replyAccessibility : {}), children: avatarAction ? _jsx(IdentityNameAction, { action: avatarAction, children: author }) : author }) : null, _jsxs(View, { style: { flexDirection: outgoing ? "row-reverse" : "row", alignItems: "flex-end", gap: chatMessageRecipe.metaGap, alignSelf: "stretch" }, children: [reactionMenu ? _jsx(MessageReactions, { ...reactionMenu, mediaHold: mediaHold, menuRef: menu, ...(summary?.placement === "attached" ? { attachment: attached ? _jsx(AttachedReactions, { overText: !bare, label: summary.label, items: summaryItems, disabled: reactionMenu.disabled ?? false, ...(summary.readOnly ? {} : { onPress: openSummary }) }) : null } : {}), align: outgoing ? "end" : "start", interactiveContent: interactive, ...(timestamp ? { menuTitle: timestamp } : {}), ...(replyAction && !replyAction.disabled ? { replyAction } : {}), children: _jsx(View, { style: bare ? { flexShrink: 1 } : bubbleStyle, children: bubbleContent }) }) : _jsx(View, { style: bare ? { flexShrink: 1 } : bubbleStyle, accessible: !interactive, ...(interactive ? {} : replyAccessibility), children: bubbleContent }), meta || actions || summaryButton ? _jsx(View, { style: { flexShrink: 0, ...(besideControls ? { minHeight: albumControlHeight, justifyContent: "center" } : {}) }, children: _jsxs(Stack, { axis: "inline", gap: "xs", align: "center", layoutStyle: { flexShrink: 0 }, children: [summaryButton, meta ? _jsx(Text, { variant: "caption", tone: "muted", ...(captionCarriesReply ? replyAccessibility : {}), children: meta }) : null, actions] }) }) : null] })] }), outgoing ? avatarSlot : null] })] });
 }
 /**
  * Empty, error and restricted copy, shared by ScreenLayout and CompositionLayout. `accessibilityLiveRegion` is Android-only,
@@ -639,23 +718,29 @@ export function CompositionLayout({ title, titleSize = "default", headingLevel =
     return _jsxs(Stack, { gap: "md", ...(layoutStyle === undefined && !fills ? {} : { layoutStyle: [fills ? { flexGrow: 1 } : undefined, layoutStyle] }), children: [aside ? _jsxs(Stack, { axis: "inline", gap: "md", align: "start", children: [_jsx(Stack, { gap: "md", layoutStyle: { flex: 1, minWidth: 0 }, children: content }), _jsx(Stack, { layoutStyle: { flexShrink: 0, maxWidth: "40%" }, children: aside })] }) : content, footerAside ? _jsxs(Stack, { axis: "inline", gap: "xs", align: "center", justify: "between", wrap: true, children: [footer ? _jsx(Stack, { layoutStyle: { flexGrow: 1, minWidth: 0 }, children: footer }) : null, footerAside] }) : footer] });
 }
 /** Optional shared command host; passive previews remain compatible with existing router/gesture hosts. */
-export function NotificationRow({ preview, metadata, avatar, avatarAction, avatarBadge, thumbnail, unread = false, separator = false, action }) {
-    const r = notificationRecipe, { colors, tokens } = useHjmNativeTheme();
+export function NotificationRow({ preview, actorName, metadata, detail, avatar, avatarAction, avatarBadge, thumbnail, trailing, unread = false, unreadLabel, separator = false, action }) {
+    const r = notificationRecipe, { colors, palette, tokens } = useHjmNativeTheme();
     if (action && !action.label.trim())
         throw new TypeError("NotificationRow action requires a localized label");
-    const portrait = _jsxs(View, { style: { width: r.avatarSize, height: r.avatarSize, flexShrink: 0 }, children: [_jsx(View, { style: { width: "100%", height: "100%", overflow: "hidden", borderRadius: r.avatarSize / 2 }, children: avatar }), avatarBadge ? _jsx(View, { style: { position: "absolute", bottom: 0, right: 0, alignItems: "center", justifyContent: "center", width: r.avatarBadgeSize, height: r.avatarBadgeSize, borderRadius: r.avatarBadgeSize / 2, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.surface }, children: avatarBadge }) : null] });
-    const copy = _jsxs(View, { style: { flex: 1, minWidth: 0, gap: r.contentGap }, children: [_jsx(Text, { numberOfLines: r.previewLines, children: preview }), _jsxs(View, { style: { flexDirection: "row", alignItems: "center", gap: r.contentGap }, children: [_jsx(Text, { variant: "caption", tone: "muted", children: metadata }), unread ? _jsx(View, { testID: "hjm-unread-dot", style: { width: r.unreadSize, height: r.unreadSize, borderRadius: r.unreadSize / 2, flexShrink: 0, backgroundColor: colors.contentBrand } }) : null] })] });
+    if (unreadLabel !== undefined && !unreadLabel.trim())
+        throw new TypeError("NotificationRow unreadLabel must not be empty");
+    const spoken = spokenUnread(unread, unreadLabel, action?.label ?? "");
+    const portrait = _jsx(NotificationPortrait, { badge: avatarBadge, unread: unread, children: avatar });
+    const copy = _jsxs(View, { style: { flex: 1, minWidth: 0, gap: r.contentGap }, children: [_jsx(View, { style: { flexDirection: "row" }, children: _jsx(NotificationSentence, { sentence: typeof preview === "string" ? actorSentence(preview, actorName, avatarAction) : preview, time: metadata, lines: r.previewLines, spoken: action || !spoken || typeof preview !== "string" ? undefined : `${preview}, ${metadata}, ${spoken}` }) }), detail ? _jsx(Text, { tone: "muted", numberOfLines: r.detailLines, children: detail }) : null] });
     const image = thumbnail ? _jsx(View, { style: { width: r.thumbnailSize, height: r.thumbnailSize, flexShrink: 0, overflow: "hidden", borderRadius: tokens.radius.sm }, children: thumbnail }) : null;
     const divider = separator ? _jsx(View, { testID: "hjm-notification-separator", style: { position: "absolute", top: 0, start: r.separatorInsetStart, end: 0, borderTopWidth: 1, borderColor: colors.border } }) : null;
-    const rowStyle = { flexDirection: "row", alignItems: "center", gap: r.gap, paddingVertical: r.paddingBlock, paddingHorizontal: r.paddingInline, width: "100%", minWidth: 0 };
+    const rowStyle = { flexDirection: "row", alignItems: "center", gap: r.gap, paddingVertical: r.paddingBlock, paddingHorizontal: r.paddingInline, width: "100%", minWidth: 0, ...(unread ? { backgroundColor: resolveColorReference(r.unreadBackground, palette) } : {}) };
     const activate = () => { if (action && !action.disabled)
         action.onActivate(); };
     const opacity = (pressed) => action?.disabled ? r.interaction.disabledOpacity : pressed ? r.interaction.pressedOpacity : 1;
+    const commandLabel = action && (spoken ? `${action.label}, ${spoken}` : action.label);
     // Separate destinations share the same visual parts, with sibling controls rather than nested Pressables.
-    if (avatarAction)
-        return _jsxs(View, { style: rowStyle, children: [divider, _jsx(IdentityAction, { action: avatarAction, children: portrait }), action ? _jsx(Pressable, { accessibilityRole: "button", accessibilityLabel: action.label, accessibilityState: { disabled: action.disabled === true }, disabled: action.disabled, onPress: activate, style: ({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: r.avatarSize, opacity: opacity(pressed) }), children: _jsxs(View, { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { flex: 1, flexDirection: "row", alignItems: "center", gap: r.gap }, children: [copy, image] }) }) : _jsxs(View, { style: { flex: 1, flexDirection: "row", alignItems: "center", gap: r.gap }, children: [copy, image] })] });
+    if (avatarAction || trailing) {
+        const inner = _jsxs(_Fragment, { children: [avatarAction ? null : portrait, copy, image] });
+        return _jsxs(View, { style: rowStyle, children: [divider, avatarAction ? _jsx(IdentityAction, { action: avatarAction, children: portrait }) : null, action ? _jsx(Pressable, { accessibilityRole: "button", accessibilityLabel: commandLabel, accessibilityState: { disabled: action.disabled === true }, disabled: action.disabled, onPress: activate, style: ({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: r.avatarSize, opacity: opacity(pressed) }), children: _jsx(View, { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { flex: 1, flexDirection: "row", alignItems: "center", gap: r.gap }, children: inner }) }) : _jsx(View, { style: { flex: 1, flexDirection: "row", alignItems: "center", gap: r.gap }, children: inner }), trailing ? _jsx(View, { testID: "hjm-notification-trailing", style: { flexShrink: 0, minHeight: r.avatarSize, justifyContent: "center" }, children: trailing }) : null] });
+    }
     const content = _jsxs(View, { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: rowStyle, children: [divider, portrait, copy, image] });
-    return action ? _jsx(Pressable, { accessible: true, accessibilityRole: "button", accessibilityLabel: action.label, accessibilityState: { disabled: action.disabled === true }, disabled: action.disabled, onPress: activate, style: ({ pressed }) => ({ width: "100%", opacity: opacity(pressed) }), children: content }) : content;
+    return action ? _jsx(Pressable, { accessible: true, accessibilityRole: "button", accessibilityLabel: commandLabel, accessibilityState: { disabled: action.disabled === true }, disabled: action.disabled, onPress: activate, style: ({ pressed }) => ({ width: "100%", opacity: opacity(pressed) }), children: content }) : content;
 }
 /** Shared launcher/profile tile; simple activation and gesture-only presentation reuse identical content. */
 export function IconTile({ icon, label, overlay, labelLines = 1, labelHeight = "reserved", ghost = false, frame = iconTileRecipe.defaults.frame, shape = iconTileRecipe.defaults.shape, size = iconTileRecipe.defaults.size, fillWidth, onActivate, activationLabel, activationHint, onLongPress, disabled = false, locked = false, lockedLabel, accessory, accessoryPlacement = iconTileRecipe.defaults.accessoryPlacement, startAccessory, layoutStyle }) {
@@ -723,14 +808,31 @@ export function TypingIndicator({ label, avatar, layoutStyle }) {
         AccessibilityInfo.announceForAccessibilityWithOptions(label, { queue: true }); }, [label]);
     return _jsxs(View, { accessible: true, accessibilityLabel: label, accessibilityLiveRegion: "polite", style: [{ flexDirection: "row", alignItems: "flex-start", gap: m.avatarGap, marginTop: m.groupGap, paddingStart: avatar ? 0 : m.tailWidth }, layoutStyle], children: [avatar ? _jsx(View, { style: { width: m.avatarSize, alignItems: "center" }, children: avatar }) : null, _jsx(View, { style: { flexDirection: "row", alignItems: "center", gap: r.dotGap, minHeight: tokens.typography.body.lineHeight + m.bubblePaddingBlock * 2, paddingVertical: m.bubblePaddingBlock, paddingHorizontal: m.bubblePaddingInline, borderRadius: m.bubbleRadius, backgroundColor: colors.surfaceAccent }, children: dots.map((opacity, index) => _jsx(Animated.View, { style: { width: r.dotSize, height: r.dotSize, borderRadius: r.dotSize / 2, backgroundColor: colors.textMuted, opacity } }, index)) })] });
 }
+/** The label cut at each linked name, searched from where the previous one ended so equal names keep their own link. */
+function linkedLabel(label, links) {
+    const parts = [];
+    let from = 0;
+    for (const link of links) {
+        const at = link.text ? label.indexOf(link.text, from) : -1;
+        if (at < 0)
+            continue;
+        if (at > from)
+            parts.push({ text: label.slice(from, at) });
+        parts.push({ text: link.text, link });
+        from = at + link.text.length;
+    }
+    if (from < label.length)
+        parts.push({ text: label.slice(from) });
+    return parts;
+}
 /**
  * Centered date (or time) row between ChatScreen timeline groups (2026-10-18 Utilverse chat drew a caption). Grouping
  * rules stay with the product; the next message keeps its own group gap, so this row adds only the space before it.
  */
-export function ChatDateSeparator({ label, layoutStyle }) {
+export function ChatDateSeparator({ label, links = [], layoutStyle }) {
     if (!label.trim())
         throw new TypeError("ChatDateSeparator requires a localized label");
     const r = chatDateSeparatorRecipe;
-    return _jsx(View, { style: [{ alignItems: "center", paddingTop: r.paddingTop, paddingBottom: r.paddingBottom }, layoutStyle], children: _jsx(Text, { variant: r.textVariant, tone: r.tone, align: "center", children: label }) });
+    return _jsx(View, { style: [{ alignItems: "center", paddingTop: r.paddingTop, paddingBottom: r.paddingBottom }, layoutStyle], children: _jsx(Text, { variant: r.textVariant, tone: r.tone, align: "center", children: links.length ? linkedLabel(label, links).map(({ text, link }, index) => link ? _jsx(IdentityNameAction, { action: link, children: text }, index) : text) : label }) });
 }
 //# sourceMappingURL=screens.js.map

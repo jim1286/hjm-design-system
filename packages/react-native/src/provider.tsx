@@ -13,12 +13,14 @@ import {
   type ResolveDesignSystemEnvironmentOptions,
 } from "@hjmds/design-contracts/components/design-system-provider";
 import type { ThemePreference } from "@hjmds/design-contracts/colors";
+import type { HapticIntent } from "@hjmds/design-contracts/components/native-platform";
 import { spacing, radius, typography, shadow, fontFamily, pretendardNativeFaces } from "@hjmds/design-contracts/foundations";
 import {
   createContext,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -31,6 +33,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 
+import { HapticsContext, useHaptics } from "./internal/haptics.js";
 import type { NativeTextScaling } from "./internal/styles.js";
 
 type NativeSurfaceEffects = Readonly<{
@@ -144,6 +147,13 @@ export type HjmNativeProviderProps = Readonly<{
    * Nested providers inherit it. Android number keyboards carry their own done key; Web is unaffected.
    */
   keyboardDoneLabel?: string;
+  /**
+   * Plays a haptic (the product injects expo-haptics) when a person changes a Switch, Checkbox, Chip, SegmentedControl,
+   * NumberField or liked heart, arms a row swipe, moves a sortable row, holds a menu open, or a Button confirms its
+   * completion. Without it nothing is played. Nested providers inherit the nearest one, and a new function on every
+   * render re-renders nothing. A product drops its own call on the same controls, or they play twice.
+   */
+  haptics?: (intent: HapticIntent) => void;
 }> & (HjmNativeProviderEnvironmentProps | HjmNativeProviderValueProps);
 
 const HjmNativeThemeContext = createContext<HjmNativeTheme | null>(null);
@@ -243,7 +253,11 @@ export function HjmNativeProvider({
   surfaceEffects: suppliedSurfaceEffects,
   fonts: suppliedFonts,
   keyboardDoneLabel: suppliedKeyboardDoneLabel,
+  haptics: suppliedHaptics,
 }: HjmNativeProviderProps) {
+  const inheritedHaptics = useHaptics();
+  const latestHaptics = useRef(inheritedHaptics); latestHaptics.current = suppliedHaptics ?? inheritedHaptics;
+  const [playHaptic] = useState(() => (intent: HapticIntent) => latestHaptics.current(intent));
   const parent = useContext(HjmNativeThemeContext);
   const fonts = suppliedFonts ?? parent?.fonts ?? "system";
   // The label is the key's only content and accessible name; an empty one would draw a blank, unnamed button.
@@ -334,7 +348,9 @@ export function HjmNativeProvider({
   return (
     <HjmNativeThemeContext.Provider value={contextValue}>
       <HjmNativeBrandPaletteContext.Provider value={brandPalette}>
-        <HjmNativeSafeAreaContext.Provider value={safeAreaInsets}>{children}</HjmNativeSafeAreaContext.Provider>
+        <HjmNativeSafeAreaContext.Provider value={safeAreaInsets}>
+          <HapticsContext.Provider value={playHaptic}>{children}</HapticsContext.Provider>
+        </HjmNativeSafeAreaContext.Provider>
       </HjmNativeBrandPaletteContext.Provider>
     </HjmNativeThemeContext.Provider>
   );

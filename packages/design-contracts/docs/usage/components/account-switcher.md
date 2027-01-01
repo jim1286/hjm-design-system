@@ -69,8 +69,8 @@ import { AccountSwitcher } from "@hjmds/react-native/task-controls";
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | 부모 폭 안의 세로 묶음. 트리거는 기본 크기 `Button`(tone `secondary`) | 양 renderer `AccountSwitcher`·`ChoiceMenu` |
-| 간격 | 현재 계정·트리거·실패 문구 사이 `spacing.sm` 12 | `Stack gap="sm"` |
-| 순서·정렬 | 현재 계정 이름(strong) → 계정 메뉴 버튼 → 실패 시 중앙 정렬 오류 문구 | 양 renderer |
+| 간격 | 현재 계정·트리거 사이, 실패 문구 위 `spacing.sm` 12 | `Stack gap="sm"` |
+| 순서·정렬 | 한 줄에 [현재 계정 이름(strong)][계정 메뉴 버튼], 좁으면 다음 줄(2027-01-01) → 실패 시 중앙 정렬 오류 문구 | 양 renderer |
 | 고정·스크롤 | 자체 스크롤 없음. 메뉴 표면은 Web 트리거 앵커 portal, Native 화면 가운데 `Modal` | [Menu](menu.md) |
 | 좁은 폭·큰 글자 | 계정 이름과 오류 문구는 줄바꿈된다. 메뉴 폭·높이 상한은 Menu를 따른다 | [Menu](menu.md) |
 

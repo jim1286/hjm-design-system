@@ -8,7 +8,6 @@ import { ChatMessage, MessageComposer, ScreenLayout } from "./screens.js";
 import { SearchScreen } from "./screen-flows.js";
 import { Button, IconButton } from "./actions.js";
 import { glyph, spacing, radius } from "@hjmds/design-contracts/foundations";
-import { withAlpha } from "@hjmds/design-contracts/colors";
 import { resolveIconButtonPresentation } from "@hjmds/design-contracts/recipes";
 import X from "lucide-react-native/icons/x";
 import Ellipsis from "lucide-react-native/icons/ellipsis";
@@ -116,7 +115,7 @@ export function ChatRoomMembers({ members, title, emptyLabel, countLabel, onSele
         return list || own ? { trailingAction: _jsxs(_Fragment, { children: [list, own] }) } : {};
     };
     const add = chatRoomRecipe.addLeadingSize;
-    return _jsxs(Stack, { gap: "xs", children: [_jsxs(Stack, { axis: "inline", align: "end", gap: "xxs", children: [_jsx(Text, { variant: "label", children: title }), countLabel ? _jsx(Text, { variant: "label", tone: "brand", children: countLabel }) : null] }), invite ? _jsx(ListRow, { title: invite.label, tone: "brand", leading: _jsx(View, { style: { width: add, height: add, borderRadius: add / 2, alignItems: "center", justifyContent: "center", backgroundColor: withAlpha(colors.contentBrand, .12) }, children: _jsx(LucideGlyph, { icon: Plus, size: glyph.sm, color: colors.contentBrand }) }), disabled: disabled, onPress: invite.onPress }) : null, members.length === 0 ? _jsx(Text, { tone: "muted", children: emptyLabel }) : members.map(member => onSelectionChange ?
+    return _jsxs(Stack, { gap: "xs", children: [_jsxs(Stack, { axis: "inline", align: "end", gap: "xxs", children: [_jsx(Text, { variant: "label", children: title }), countLabel ? _jsx(Text, { variant: "label", tone: "brand", children: countLabel }) : null] }), invite ? _jsx(ListRow, { title: invite.label, tone: "brand", leading: _jsx(View, { style: { width: add, height: add, borderRadius: add / 2, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceSelected }, children: _jsx(LucideGlyph, { icon: Plus, size: glyph.sm, color: colors.contentBrand }) }), disabled: disabled, onPress: invite.onPress }) : null, members.length === 0 ? _jsx(Text, { tone: "muted", children: emptyLabel }) : members.map(member => onSelectionChange ?
                 _jsx(Checkbox, { presentation: "plain", label: member.name, ...(member.detail ? { description: member.detail } : {}), renderLeading: () => leading(member), checked: member.selected === true, disabled: disabled || member.disabled === true, onCheckedChange: selected => onSelectionChange(member.id, selected), layoutStyle: { width: "100%" } }, member.id) :
                 _jsx(ListRow, { title: member.name, ...(member.detail ? { description: member.detail } : {}), leading: leading(member), ...(memberProfile ? { leadingAction: { label: memberProfile.label(member), onPress: () => memberProfile.onPress(member) }, onPress: () => memberProfile.onPress(member) } : {}), ...(member.role ? { trailing: _jsx(Text, { variant: "caption", tone: "brand", children: member.role }) } : {}), ...commandsOf(member) }, member.id))] });
 }

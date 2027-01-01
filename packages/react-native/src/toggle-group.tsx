@@ -8,6 +8,7 @@ import {
   type ToggleGroupSize,
 } from "@hjmds/design-contracts/components/toggle-group";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { resolveOptionCorners } from "@hjmds/design-contracts/recipes";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { Text } from "./primitives.js";
@@ -75,9 +76,7 @@ export function ToggleGroup<Id extends string = string>({
               alignItems: "center",
               backgroundColor: resolveColorReference(tone.background, theme.palette),
               borderColor: resolveColorReference(tone.border, theme.palette),
-              // Keep the neutral recipe fallback; product shapes use the same md
-              // role as Web rather than freezing a second selection component.
-              borderRadius: theme.designProfile?.tokens.radius.md ?? toggleGroupRecipe.radius,
+              borderRadius: resolveOptionCorners(theme.tokens.radius).item,
               borderWidth: 1,
               justifyContent: "center",
               minHeight: metrics.minHeight,

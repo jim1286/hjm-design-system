@@ -77,7 +77,7 @@ export type SurfaceRadius = ContractSurfaceRadius;
 export type SurfaceProps = Omit<ViewProps, "style"> & Readonly<{
     tone?: SurfaceTone;
     padding?: SurfacePadding;
-    /** Omitted, the tone's radius (`surfaceRecipe[tone].radius`: `filled` xl, the others lg). */
+    /** Omitted, the card corner (`cardRecipe.corner`) for every tone. */
     radius?: SurfaceRadius;
     bordered?: boolean;
     /**

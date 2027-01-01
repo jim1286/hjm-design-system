@@ -13,7 +13,7 @@ import { KeyboardAvoidanceContext } from "./keyboard.js";
 import { canDismissSheet, createSheetLifecycle, resolveSheetCloseButton, resolveSheetDismissPolicy, resolveSheetOverdrag, sheetDragRecipe, } from "@hjmds/design-contracts/components/sheet";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { backdrop, control, glyph, overlayMotion, resolveScrimOpacity, spacing, spring } from "@hjmds/design-contracts/foundations";
-import { actionGroupRecipe, alertDialogRecipe, dialogRecipe, sheetRecipe, } from "@hjmds/design-contracts/recipes";
+import { actionGroupRecipe, alertDialogRecipe, dialogRecipe, resolveStatusSurface, sheetRecipe, } from "@hjmds/design-contracts/recipes";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, } from "react";
 import { Animated, Keyboard, PanResponder, Platform, ScrollView, Pressable, TextInput, View, useWindowDimensions, } from "react-native";
 import { Button, IconButton } from "./actions.js";
@@ -21,8 +21,9 @@ import { isDevelopment } from "./internal/diagnostics.js";
 import { OverlayPresenter, WindowModal, useOverlayKeyboardViewport, useOverlaySafeAreaInsets } from "./internal/overlay-containment.js";
 import { WindowStatusBar } from "./internal/window-status-bar.js";
 import { OverlayNestingContext, ParkedQuestionsContext } from "./internal/overlay-nesting.js";
-import { useRegionViewport } from "./internal/overlay-region-context.js";
+import OctagonAlert from "lucide-react-native/icons/octagon-alert";
 import X from "lucide-react-native/icons/x";
+import { GlyphAppearanceProvider, IconInkProvider } from "./internal/glyph-appearance.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
@@ -39,6 +40,7 @@ import { useOverlayGate } from "./internal/overlay-gate.js";
 import { motionCurve, releaseEasing, resolveOverlayEdgeWidth, usePopupMotion } from "./internal/overlay-motion.js";
 import { ScrollEdgeFade } from "./internal/scroll-edge-fade.js";
 import { DialogFrame } from "./internal/dialog-frame.js";
+import { ActionRow } from "./internal/action-row.js";
 import { holdsOnlyActions, SheetFooterActions } from "./internal/sheet-footer-actions.js";
 // A close glyph is icon artwork, not body copy: Lucide's X at a fixed size stays inside IconButton's frame.
 function CloseGlyph() {
@@ -157,18 +159,11 @@ function Scrim({ opacity }) {
             top: 0,
         } }));
 }
-function OverlayActions({ primaryAction, secondaryAction, busy, stacked = false, onAction, pendingAction, }) {
-    const { environment } = useHjmNativeTheme();
-    if (!primaryAction && !secondaryAction)
-        return null;
-    const renderAction = (action, fallbackTone) => (_jsx(View, { style: { flex: stacked ? undefined : 1, width: stacked ? "100%" : undefined }, children: _jsx(Button, { ...(action.accessibilityHint === undefined
-                ? {}
-                : { accessibilityHint: action.accessibilityHint }), disabled: busy || action.disabled === true, loading: pendingAction === action, onPress: () => onAction(action), tone: action.tone ?? fallbackTone, children: action.label }) }));
-    return (_jsxs(View, { style: {
-            direction: environment.direction,
-            flexDirection: stacked ? "column" : "row",
-            gap: stacked ? actionGroupRecipe.stackedGap : actionGroupRecipe.inlineGap,
-        }, children: [stacked && primaryAction ? renderAction(primaryAction, "primary") : null, secondaryAction ? renderAction(secondaryAction, "secondary") : null, !stacked && primaryAction ? renderAction(primaryAction, "primary") : null] }));
+function OverlayActions({ primaryAction, secondaryAction, busy, onAction, pendingAction, }) {
+    const renderAction = (action, fallbackTone) => (_jsx(Button, { ...(action.accessibilityHint === undefined
+            ? {}
+            : { accessibilityHint: action.accessibilityHint }), disabled: busy || action.disabled === true, loading: pendingAction === action, onPress: () => onAction(action), tone: action.tone ?? fallbackTone, children: action.label }));
+    return (_jsxs(ActionRow, { confirmFirst: true, children: [secondaryAction ? renderAction(secondaryAction, actionGroupRecipe.sideBySide.dismissTone) : null, primaryAction ? renderAction(primaryAction, "primary") : null] }));
 }
 function resolveOverlayAccessibleTitle(title, accessibilityTitle) {
     if (accessibilityTitle !== undefined)
@@ -197,9 +192,6 @@ export function Dialog({ open, defaultOpen, onOpenChange, title, accessibilityTi
     const surfaceShadow = designProfile?.tokens.shadow.floating ?? dialogRecipe.content.shadow;
     const accessibleTitle = resolveOverlayAccessibleTitle(title, accessibilityTitle);
     const viewportPadding = useDialogViewportPadding();
-    // The card's room is the region the dialog is presented in (a mini-app body inside an OverlayRegion is narrower than
-    // the window), so its button stacking follows that width; outside a region it is the window (2026-12-08).
-    const { width: viewportWidth } = useRegionViewport();
     // `visible` is also false while another screen is in front; `opened` stays the owner's word (as Sheet).
     const [opened, changeOpen] = useReasonedOpenState({
         ...(open === undefined ? {} : { open }),
@@ -396,7 +388,6 @@ export function Dialog({ open, defaultOpen, onOpenChange, title, accessibilityTi
     const contentBackground = resolveColorReference(surface === "elevated" ? dialogRecipe.content.elevatedBackground : dialogRecipe.content.background, palette);
     const contentBorder = resolveColorReference(dialogRecipe.content.border, palette);
     const contentBorderWidth = resolveOverlayEdgeWidth(dialogRecipe.content, environment.theme, surfaceShadow.opacity > 0, surface === "elevated");
-    const stackActions = environment.textScale >= 1.6 || viewportWidth < 480;
     return (_jsx(InitialFocusProvider, { scope: focusScope, children: _jsx(OverlayPresenter, { ground: { raised: surface === "elevated" }, ...modalProps, animationType: "none", onDismiss: () => {
                 const pending = pendingExitRef.current;
                 if (pending)
@@ -448,7 +439,7 @@ export function Dialog({ open, defaultOpen, onOpenChange, title, accessibilityTi
                                                     direction: environment.direction,
                                                     flexDirection: "row",
                                                     gap: spacing.sm,
-                                                }, children: [_jsx(View, { style: { flex: 1, ...(dismissible ? { minHeight: control.minTouchTarget - spacing.xs * 2, justifyContent: "center" } : {}) }, children: _jsx(Text, { accessibilityRole: "header", tone: "primary", variant: dialogRecipe.title.textVariant, style: { fontWeight: dialogRecipe.title.fontWeight }, children: title }) }), dismissible ? (_jsx(View, { style: { margin: -spacing.xs }, children: _jsx(IconButton, { disabled: busy, label: closeLabel, onPress: () => requestClose("close-action"), children: _jsx(CloseGlyph, {}) }) })) : null] }), bodyGap: dialogRecipe.content.gap, body: description || children ? _jsxs(_Fragment, { children: [description ? _jsx(Text, { tone: "muted", children: description }) : null, _jsx(KeyboardGlideContext.Provider, { value: null, children: _jsx(KeyboardAvoidanceContext.Provider, { value: true, children: children }) })] }) : null, actions: primaryAction || secondaryAction ? (_jsx(OverlayActions, { busy: busy, onAction: runAction, pendingAction: actionPending, stacked: stackActions, ...(primaryAction === undefined ? {} : { primaryAction }), ...(secondaryAction === undefined ? {} : { secondaryAction }) })) : null }) }) }) })] }), overlayLayer ? _jsx(Animated.View, { pointerEvents: "none", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { bottom: 0, left: 0, opacity: motionProgress, position: "absolute", right: 0, top: 0 }, children: overlayLayer }) : null] }) }) }));
+                                                }, children: [_jsx(View, { style: { flex: 1, ...(dismissible ? { minHeight: control.minTouchTarget - spacing.xs * 2, justifyContent: "center" } : {}) }, children: _jsx(Text, { accessibilityRole: "header", tone: "primary", variant: dialogRecipe.title.textVariant, style: { fontWeight: dialogRecipe.title.fontWeight }, children: title }) }), dismissible ? (_jsx(View, { style: { margin: -spacing.xs }, children: _jsx(IconButton, { disabled: busy, label: closeLabel, onPress: () => requestClose("close-action"), children: _jsx(CloseGlyph, {}) }) })) : null] }), bodyGap: dialogRecipe.content.gap, body: description || children ? _jsxs(_Fragment, { children: [description ? _jsx(Text, { tone: "muted", children: description }) : null, _jsx(KeyboardGlideContext.Provider, { value: null, children: _jsx(KeyboardAvoidanceContext.Provider, { value: true, children: children }) })] }) : null, actions: primaryAction || secondaryAction ? (_jsx(OverlayActions, { busy: busy, onAction: runAction, pendingAction: actionPending, ...(primaryAction === undefined ? {} : { primaryAction }), ...(secondaryAction === undefined ? {} : { secondaryAction }) })) : null }) }) }) })] }), overlayLayer ? _jsx(Animated.View, { pointerEvents: "none", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { bottom: 0, left: 0, opacity: motionProgress, position: "absolute", right: 0, top: 0 }, children: overlayLayer }) : null] }) }) }));
 }
 /** Who gets each question's answer. Outside the component, as a question can outlive its dialog (ParkedQuestions). */
 const answers = new WeakMap();
@@ -489,7 +480,7 @@ function findParkedQuestion(parked, request) {
     });
 }
 /** Contract session owns duplicate confirms, busy dismissal, error and settlement. */
-export function AlertDialog({ open, defaultOpen, onOpenChange, request, confirmDisabled = false, size = alertDialogRecipe.defaults.size, returnFocusRef, onResult, contentStyle, onShow, surface = "canvas", ...modalProps }) {
+export function AlertDialog({ open, defaultOpen, onOpenChange, request, confirmDisabled = false, icon, size = alertDialogRecipe.defaults.size, returnFocusRef, onResult, contentStyle, onShow, surface = "canvas", ...modalProps }) {
     // Prompt-style content with one text entry is focused on open; confirm-only dialogs have no field to choose.
     const initialFocus = initialFocusDefaults.overlay;
     validateAlertDialogRequest(request);
@@ -498,8 +489,6 @@ export function AlertDialog({ open, defaultOpen, onOpenChange, request, confirmD
     // The profile floating role is shared with Web. Modal lifecycle, inset and
     // action state remain recipe-owned; changing decoration must not replace them.
     const surfaceShadow = designProfile?.tokens.shadow.floating ?? alertDialogRecipe.content.shadow;
-    // Button stacking follows the region the alert is presented in, the window outside one (as Dialog, 2026-12-08).
-    const { width: viewportWidth } = useRegionViewport();
     const [opened, changeOpen, refused] = useReasonedOpenState({
         ...(open === undefined ? {} : { open }),
         ...(defaultOpen === undefined ? {} : { defaultOpen }),
@@ -555,6 +544,10 @@ export function AlertDialog({ open, defaultOpen, onOpenChange, request, confirmD
     /** Confirmed, or on its way out. The question on screen, its action and its `onResult` stay those that were answered. */
     const answered = phase.status !== "idle" && phase.status !== "error";
     const question = answered ? session.request : request;
+    // The mark belongs to the question: both stay as they were while the dialog leaves.
+    const shownIcon = useRef(icon);
+    if (!answered)
+        shownIcon.current = icon;
     const track = useCallback((target) => {
         answers.set(target, { onResult: onResultRef.current, sealed: false, closed: false, stillHere: null, left: false, confirmed: () => undefined, done: false });
         return target;
@@ -820,16 +813,19 @@ export function AlertDialog({ open, defaultOpen, onOpenChange, request, confirmD
     };
     const resolvedTone = question.tone ?? alertDialogRecipe.defaults.tone;
     const sizeRecipe = alertDialogRecipe.sizes[size];
-    const stackActions = viewportWidth < alertDialogRecipe.actions.stackBelow ||
-        environment.textScale >= 1.6;
     const contentBackground = resolveColorReference(surface === "elevated" ? alertDialogRecipe.content.elevatedBackground : alertDialogRecipe.content.background, palette);
     const contentBorder = resolveColorReference(alertDialogRecipe.content.border, palette);
     const contentBorderWidth = resolveOverlayEdgeWidth(alertDialogRecipe.content, environment.theme, surfaceShadow.opacity > 0, surface === "elevated");
     const errorColor = resolveColorReference(alertDialogRecipe.error.color, palette);
+    const markColor = resolveColorReference(alertDialogRecipe.tones[resolvedTone].icon, palette);
+    const markSize = glyph[alertDialogRecipe.icon.glyph];
+    const productMark = shownIcon.current;
+    const mark = productMark === undefined
+        ? alertDialogRecipe.defaultMarks[resolvedTone] === "alert" ? _jsx(LucideGlyph, { icon: OctagonAlert, size: markSize, color: markColor }) : null
+        : typeof productMark === "function" ? productMark({ size: markSize, color: markColor }) : productMark;
     // The shared Button owns height, padding, spinner, profile shape and raised face, as in Web's AlertDialog and Dialog's
     // OverlayActions. Hand-drawn Pressables here kept their own measurements and showed no spinner (2026-12-23 B-10).
-    const actionLayout = stackActions ? undefined : { flex: 1, minWidth: alertDialogRecipe.actions.minButtonWidth };
-    const confirmAction = (_jsx(Button, { ref: confirmRef, disabled: confirmDisabled, disableWhileLoading: true, loading: busy, onPress: confirm, tone: resolvedTone === "danger" ? "danger" : "primary", ...(actionLayout ? { layoutStyle: actionLayout } : {}), children: question.confirmLabel }));
+    const actions = (_jsxs(ActionRow, { confirmFirst: true, children: [question.mode === "confirm" ? (_jsx(Button, { ref: cancelRef, disabled: busy, onPress: () => cancel("cancel-action"), tone: actionGroupRecipe.sideBySide.dismissTone, children: question.cancelLabel })) : null, _jsx(Button, { ref: confirmRef, disabled: confirmDisabled, disableWhileLoading: true, loading: busy, onPress: confirm, tone: resolvedTone === "danger" ? "danger" : "primary", children: question.confirmLabel })] }));
     return (_jsx(InitialFocusProvider, { scope: focusScope, children: _jsx(OverlayPresenter, { ground: { raised: surface === "elevated" }, ...modalProps, animationType: "none", onDismiss: completeExit, onRequestClose: () => cancel("back"), onShow: enterShown, statusBarTranslucent: true, transparent: true, visible: nativeVisible, children: _jsx(ModalInteractionBoundary, { visible: visible, onTouchStart: focusScope.onTouchStart, children: _jsxs(Animated.View, { ref: lifted.layerRef, onLayout: (event) => lifted.setLayerHeight(event.nativeEvent.layout.height), style: { flex: 1, opacity: popup.progress }, children: [_jsx(Scrim, {}), _jsx(View, { pointerEvents: "box-none", collapsable: false, accessibilityViewIsModal: true, importantForAccessibility: "yes", style: [fillLayer, lifted.card.fixedStyle], children: _jsx(Animated.View, { testID: "hjm-dialog-viewport", pointerEvents: "box-none", collapsable: false, style: { ...fillLayer, justifyContent: "center", ...viewportPadding, paddingBottom: lifted.paddingBottom, transform: [{ translateY: lifted.card.shift }] }, children: _jsx(Animated.View, { ref: lifted.cardRef, onLayout: lifted.card.refresh, accessibilityLabel: `${question.title}, ${question.description}`, accessibilityState: { busy }, role: "alertdialog", style: [
                                         {
                                             alignSelf: "center",
@@ -852,20 +848,23 @@ export function AlertDialog({ open, defaultOpen, onOpenChange, request, confirmD
                                             transform: [{ scale: popup.scale }],
                                         },
                                         contentStyle,
-                                    ], children: _jsx(DialogFrame, { ...lifted.frame, padding: sizeRecipe.padding, gap: alertDialogRecipe.content.gap, bodyGap: spacing.xs, body: _jsxs(_Fragment, { children: [_jsx(Text, { accessibilityRole: "header", tone: "primary", variant: alertDialogRecipe.title.textVariant, style: { fontWeight: alertDialogRecipe.title.fontWeight }, children: question.title }), _jsx(Text, { tone: "muted", children: question.description }), error ? (_jsx(Text, { accessibilityLiveRegion: "assertive", accessibilityRole: "alert", style: { color: errorColor }, children: error })) : null] }), actions: _jsxs(View, { style: {
-                                                direction: environment.direction,
-                                                flexDirection: stackActions ? "column" : "row",
-                                                gap: stackActions
-                                                    ? alertDialogRecipe.actions.stackedGap
-                                                    : alertDialogRecipe.actions.gap,
-                                            }, children: [stackActions ? confirmAction : null, question.mode === "confirm" ? (_jsx(Button, { ref: cancelRef, disabled: busy, onPress: () => cancel("cancel-action"), tone: "secondary", ...(actionLayout ? { layoutStyle: actionLayout } : {}), children: question.cancelLabel })) : null, stackActions ? null : confirmAction] }) }) }) }) })] }) }) }) }));
+                                    ], children: _jsx(DialogFrame, { ...lifted.frame, padding: sizeRecipe.padding, gap: alertDialogRecipe.content.gap, bodyGap: spacing.xs, body: _jsxs(_Fragment, { children: [mark ? (_jsx(View, { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: {
+                                                        alignItems: "center",
+                                                        alignSelf: "center",
+                                                        backgroundColor: resolveStatusSurface(alertDialogRecipe.surfaces[resolvedTone], environment.theme, palette),
+                                                        borderRadius: tokens.radius[alertDialogRecipe.icon.radius],
+                                                        height: alertDialogRecipe.icon.containerSize,
+                                                        justifyContent: "center",
+                                                        marginBottom: alertDialogRecipe.icon.gap - spacing.xs,
+                                                        width: alertDialogRecipe.icon.containerSize,
+                                                    }, children: _jsx(GlyphAppearanceProvider, { color: markColor, size: markSize, children: _jsx(IconInkProvider, { color: markColor, children: mark }) }) })) : null, _jsx(Text, { accessibilityRole: "header", align: alertDialogRecipe.align, tone: "primary", variant: alertDialogRecipe.title.textVariant, style: { fontWeight: alertDialogRecipe.title.fontWeight }, children: question.title }), _jsx(Text, { align: alertDialogRecipe.align, tone: "muted", children: question.description }), error ? (_jsx(Text, { align: alertDialogRecipe.align, accessibilityLiveRegion: "assertive", accessibilityRole: "alert", style: { color: errorColor }, children: error })) : null] }), actions: actions }) }) }) })] }) }) }) }));
 }
 /** React Native Web has no `State.currentlyFocusedInput`. */
 const focusedInput = () => TextInput.State?.currentlyFocusedInput?.() ?? null;
 /** Native Sheet applies policy before emitting a concrete dismissal reason. */
 export function Sheet({ open, defaultOpen, onOpenChange, title, accessibilityTitle, description, children, footer, placement = "bottom", size = sheetRecipe.defaults.size, minSize, busy = false, dismissPolicy, swipeDirection, closeLabel, returnFocusRef, safeAreaInsets: suppliedSafeAreaInsets, onDismissComplete, contentStyle, 
 // Default on since the 2026-10-16 keyboard audit: input sheets that forgot the opt-in were covered.
-keyboardAvoidance = true, scrollable = false, showClose, onShow, initialFocus = initialFocusDefaults.overlay, surface = "canvas", titleVisibility = "hidden", ...modalProps }) {
+keyboardAvoidance = true, scrollable = false, showClose, onShow, initialFocus = initialFocusDefaults.overlay, surface = "canvas", renderSurface, titleVisibility = "hidden", ...modalProps }) {
     const { environment, palette, tokens, designProfile } = useHjmNativeTheme();
     // The profile floating role is shared with Web. Modal lifecycle, inset and
     // action state remain recipe-owned; changing decoration must not replace them.
@@ -1553,8 +1552,8 @@ keyboardAvoidance = true, scrollable = false, showClose, onShow, initialFocus = 
     // the footer's padding) and pads its content the same, so nothing moves.
     const sheetBodyBlockRoom = fieldRecipe.focusHalo.width;
     const contentBackground = resolveColorReference(surface === "elevated" ? sheetRecipe.content.elevatedBackground : sheetRecipe.content.background, palette);
-    const bodyGlide = useMemo(() => ({ ...glide.scope, ground: contentBackground }), [contentBackground, glide.scope]);
-    const contentBorderWidth = resolveOverlayEdgeWidth(sheetRecipe.content, environment.theme, surfaceShadow.opacity > 0, surface === "elevated");
+    const bodyGlide = useMemo(() => ({ ...glide.scope, ground: renderSurface ? undefined : contentBackground }), [contentBackground, glide.scope, renderSurface]);
+    const contentBorderWidth = renderSurface ? 0 : resolveOverlayEdgeWidth(sheetRecipe.content, environment.theme, surfaceShadow.opacity > 0, surface === "elevated");
     // A side panel too, while the keyboard cuts its lower end.
     const continuesBelow = !side || laidOut.inset > 0;
     // A lifted bottom sheet can stand anywhere above the layer's edge, whatever its layout says at that moment.
@@ -1565,7 +1564,7 @@ keyboardAvoidance = true, scrollable = false, showClose, onShow, initialFocus = 
     const handleReach = Math.max(0, (control.minTouchTarget - sheetRecipe.handle.areaHeight) / 2);
     const footerStyle = { gap: sheetRecipe.footer.gap, flexShrink: 0, paddingTop: sheetRecipe.footer.paddingTop };
     // The Sheet owns the inset; composing BottomCTA must not inset the action a second time.
-    const footerContent = footer ? _jsx(ScreenFooterContext.Provider, { value: { bottomPadding: endPadding }, children: _jsx(SheetFooterActions, { narrow: /* A side panel is at most 420 wide. */ side || windowWidth < sheetRecipe.footer.fillBelow, children: footer }) }) : null;
+    const footerContent = footer ? _jsx(ScreenFooterContext.Provider, { value: { bottomPadding: endPadding }, children: _jsx(SheetFooterActions, { children: footer }) }) : null;
     return (_jsx(InitialFocusProvider, { scope: focusScope, children: _jsx(OverlayPresenter
         // The sheet pads its content inline itself, so a ScreenLayout inside adds no second gutter.
         , { 
@@ -1618,7 +1617,7 @@ keyboardAvoidance = true, scrollable = false, showClose, onShow, initialFocus = 
                                         }
                                     }, role: "dialog", style: [
                                         {
-                                            backgroundColor: contentBackground,
+                                            backgroundColor: renderSurface ? "transparent" : contentBackground,
                                             borderColor: contentBorder,
                                             borderRadius: tokens.radius[sheetRecipe.content.radius],
                                             borderBottomLeftRadius: continuesBelow ? 0 : tokens.radius[sheetRecipe.content.radius],
@@ -1627,7 +1626,7 @@ keyboardAvoidance = true, scrollable = false, showClose, onShow, initialFocus = 
                                             // A bottom sheet continues into the screen/keyboard edge; closing its outline there
                                             // leaves a clipped-looking horizontal rule (Utilverse calendar report, 2026-10-23).
                                             borderBottomWidth: continuesBelow ? 0 : contentBorderWidth,
-                                            ...resolveNativeShadowElevation(surfaceShadow, designProfile !== undefined, 8),
+                                            ...(renderSurface ? {} : resolveNativeShadowElevation(surfaceShadow, designProfile !== undefined, 8)),
                                             gap: sheetRecipe.body.gap,
                                             // A fixed size ratio drives the height; `auto` lets the content decide
                                             // and the recipe's maxHeightRatio caps it.
@@ -1655,7 +1654,7 @@ keyboardAvoidance = true, scrollable = false, showClose, onShow, initialFocus = 
                                                 width: 0,
                                                 height: surfaceShadow.offsetY,
                                             },
-                                            shadowOpacity: surfaceShadow.opacity,
+                                            shadowOpacity: renderSurface ? 0 : surfaceShadow.opacity,
                                             shadowRadius: surfaceShadow.radius,
                                             // Reduced motion fades in place; the panel still follows the finger that drags it.
                                             ...(environment.reducedMotion ? { opacity: motionProgress } : {}),
@@ -1666,8 +1665,9 @@ keyboardAvoidance = true, scrollable = false, showClose, onShow, initialFocus = 
                                         // native animation only after a layout, so a panel that grew meanwhile showed above the edge (2026-12-25
                                         // Unairplane, Android). It leaves at the height it was seen at.
                                         !visible && sheetHeight.current > 0 ? { height: sheetHeight.current } : null,
-                                    ], children: [underlayHeight > 0 ? _jsx(View, { testID: "hjm-sheet-underlay", pointerEvents: "none", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { position: "absolute", bottom: -underlayHeight, left: -contentBorderWidth, right: -contentBorderWidth, height: underlayHeight,
-                                                borderColor: contentBorder, borderLeftWidth: contentBorderWidth, borderRightWidth: contentBorderWidth, backgroundColor: contentBackground } }) : null, titleVisibility === "hidden" ? (_jsx(View, { accessible: true, accessibilityRole: "header", accessibilityLabel: accessibleTitle, style: { position: "absolute", top: 0, start: 0, width: 1, height: 1, overflow: "hidden" } })) : null, _jsx(View, { ...(canSwipe ? dragResponder.panHandlers : {}), style: { flexShrink: 0 }, ...(footerMayScroll ? { ref: headRef, collapsable: false, onLayout: measureEnds } : {}), children: _jsxs(View, { collapsable: false, onStartShouldSetResponder: () => canSwipeRef.current, children: [showHandle && sheetRecipe.handle.visibleByDefault ? (
+                                    ], children: [renderSurface ? _jsx(View, { testID: "hjm-sheet-surface", pointerEvents: "none", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { position: "absolute", top: 0, left: 0, right: 0, bottom: continuesBelow ? -underlayHeight : 0, overflow: "hidden", borderTopLeftRadius: tokens.radius[sheetRecipe.content.radius], borderTopRightRadius: tokens.radius[sheetRecipe.content.radius] }, children: renderSurface() })
+                                            : underlayHeight > 0 ? _jsx(View, { testID: "hjm-sheet-underlay", pointerEvents: "none", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { position: "absolute", bottom: -underlayHeight, left: -contentBorderWidth, right: -contentBorderWidth, height: underlayHeight,
+                                                    borderColor: contentBorder, borderLeftWidth: contentBorderWidth, borderRightWidth: contentBorderWidth, backgroundColor: contentBackground } }) : null, titleVisibility === "hidden" ? (_jsx(View, { accessible: true, accessibilityRole: "header", accessibilityLabel: accessibleTitle, style: { position: "absolute", top: 0, start: 0, width: 1, height: 1, overflow: "hidden" } })) : null, _jsx(View, { ...(canSwipe ? dragResponder.panHandlers : {}), style: { flexShrink: 0 }, ...(footerMayScroll ? { ref: headRef, collapsable: false, onLayout: measureEnds } : {}), children: _jsxs(View, { collapsable: false, onStartShouldSetResponder: () => canSwipeRef.current, children: [showHandle && sheetRecipe.handle.visibleByDefault ? (
                                                     // An explicit × owns the close command; its handle remains a drag affordance.
                                                     closeVisible ? (_jsx(View, { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: handleArea, children: _jsx(View, { style: { width: sheetRecipe.handle.width, height: sheetRecipe.handle.height, borderRadius: tokens.radius[sheetRecipe.handle.radius], backgroundColor: resolveColorReference(sheetRecipe.handle.color, palette) } }) })) : (_jsx(Pressable, { accessibilityRole: "button", accessibilityLabel: closeLabel, accessibilityState: { disabled: closeBlocked }, disabled: closeBlocked, onPress: () => requestClose("close-action"), hitSlop: { top: handleReach, bottom: handleReach, left: spacing.sm, right: spacing.sm }, style: handleArea, children: _jsx(View, { style: { width: sheetRecipe.handle.width, height: sheetRecipe.handle.height, borderRadius: tokens.radius[sheetRecipe.handle.radius], backgroundColor: resolveColorReference(sheetRecipe.handle.color, palette) } }) }))) : null, titleVisibility === "visible" && !titleInHeaderRow ? (_jsx(Text, { accessibilityRole: "header", ...(visibleTitle === accessibleTitle ? {} : { accessibilityLabel: accessibleTitle }), variant: sheetRecipe.visibleTitle.textVariant, emphasis: sheetRecipe.visibleTitle.emphasis, color: resolveColorReference(sheetRecipe.visibleTitle.color, palette), numberOfLines: 2, style: { paddingBottom: sheetRecipe.visibleTitle.paddingBottom, writingDirection: environment.direction }, children: visibleTitle })) : null, description || (policy.dismissible && closeVisible) ? (_jsxs(View, { style: {
                                                             alignItems: "center",
@@ -1688,8 +1688,8 @@ keyboardAvoidance = true, scrollable = false, showClose, onShow, initialFocus = 
                                                 // The viewport shrinks when the keyboard lifts the panel; the content grows with a multi-line field.
                                                 onLayout: (event) => { bodyScrollProps.onLayout?.(event); focusedInputReveal.onLayoutChange(); }, onContentSizeChange: (_width, height) => { bodyContentHeight.current = height; measureMoreBelow(); focusedInputReveal.onLayoutChange(); }, children: _jsxs(Animated.View, { style: { flexGrow: 1, gap: sheetRecipe.body.gap, transform: [{ translateY: bodyPulls.own.pin }] }, children: [_jsx(SheetBodyContext.Provider, { value: true, children: _jsx(SheetScrollOwnershipContext.Provider, { value: { keepScroll }, children: _jsx(SheetBodyScrollContext.Provider, { value: null, children: _jsx(KeyboardGlideContext.Provider, { value: null, children: _jsx(KeyboardAvoidanceContext.Provider, { value: keyboardAvoidance, children: _jsx(FieldErrorRevealContext.Provider, { value: focusedInputReveal.onError, children: children }) }) }) }) }) }), footerScrolls ? _jsx(View, { ref: footerPlaceRef, testID: "hjm-sheet-footer", collapsable: false, onLayout: measureEnds, style: { ...footerStyle, marginTop: "auto" }, children: footerContent }) : null] }) }) })) : _jsx(View, { ...(canSwipe ? dragResponders.body.panHandlers : {}), style: { gap: sheetRecipe.body.gap, flexShrink: 1, ...bodyFill }, children: _jsx(SheetBodyContext.Provider, { value: true, children: _jsx(SheetScrollOwnershipContext.Provider, { value: { keepScroll }, children: _jsx(SheetBodyScrollContext.Provider, { value: nestedBodyScroll, children: _jsx(KeyboardGlideContext.Provider, { value: bodyGlide, children: _jsx(KeyboardAvoidanceContext.Provider, { value: keyboardAvoidance, children: children }) }) }) }) }) }), footer && !footerScrolls ? (
                                         /* Its place is heard here: inside this wrapper the footer never moves. */
-                                        _jsx(Animated.View, { pointerEvents: "box-none", collapsable: false, onLayout: footerGlide.refresh, style: { flexShrink: 0, transform: [{ translateY: footerGlide.shift }] }, children: _jsxs(View, { ref: footerPlaceRef, testID: "hjm-sheet-footer", collapsable: false, ...(footerMayScroll ? { onLayout: measureEnds } : {}), style: { ...footerStyle, ...footerGlide.fixedStyle }, children: [footerGlide.moving ? _jsx(View, { testID: "hjm-sheet-footer-cover", pointerEvents: "none", style: { position: "absolute", top: 0, bottom: -viewportHeight,
-                                                            left: -(sheetRecipe.content.paddingHorizontal + insets.left), right: -(sheetRecipe.content.paddingHorizontal + insets.right), backgroundColor: contentBackground } }) : null, scrollable ? _jsx(View, { pointerEvents: "none", style: { position: "absolute", top: 0, left: -sheetRecipe.content.paddingHorizontal, right: -sheetRecipe.content.paddingHorizontal }, children: _jsx(ScrollEdgeFade, { testID: "hjm-sheet-footer-fade", visible: moreBelow, color: contentBackground, gap: sheetRecipe.body.gap - sheetBodyBlockRoom }) }) : null, footerContent] }) })) : null] }) }) })] }) }) }) }));
+                                        _jsx(Animated.View, { pointerEvents: "box-none", collapsable: false, onLayout: footerGlide.refresh, style: { flexShrink: 0, transform: [{ translateY: footerGlide.shift }] }, children: _jsxs(View, { ref: footerPlaceRef, testID: "hjm-sheet-footer", collapsable: false, ...(footerMayScroll ? { onLayout: measureEnds } : {}), style: { ...footerStyle, ...footerGlide.fixedStyle }, children: [footerGlide.moving && !renderSurface ? _jsx(View, { testID: "hjm-sheet-footer-cover", pointerEvents: "none", style: { position: "absolute", top: 0, bottom: -viewportHeight,
+                                                            left: -(sheetRecipe.content.paddingHorizontal + insets.left), right: -(sheetRecipe.content.paddingHorizontal + insets.right), backgroundColor: contentBackground } }) : null, scrollable && !renderSurface ? _jsx(View, { pointerEvents: "none", style: { position: "absolute", top: 0, left: -sheetRecipe.content.paddingHorizontal, right: -sheetRecipe.content.paddingHorizontal }, children: _jsx(ScrollEdgeFade, { testID: "hjm-sheet-footer-fade", visible: moreBelow, color: contentBackground, gap: sheetRecipe.body.gap - sheetBodyBlockRoom }) }) : null, footerContent] }) })) : null] }) }) })] }) }) }) }));
 }
 /**
  * Edge-to-edge presentation (Dialog companion): a full-screen Modal with the status bar hidden and rotation allowed,

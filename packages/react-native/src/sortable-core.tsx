@@ -13,15 +13,17 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import GripVertical from "lucide-react-native/icons/grip-vertical";
 import { control, glyph } from "@hjmds/design-contracts/foundations";
 import { reorderIntent, validateItems, type ReorderIntent, type SortableItem } from "@hjmds/design-contracts/components/interaction-adapters";
+import { sortableRecipe } from "@hjmds/design-contracts/components/sortable";
 import { IconButton } from "./actions.js";
 import { ChevronGlyph, LucideGlyph } from "./internal/lucide-glyph.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { useHaptics } from "./internal/haptics.js";
 // A type only, so nothing of react-native-sortables is loaded: the two take the same props by construction.
 import type { SortableCollectionProps } from "./sortable.js";
 
 export type { SortableCollectionProps };
 
-/** What ./sortable gets from react-native-sortables 1.11: what it passes to it, and that library's own defaults. */
+/** The shared reorder recipe, and for the rest react-native-sortables 1.11's own defaults, which ./sortable keeps. */
 const engine = {
   /** Held this long, within `slop` of where it went down, a press picks the row up; an earlier move stays the list's scroll. */
   holdMs: 200,
@@ -30,12 +32,12 @@ const engine = {
   dragDistance: 5,
   /** How far past the middle a row must go to change places, at most half the row it passes. */
   swapSlack: 5,
-  liftMs: 120,
-  settleMs: 200,
-  shiftMs: 300,
+  liftMs: sortableRecipe.pickUp,
+  settleMs: sortableRecipe.drop,
+  shiftMs: sortableRecipe.shift,
   easing: Easing.inOut(Easing.quad),
-  liftedScale: 1.1,
-  othersOpacity: 0.5,
+  liftedScale: sortableRecipe.liftedScale,
+  othersOpacity: sortableRecipe.othersOpacity,
   shadow: { color: "black", opacity: 0.2, radius: 5 },
   /** Above what follows the list while a row is dragged over it. */
   layer: 2,
@@ -78,6 +80,8 @@ function resolvePlace(tops: readonly number[], from: number, size: number, y: nu
 type Finger = Readonly<{ x: number; y: number; absoluteX: number; absoluteY: number }>;
 type Size = Readonly<{ width: number; height: number }>;
 type DragHost = Readonly<{
+  /** The finger picked the row up or carried it into another place: something to feel. */
+  feel(): void;
   /** The row has really moved: from here on the drag ends in `drop` or is abandoned. */
   move(id: string): void;
   drop(id: string, to: number): void;
@@ -163,15 +167,16 @@ function createRowDrag(ids: readonly string[]) {
       Animated.timing(row.shift, { toValue: target, duration: engine.shiftMs, easing: engine.easing, useNativeDriver: true }).start();
     }
   };
-  const place = () => {
-    if (!drag) return;
+  const place = (): boolean => {
+    if (!drag) return false;
     const { id } = drag;
     const at = order.indexOf(id);
     const to = resolvePlace(drag.tops, at, heightOf(id), drag.middle + drag.dy);
-    if (to === at) return;
+    if (to === at) return false;
     order.splice(at, 1);
     order.splice(to, 0, id);
     slide(id);
+    return true;
   };
   // Layout moves the row along when one above it changes its height; the finger has not moved.
   const follow = () => { if (drag) fingerY.setValue(drag.dy + drag.top - topOf(drag.id)); };
@@ -212,6 +217,7 @@ function createRowDrag(ids: readonly string[]) {
       snapX.setValue(handle.width / 2 - from.x);
       snapY.setValue(-touchY);
       Animated.timing(lift, { toValue: 1, duration: engine.liftMs, easing: engine.easing, useNativeDriver: true }).start();
+      host?.feel();
     },
     move(id: string, finger: Finger): void {
       if (drag?.id !== id) return;
@@ -224,7 +230,7 @@ function createRowDrag(ids: readonly string[]) {
       drag.dy = dy;
       fingerX.setValue(dx);
       follow();
-      place();
+      if (place()) host?.feel();
     },
     /** The finger left or the system took the touch: the library drops the row where it is in both cases. */
     release(id: string, finger: Finger | null): void {
@@ -301,7 +307,8 @@ function Rows({ items, onCancel, onRedraw, ...list }: ListProps & Readonly<{ ite
   const { sortable, onMove } = list;
   const [dragged, setDragged] = useState<string | null>(null);
   const [drag] = useState(() => createRowDrag(items.map(item => item.id)));
-  useLayoutEffect(() => { drag.setHost({ move: setDragged, drop: (id, to) => onMove(id, to, "drag") }); }, [drag, onMove]);
+  const haptics = useHaptics();
+  useLayoutEffect(() => { drag.setHost({ feel: () => haptics("selection"), move: setDragged, drop: (id, to) => onMove(id, to, "drag") }); }, [drag, haptics, onMove]);
   useLayoutEffect(() => () => { if (drag.abandon() === "moved") onCancel(); }, [drag, onCancel]);
   const putBack = useCallback(() => {
     const ended = drag.abandon();

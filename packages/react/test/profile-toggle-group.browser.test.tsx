@@ -2,8 +2,9 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { defineHjmDesignProfile, hjmDesignPresets, type HjmDesignProfile } from "@hjmds/design-contracts/design-profile";
+import { defineHjmDesignProfile, type HjmDesignProfile } from "@hjmds/design-contracts/design-profile";
 import { toggleGroupRecipe } from "@hjmds/design-contracts/components/toggle-group";
+import { productProfile } from "./fixtures/product-profile.js";
 import { HjmProvider } from "../src/provider.js";
 import { ToggleGroup } from "../src/toggle-group.js";
 import "../src/styles.css";
@@ -13,7 +14,7 @@ const descriptor = { accessibilityLabel: "글자 꾸미기", items: [
   { id: "bold", label: "굵게" }, { id: "italic", label: "기울임" }, { id: "locked", label: "잠김", disabled: true },
 ] } as const;
 
-it("inherits every preset corner while retaining focused multiple selection and disabled semantics", async () => {
+it("inherits the product corner while retaining focused multiple selection and disabled semantics", async () => {
   await page.viewport(390, 420);
   const host = document.createElement("div"); document.body.append(host); const root = createRoot(host); const change = vi.fn();
   const render = (profile: HjmDesignProfile | undefined, theme: "light" | "dark") => act(async () => root.render(
@@ -26,8 +27,7 @@ it("inherits every preset corner while retaining focused multiple selection and 
     const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>("button")); const [bold, italic, locked] = buttons;
     italic!.focus(); await act(async () => userEvent.keyboard("{Space}"));
     expect([...change.mock.calls.at(-1)![0]]).toEqual(["bold", "italic"]);
-    const product = defineHjmDesignProfile({ id: "product", tokens: { radius: { md: 29 } } });
-    for (const theme of ["light", "dark"] as const) for (const profile of [...Object.values(hjmDesignPresets), product, undefined]) {
+    for (const theme of ["light", "dark"] as const) for (const profile of [productProfile, undefined]) {
       await render(profile, theme);
       expect(Array.from(host.querySelectorAll("button"))).toEqual(buttons);
       expect(document.activeElement).toBe(italic);
@@ -36,9 +36,6 @@ it("inherits every preset corner while retaining focused multiple selection and 
       expect(getComputedStyle(bold!).borderRadius).toBe(`${profile?.tokens.radius.md ?? toggleGroupRecipe.radius}px`);
       expect(bold!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
-      // Optional VQ output uses a task-owned path; the normal regression creates no captures.
-      const evidence = (import.meta as ImportMeta & { env: { VITE_TOGGLE_EVIDENCE_DIR?: string } }).env.VITE_TOGGLE_EVIDENCE_DIR;
-      if (evidence && profile && profile.id !== "neutral" && profile.id !== "product") await page.screenshot({ path: `${evidence}/${profile.id}-${theme}.png` });
     }
     await act(async () => locked!.click()); expect(change).toHaveBeenCalledTimes(1);
     await act(async () => userEvent.keyboard("{Space}"));
@@ -46,12 +43,13 @@ it("inherits every preset corner while retaining focused multiple selection and 
   } finally { await act(async () => root.unmount()); host.remove(); await page.viewport(1280, 720); }
 });
 
-it("uses the closest explicit profile and resets to the neutral corner", async () => {
+it("uses the closest explicit profile and resets to the default corner", async () => {
   const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
+  const outer = defineHjmDesignProfile({ id: "outer", tokens: { radius: { md: 17 } } });
   try {
-    for (const profile of [hjmDesignPresets.retro, undefined]) {
-      await act(async () => root.render(<HjmProvider designProfile={hjmDesignPresets.forest} textScale={1}>
-        <HjmProvider designProfile={profile ?? hjmDesignPresets.neutral}><ToggleGroup descriptor={descriptor} /></HjmProvider>
+    for (const profile of [productProfile, undefined]) {
+      await act(async () => root.render(<HjmProvider designProfile={outer} textScale={1}>
+        <HjmProvider designProfile={profile ?? defineHjmDesignProfile()}><ToggleGroup descriptor={descriptor} /></HjmProvider>
       </HjmProvider>));
       expect(getComputedStyle(host.querySelector("button")!).borderRadius).toBe(`${profile?.tokens.radius.md ?? toggleGroupRecipe.radius}px`);
     }

@@ -62,7 +62,7 @@ import { Chip } from "@hjmds/react-native/inputs";
 | --- | --- | --- | --- |
 | `selectionMode` | `action`(버튼) · `single`(radio 역할) · `multiple`(checkbox 역할) | `action` | `single`·`multiple`이면 `selected`가 필수이고, `action`이면 `selected`를 줄 수 없다 |
 | `selected` | `boolean` | — | 제어 전용. Chip은 내부 선택 상태를 두지 않는다 |
-| `selectionTone` | `neutral` · `brand` | `neutral` | `single`·`multiple` 전용. `brand`는 선택된 칩을 `chipRecipe.states.selectedBrand`(primary 판·onPrimary 글자)로 칠한다. 선택이 한눈에 보여야 하는 필터 줄에 쓴다(2026-11-26 오늘야구 기록실 팀 필터, 개발 소스·미게시) |
+| `selectionTone` | `neutral` · `brand` | `neutral` | `single`·`multiple` 전용. 호환을 위해 남긴 값으로, 고른 칩은 두 값 모두 `primary` 판에 `onPrimary` 글자다 |
 | Web `onSelectedChange` | `(selected: boolean) => void` | — | 선택 칩에서 필수. 다음 상태(`!selected`)를 받는다 |
 | Web `onPress` | `(event: MouseEvent<HTMLButtonElement>) => void` | — | 선택 사항. `event.preventDefault()`면 `onSelectedChange`를 부르지 않는다 |
 | Native `onPress` | 행동 칩 `(event: GestureResponderEvent) => void` · 선택 칩 `(selected: boolean, event: GestureResponderEvent) => void` | — | 필수 |
@@ -77,13 +77,14 @@ import { Chip } from "@hjmds/react-native/inputs";
 | --- | --- | --- |
 | 크기 | 내용 폭. 최소 높이 `small` 36 · `medium` 44(`control.chipHeight`, 두 플랫폼 모두 최소값이라 라벨이 크면 늘어난다), 모서리 `radius.full`. `small`은 위아래 4를 넓혀(Native hitSlop, Web `::after`) 터치 영역을 44에 맞춘다 | `chipRecipe.sizes`, `react-native/src/inputs.tsx` |
 | 간격 | 좌우 여백 `small` `spacing.sm` 12 · `medium` `spacing.md` 16, 위아래 `spacing.xxs` 4(라벨이 두 줄일 때만 높이에 드러난다), 아이콘↔라벨 `small` `spacing.xxs` 4 · `medium` `spacing.xs` 8(두 플랫폼). 칩 사이는 부모가 정한다(`spacing.xs` 8 권장) | `chipRecipe.sizes`, `.hjm-chip` |
-| 순서·정렬 | 필터 줄·태그 묶음으로 가로로 나란히 둔다. 안쪽은 [선택 표시] → [leading] → [라벨] → [trailing]. 선택 상태는 `surfaceSelected` 회색 배경·`text` 글자·`borderControl` 테두리와 체크 표시 | `chipRecipe.slots`, `.hjm-chip[data-selected]` |
+| 순서·정렬 | 필터 줄·태그 묶음으로 가로로 나란히 둔다. 안쪽은 [선택 표시] → [leading] → [라벨] → [trailing]. 평소에는 선 없이 옅은 브랜드 색조(`surfaceSelected`) 면에 `textMuted` 글자, 고르면 `primary` 면에 `onPrimary` 글자·체크 표시와 한 단계 굵은 글자다. 행동 버튼·입력창과 모양이 겹치지 않게 선을 없앤 2027-01-01 사용자 결정이다(미게시). 고른 칩 안의 색 없는 아이콘은 `onPrimary`를 따른다 | `chipRecipe.slots`, `.hjm-chip[data-selected]` |
 | 고정·스크롤 | 고정 영역이 없다. 칩이 많으면 부모가 줄바꿈하거나 가로 스크롤 영역을 둔다. 검색 화면의 필터 칩 줄은 [SearchScreen](search-screen.md) `filtersOverflow="scroll"`이 가로 스크롤을 소유한다 | `SearchScreen` |
 | 좁은 폭·큰 글자 | 라벨이 줄바꿈된다(Web `overflow-wrap: anywhere`). 높이는 최소값이라 라벨 높이만큼 늘어난다(Web `min-block-size`, Native `minHeight`) | `.hjm-chip__label`, Native `Chip` |
 | 가로 스크롤 줄 안 | 줄이 폭을 정해 주지 않으므로 240에서 멈추고 라벨을 한 줄 줄임표로 끝낸다. 읽기 이름은 전체다. SearchScreen `filtersOverflow="scroll"`, ShortcutRail `leading`, CheckboxGroup·RadioGroup 칩과 SegmentedControl 알약의 `overflow="scroll"`이 같은 값을 쓴다. 제품이 만든 ScrollView 안에는 적용되지 않는다 | `chipRecipe.railMaxWidth`(2026-12-23) |
 
 ## 꼭 지킬 것
 
+- Native의 선택 Chip은 선택이 바뀔 때 [Provider `haptics`](design-system-provider.md#진동-연결-native)로 `selection`을 울린다. 행동 Chip과 이미 고른 `single` Chip은 울리지 않는다.
 - `label`은 i18n 키로 넣는다. Native는 `string`만 받고, 다른 읽기 이름이 필요하면 `accessibilityLabel`을 준다.
 - `single` 줄은 제품이 하나만 `selected`가 되도록 관리한다. Chip이 형제를 해제하지 않는다.
 - 색·테두리를 덮지 않는다. 배치는 두 renderer 모두 `layoutStyle`로 한다. Native `labelStyle`은 제거된 속성 —

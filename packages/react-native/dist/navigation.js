@@ -9,10 +9,12 @@ import { backdrop, shadow, glyph, overlayMotion, resolveScrimOpacity, radius, sp
 import { resolveSwipeTabIndicator, resolveTabIndicator, resolveTabsAppearance, sampleTabIndicator, } from "@hjmds/design-contracts/gooey-navigation";
 import { bottomNavigationRecipe, counterBadgeRecipe, loadMoreRecipe, menuRecipe, spinnerRecipe, tabsRecipe, topBarRecipe, } from "@hjmds/design-contracts/recipes";
 import { Fragment, forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, } from "react";
-import { AccessibilityInfo, ActivityIndicator, Animated, AppState, Keyboard, Platform, Pressable, ScrollView, View, findNodeHandle, useWindowDimensions, } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Animated, AppState, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View, findNodeHandle, useWindowDimensions, } from "react-native";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
 import { RecipeButton } from "./internal/recipe-button.js";
 import { BottomNavigationInsetReporterContext } from "./internal/bottom-navigation-inset.js";
+import { NavigationReselectContext } from "./internal/navigation-reselect.js";
+export { useBottomNavigationReselect } from "./internal/navigation-reselect.js";
 export { BottomNavigationInsetProvider, useBottomNavigationInset, } from "./internal/bottom-navigation-inset.js";
 import { isWebRenderer, webOnly, webTabProps } from "./internal/web-a11y.js";
 import { Button, IconButton } from "./actions.js";
@@ -26,6 +28,7 @@ import { resolveNativeMenuPosition } from "./internal/menu-position.js";
 import { HjmNativeProvider, useHjmNativeTheme } from "./provider.js";
 import { useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 import { OverlayPresenter, useOverlaySafeAreaInsets } from "./internal/overlay-containment.js";
+import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import X from "lucide-react-native/icons/x";
 import { PressableSurface } from "./internal/pressable-surface.js";
 import { PhysicalLayer } from "./internal/physical-layer.js";
@@ -34,7 +37,7 @@ import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { useOverlayGate } from "./internal/overlay-gate.js";
 import { resolveOverlayEdgeWidth, usePresentedPopup } from "./internal/overlay-motion.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
-import { IconInkProvider } from "./internal/glyph-appearance.js";
+import { GlyphAppearanceProvider, IconInkProvider } from "./internal/glyph-appearance.js";
 import { resolveActiveRowStyle } from "./internal/selection-treatment.js";
 function encodedTabId(value) {
     return encodeURIComponent(value);
@@ -447,7 +450,7 @@ function useBottomNavigationKeyboardVisible() {
     return visible;
 }
 /** Router-owned persistent destinations; activation emits intent without mutating selection. */
-export function BottomNavigation({ descriptor, onActivate, onLongActivate, renderIcon, renderBadge, getItemTestID, primaryAction, leadingAction, configuration = {}, safeAreaBottom = 0, placement = "inline", layoutStyle, ...removedProps }) {
+export function BottomNavigation({ descriptor, onActivate, onLongActivate, renderIcon, renderBadge, getItemTestID, primaryAction, leadingAction, renderSurface, configuration = {}, safeAreaBottom = 0, placement = "inline", layoutStyle, ...removedProps }) {
     assertNoRemovedStyleProps("BottomNavigation", removedProps, ["style", "surfaceStyle", "listStyle", "primaryActionStyle"]);
     const resolved = resolveBottomNavigationDescriptor(descriptor);
     if (!Number.isFinite(safeAreaBottom) || safeAreaBottom < 0) {
@@ -465,6 +468,8 @@ export function BottomNavigation({ descriptor, onActivate, onLongActivate, rende
     const hasLeadingAction = leadingAction !== undefined && leadingAction !== null && leadingAction !== false;
     validateBottomNavigationLeadingAction(hasLeadingAction, presentation);
     const capsule = presentation.presentation === "capsule";
+    if (renderSurface && !capsule)
+        throw new TypeError("BottomNavigation renderSurface requires the capsule presentation");
     const inlinePrimaryAction = capsule && presentation.primaryActionPlacement === "inline" && primaryAction
         ? primaryAction : null;
     const inlineActionIndex = resolveBottomNavigationInlineActionIndex(resolved.items.length);
@@ -484,7 +489,7 @@ export function BottomNavigation({ descriptor, onActivate, onLongActivate, rende
     // Floating/capsule presentations own elevation; a flat bar must never gain
     // one just because a profile has a floating token. Keep router state outside.
     // The raised plank's lower edge is its elevation; a floating shadow under it reads as two objects.
-    const surfaceShadow = presentationRecipe.shadow && !raised
+    const surfaceShadow = presentationRecipe.shadow && !raised && !renderSurface
         ? theme.designProfile?.tokens.shadow.floating ?? presentationRecipe.shadow
         : null;
     const centerGap = bottomNavigationRecipe.distributions[presentation.distribution].centerGap;
@@ -497,7 +502,7 @@ export function BottomNavigation({ descriptor, onActivate, onLongActivate, rende
         : presentationRecipe.radius ? theme.tokens.radius[presentationRecipe.radius] : 0;
     const surfacePadding = shapeRecipe?.surfacePadding ?? 0;
     // A floating frame stands on its shadow; it takes a line in a dark theme, or where the profile has no shadow.
-    const frameWidth = "darkBorderWidth" in presentationRecipe
+    const frameWidth = renderSurface ? 0 : "darkBorderWidth" in presentationRecipe
         ? resolveOverlayEdgeWidth(presentationRecipe, theme.environment.theme, surfaceShadow !== null && surfaceShadow.opacity > 0)
         : presentationRecipe.borderWidth;
     // The tile or capsule behind the current destination travels to the next one, as in Tabs.
@@ -551,6 +556,15 @@ export function BottomNavigation({ descriptor, onActivate, onLongActivate, rende
     const hiddenForKeyboard = presentation.keyboardBehavior === "hide" && keyboardVisible;
     const overlay = placement === "overlay";
     const reportInset = useContext(BottomNavigationInsetReporterContext);
+    const reselection = useContext(NavigationReselectContext);
+    const activate = (key) => {
+        const activation = resolveBottomNavigationActivation(descriptor, key);
+        if (!activation)
+            return;
+        if (activation.reason === "reselect")
+            reselection?.reselect(String(key));
+        onActivate(activation);
+    };
     const [measuredHeight, setMeasuredHeight] = useState(0);
     // Read and reported before the first paint: from onLayout alone a footer stood under the bar and then rose (2026-12-23).
     const barRef = useRef(null);
@@ -629,14 +643,16 @@ export function BottomNavigation({ descriptor, onActivate, onLongActivate, rende
                             minWidth: 0,
                             padding: tile ? tileRecipe.padding : capsule ? capsulePadding : surfacePadding,
                             gap: tile ? tileRecipe.gap : 0,
-                            backgroundColor: capsule ? surfaceBackground : undefined,
+                            backgroundColor: capsule && !renderSurface ? surfaceBackground : undefined,
                             borderRadius: capsule ? radius.full : undefined,
                             borderWidth: capsule ? frameWidth : 0,
                             borderColor: surfaceBorder,
                         },
-                    ], children: [travellingMark.measured && markFill ? _jsx(PhysicalLayer, { children: _jsx(Animated.View, { testID: "hjm-bottom-navigation-mark", pointerEvents: "none", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: {
+                    ], children: [renderSurface ? _jsx(View, { testID: "hjm-bottom-navigation-surface", pointerEvents: "none", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { bottom: 0, left: 0, position: "absolute", right: 0, top: 0 }, children: renderSurface() }) : null, travellingMark.measured && markFill ? _jsx(PhysicalLayer, { children: _jsx(Animated.View, { testID: "hjm-bottom-navigation-mark", pointerEvents: "none", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: {
                                     ...travellingMark.style,
-                                    backgroundColor: resolveColorReference(markFill, theme.palette),
+                                    // Over the product's own material an opaque fill would be a hole in the glass; the ink at a low strength stays part of it.
+                                    ...(renderSurface ? { backgroundColor: theme.palette.theme.text, opacity: theme.environment.theme === "dark" ? 0.18 : 0.08 }
+                                        : { backgroundColor: resolveColorReference(markFill, theme.palette) }),
                                     borderRadius: tile ? theme.tokens.radius[tileRecipe.radius] : radius.full,
                                     ...(raised ? { borderBottomWidth: raisedRecipe.selectedDepth, borderBottomColor: selectedDepthColor } : {}),
                                 } }) }) : null, resolved.items.map((item, index) => {
@@ -655,11 +671,7 @@ export function BottomNavigation({ descriptor, onActivate, onLongActivate, rende
                                         else
                                             destinationRefs.current.delete(item.id); }, ...webOnly(webTabProps({ selected, disabled: item.disabled, controls: undefined,
                                             focused: keyboardFocusKey === item.id, orientation: "horizontal", direction: presentation.direction,
-                                            onActivate: () => {
-                                                const activation = resolveBottomNavigationActivation(descriptor, item.id);
-                                                if (activation)
-                                                    onActivate(activation);
-                                            },
+                                            onActivate: () => activate(item.id),
                                             onMoveFocus: intent => {
                                                 const target = getTabNavigationTarget(resolved.items, item.id, intent, tabsBehaviorDefaults.loop);
                                                 if (target === undefined)
@@ -675,11 +687,7 @@ export function BottomNavigation({ descriptor, onActivate, onLongActivate, rende
                                                 if (activation)
                                                     onLongActivate(activation);
                                             }
-                                            : undefined, onPress: () => {
-                                            const activation = resolveBottomNavigationActivation(descriptor, item.id);
-                                            if (activation)
-                                                onActivate(activation);
-                                        }, testID: getItemTestID?.(item), style: ({ pressed }) => [
+                                            : undefined, onPress: () => activate(item.id), testID: getItemTestID?.(item), style: ({ pressed }) => [
                                             minimumTargetStyle,
                                             {
                                                 alignItems: "center",
@@ -1322,20 +1330,26 @@ export function Menu({ triggerLabel, title = "", description, dismissPlacement =
         void onAction?.(item.id);
         close("selection", onActionAfterDismiss ? () => onActionAfterDismiss(item.id) : null);
     };
+    const isSelected = (item) => selection.mode === "single"
+        ? selectedSingle === item.id
+        : selection.mode === "multiple" && selectedMultiple.has(item.id);
+    const isItemDisabled = (item) => item.disabled === true || disabled || readOnly || busy;
+    // Resolved for every item first: one glyph of an item's own gives all items the slot, so the labels start at one line.
+    const ownMarks = collectionItems.map((item) => {
+        const color = resolveColorReference(item.tone === "danger" ? menuRecipe.dangerIndicator.color : menuRecipe.leading.color, theme.palette);
+        const size = glyph[menuRecipe.leading.glyph];
+        return { item, color, size, mark: renderLeading?.(item, { selected: isSelected(item), disabled: isItemDisabled(item), color, size }) || null };
+    });
+    const hasLeading = ownMarks.some(({ mark }) => mark !== null);
+    const leadingMarks = new Map(ownMarks.map(({ item, color, size, mark: own }) => {
+        // The triangle only fills the column of a danger item without a glyph; it never opens the column (menuRecipe.dangerIndicator).
+        const mark = own ?? (hasLeading && item.tone === "danger" ? _jsx(LucideGlyph, { icon: TriangleAlert, size: glyph[menuRecipe.dangerIndicator.glyph], color: color }) : null);
+        return [item.id, mark === null ? null : (_jsx(GlyphAppearanceProvider, { color: color, size: size, children: _jsx(IconInkProvider, { color: color, children: mark }) }))];
+    }));
     const renderItem = (item, index) => {
-        const selected = selection.mode === "single"
-            ? selectedSingle === item.id
-            : selection.mode === "multiple"
-                ? selectedMultiple.has(item.id)
-                : false;
-        const itemDisabled = item.disabled === true || disabled || readOnly || busy;
+        const selected = isSelected(item);
+        const itemDisabled = isItemDisabled(item);
         const contentColor = resolveColorReference(item.tone === "danger" ? menuRecipe.tones.danger : menuRecipe.tones.neutral, theme.palette);
-        const leading = renderLeading?.(item, {
-            selected,
-            disabled: itemDisabled,
-            color: resolveColorReference(menuRecipe.leading.color, theme.palette),
-            size: glyph[menuRecipe.leading.glyph],
-        });
         const trailing = renderTrailing?.(item);
         return (_jsxs(Pressable, { ref: (node) => {
                 if (node)
@@ -1367,7 +1381,7 @@ export function Menu({ triggerLabel, title = "", description, dismissPlacement =
                     // Only a row taller than its floor reaches it: two-line labels ran against the separators (Web pads the same).
                     paddingVertical: spacing.xs,
                 },
-            ], children: [leading ? (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", children: leading })) : null, _jsxs(View, { style: { flex: 1, gap: spacing.xxs, minWidth: 0 }, children: [_jsx(Text, { fontRole: "ui", style: { color: contentColor }, variant: densityContract.label.textVariant, children: item.label }), item.description ? _jsx(Text, { tone: "muted", variant: densityContract.description.textVariant, children: item.description }) : null] }), item.shortcut ? _jsx(Text, { accessible: false, tone: "muted", variant: menuRecipe.shortcut.textVariant, children: item.shortcut }) : null, trailing ? _jsx(View, { accessibilityElementsHidden: true, accessible: false, children: trailing }) : null, selection.mode === "none" ? null : (_jsx(ChosenMark, { selected: selected, followsTrailing: Boolean(item.shortcut || trailing), rowGap: densityContract.gap }))] }, item.id));
+            ], children: [hasLeading ? (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", style: { alignItems: "center", minWidth: glyph[menuRecipe.leading.glyph] }, children: leadingMarks.get(item.id) })) : null, _jsxs(View, { style: { flex: 1, gap: spacing.xxs, minWidth: 0 }, children: [_jsx(Text, { fontRole: "ui", style: { color: contentColor }, variant: densityContract.label.textVariant, children: item.label }), item.description ? _jsx(Text, { tone: "muted", variant: densityContract.description.textVariant, children: item.description }) : null] }), item.shortcut ? _jsx(Text, { accessible: false, tone: "muted", variant: menuRecipe.shortcut.textVariant, children: item.shortcut }) : null, trailing ? _jsx(View, { accessibilityElementsHidden: true, accessible: false, children: trailing }) : null, selection.mode === "none" ? null : (_jsx(ChosenMark, { selected: selected, followsTrailing: Boolean(item.shortcut || trailing), rowGap: densityContract.gap }))] }, item.id));
     };
     // A section without items is nothing to choose from: neither its label nor a line is drawn (Web rejects one).
     const collection = source.sections ? source.sections.filter((section) => section.items.length > 0).map((section, sectionIndex) => (_jsxs(View, { accessibilityLabel: section.accessibilityLabel ?? section.label, children: [sectionIndex > 0 ? (_jsx(View, { testID: "hjm-menu-separator", accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { height: 1, marginVertical: spacing.xxs, backgroundColor: resolveColorReference(menuRecipe.separator, theme.palette) } })) : null, section.label ? (_jsx(Text, { style: {
@@ -1382,7 +1396,7 @@ export function Menu({ triggerLabel, title = "", description, dismissPlacement =
                 requestOpen(!opened, "trigger");
         },
     };
-    return (_jsxs(View, { style: [layoutStyle], children: [_jsx(View, { ref: triggerRef, collapsable: false, onLayout: measureAnchor, children: renderTrigger ? renderTrigger(triggerProps) : (_jsx(Pressable, { accessibilityHint: readOnly ? readOnlyLabel : undefined, accessibilityLabel: triggerLabel, accessibilityRole: "button", accessibilityState: triggerProps.accessibilityState, disabled: disabled || readOnly || busy, onPress: triggerProps.onPress, style: ({ pressed }) => [
+    return (_jsxs(View, { style: [layoutStyle], children: [_jsx(View, { ref: triggerRef, collapsable: false, onLayout: measureAnchor, style: StyleSheet.flatten(layoutStyle)?.alignSelf === "stretch" ? { flexGrow: 1 } : null, children: renderTrigger ? renderTrigger(triggerProps) : (_jsx(Pressable, { accessibilityHint: readOnly ? readOnlyLabel : undefined, accessibilityLabel: triggerLabel, accessibilityRole: "button", accessibilityState: triggerProps.accessibilityState, disabled: disabled || readOnly || busy, onPress: triggerProps.onPress, style: ({ pressed }) => [
                         minimumTargetStyle,
                         {
                             alignItems: "center",

@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { HjmNativeProvider } from "@hjmds/react-native/provider";
-import { hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
-import { profileOptions, profileCopy } from "../../shared/design-profile";
+import { profileCopy } from "../../shared/design-profile";
+import { ProductDesignControl, useProductDesign } from "./product-design";
 import { Tabs, TabPanel } from "@hjmds/react-native/navigation";
 import { SegmentedControl } from "@hjmds/react-native/inputs";
 import { CodeBlock } from "@hjmds/react-native/code-block";
@@ -16,15 +16,15 @@ import { commandRecords, commandCopy as copy, type CommandRecordsProps } from ".
 
 export function CommandRecordsPreview(props: CommandRecordsProps) {
   const id = useId();
-  const [themeIndex, setThemeIndex] = useState(0);
+  const { product, setProduct, design } = useProductDesign();
   const [selected, setSelected] = useState<string>("command");
   const [display, setDisplay] = useState<string>("wrap");
   const [phase, setPhase] = useState(props.initialStatus ?? "idle");
   const [failNext, setFailNext] = useState(false);
   const [copyError, setCopyError] = useState(!!props.copyFailed);
-  const profile = profileOptions[themeIndex]!, current = commandRecords.find(item => item.id === selected)!;
+  const current = commandRecords.find(item => item.id === selected)!;
   const busy = phase === "pending";
-  return <HjmNativeProvider designProfile={hjmDesignPresets[profile.id]}><ScrollView contentContainerStyle={{ paddingVertical: spacing.lg }}><Container gutter="compact"><Section title={copy.title} description={copy.description}><Stack gap="md">
+  return <HjmNativeProvider designProfile={design}><ScrollView contentContainerStyle={{ paddingVertical: spacing.lg }}><Container gutter="compact"><Section title={copy.title} description={copy.description}><Stack gap="md">
     <SegmentedControl label={copy.display} presentation="pills" value={display} onValueChange={setDisplay} items={[{ value: "wrap", label: copy.wrap }, { value: "scroll", label: copy.scroll }]} />
     <Tabs id={id} label={copy.panels} items={commandRecords} value={selected} onValueChange={value => { setSelected(value); setCopyError(false); }} renderPanels={false} panelMode="dynamic" activationMode="manual" />
     <Text tone="muted">{copy.select}</Text>
@@ -35,8 +35,7 @@ export function CommandRecordsPreview(props: CommandRecordsProps) {
     <Button loading={busy} disabled={busy} onPress={() => setPhase("pending")}>{phase === "failed" ? copy.retry : copy.refresh}</Button>
     <Text tone="muted">{copy.fixture}</Text>
     <PreviewTools>
-      <SegmentedControl label={profileCopy.choose} presentation="pills" size="small" value={profile.id} onValueChange={value => setThemeIndex(profileOptions.findIndex(option => option.id === value))}
-        items={profileOptions.map(option => ({ value: option.id, label: option.label }))} />
+      <ProductDesignControl label={profileCopy.choose} value={product} onChange={setProduct} />
       <PreviewToolButton disabled={!busy} onPress={() => { setPhase(failNext ? "failed" : "idle"); setFailNext(false); }}>{copy.respond}</PreviewToolButton>
       <PreviewToolButton disabled={busy} onPress={() => setFailNext(true)}>{failNext ? copy.armed : copy.fail}</PreviewToolButton>
     </PreviewTools>

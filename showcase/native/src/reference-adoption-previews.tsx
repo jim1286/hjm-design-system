@@ -7,7 +7,7 @@ import { BottomCTA } from "@hjmds/react-native/bottom-cta";
 import { BottomInfo } from "@hjmds/react-native/bottom-info";
 import { useRef, useState } from "react";
 import { Button } from "@hjmds/react-native/actions";
-import { Container, Stack, Surface, Text } from "@hjmds/react-native/primitives";
+import { Container, Grid, Stack, Surface, Text } from "@hjmds/react-native/primitives";
 import { TextField } from "@hjmds/react-native/inputs";
 import { SegmentedControl } from "@hjmds/react-native/inputs";
 import { ContentTransition } from "@hjmds/react-native/content-transition";
@@ -68,10 +68,10 @@ export function UploadRecoveryPreview() {
     <Text>{uploadExampleNote}</Text>
     <PreviewTools><PreviewToolButton onPress={()=>select({accepted:[sampleFile],rejected:[]})}>예제 사진 추가</PreviewToolButton></PreviewTools>
     {notice ? <PatternStatus>{notice}</PatternStatus> : null}
-    {items.map(item=><Surface key={item.id} padding="md"><Stack gap="sm"><UploadItem descriptor={item} labels={uploadLabels} onCancel={()=>change(item,{status:"pending"})} onRetry={()=>change(item,{status:"uploading",progress:null})} />
-      <Stack axis="inline" wrap gap="xs">{item.state.status==="pending"?<Button onPress={()=>change(item,{status:"uploading",progress:null})}>전송 시작</Button>:null}<Button tone="ghost" disabled={item.state.status==="uploading"} onPress={()=>{if(itemsRef.current.find(current=>current.id===item.id)===item&&item.state.status!=="uploading")update(itemsRef.current.filter(file=>file.id!==item.id));}}>선택에서 제거</Button></Stack>
+    {items.map(item=><Stack key={item.id} gap="sm"><UploadItem descriptor={item} labels={uploadLabels} onCancel={()=>change(item,{status:"pending"})} onRetry={()=>change(item,{status:"uploading",progress:null})} />
+      <Grid columns={{compact:item.state.status==="pending"?2:1}} gap={{compact:"xs"}}><Button fullWidth tone="secondary" disabled={item.state.status==="uploading"} onPress={()=>{if(itemsRef.current.find(current=>current.id===item.id)===item&&item.state.status!=="uploading")update(itemsRef.current.filter(file=>file.id!==item.id));}}>선택에서 제거</Button>{item.state.status==="pending"?<Button fullWidth onPress={()=>change(item,{status:"uploading",progress:null})}>전송 시작</Button>:null}</Grid>
       {/* Simulated server responses are demo-only tools, not file actions (2026-10-16 review). */}
-      {item.state.status==="uploading"?<PreviewTools><PreviewToolButton onPress={()=>change(item,{status:"success"})}>성공 응답 보내기</PreviewToolButton><PreviewToolButton onPress={()=>change(item,{status:"error",message:"연결이 끊겼어요. 다시 전송해 주세요."})}>실패 응답 보내기</PreviewToolButton></PreviewTools>:null}</Stack></Surface>)}
+      {item.state.status==="uploading"?<PreviewTools><PreviewToolButton onPress={()=>change(item,{status:"success"})}>성공 응답 보내기</PreviewToolButton><PreviewToolButton onPress={()=>change(item,{status:"error",message:"연결이 끊겼어요. 다시 전송해 주세요."})}>실패 응답 보내기</PreviewToolButton></PreviewTools>:null}</Stack>)}
   </Stack></Container>;
 }
 export function ProductBentoPreview() {

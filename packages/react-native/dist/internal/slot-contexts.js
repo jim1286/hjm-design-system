@@ -11,6 +11,8 @@ export const ListItemLeadingContext = createContext(null);
 export const ListItemMotionContext = createContext(null);
 /** `Field` with an `error` marks the HJM control it wraps, so message and border never disagree. */
 export const FieldInvalidContext = createContext(false);
+/** The action slot of a danger Notice: a quiet Button in it takes the danger ink. */
+export const DangerActionContext = createContext(false);
 /** A scrollable Sheet body: takes the line of an error that has just come up, to show it (FocusedInputRevealHost.onError). */
 export const FieldErrorRevealContext = createContext(null);
 /** Lets a page's status tell its media album frame that the page is not an image yet. */

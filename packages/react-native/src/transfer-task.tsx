@@ -4,6 +4,7 @@ import { isConfirmedTransferAbort, resolveTransferObservation, type TransferObse
 import { Button } from "./actions.js";
 import { Progress } from "./feedback.js";
 import { Stack, Text } from "./primitives.js";
+import { ActionRow } from "./internal/action-row.js";
 import { useCompositionAction } from "./internal/use-composition-action.js";
 export type TransferTaskProps = Readonly<{
   onTransfer: (context: TransferContext) => Promise<void>;
@@ -37,9 +38,9 @@ export function TransferTask(props: TransferTaskProps) {
   const status = action.pending ? cancelRequested ? props.labels.cancelling : observation ? props.labels.transferring : props.labels.queued
     : cancelled ? props.labels.cancelled : phase === "success" ? props.labels.success : action.failed ? props.labels.error : null;
   const known = observation !== null && observation.total !== null;
-  return <Stack gap="md"><Stack axis="inline" gap="xs" wrap>
+  return <Stack gap="md"><ActionRow capped lone="half">
     <Button loading={action.pending} disabled={props.disabled === true} onPress={start}>{props.labels.start}</Button>
-    {action.pending ? <Button tone="secondary" disabled={props.disabled === true || cancelRequested} onPress={cancel}>{props.labels.cancel}</Button> : null}</Stack>
+    {action.pending ? <Button tone="secondary" disabled={props.disabled === true || cancelRequested} onPress={cancel}>{props.labels.cancel}</Button> : null}</ActionRow>
     {action.pending || known ? <Progress label={status ?? props.labels.transferring} {...(known ? { value: observation.completed, max: observation.total! } : {})}
       {...(observation ? { valueText: props.formatProgress(observation) } : {})} /> : null}
     {observation && !action.pending && !known ? <Text variant="caption">{props.formatProgress(observation)}</Text> : null}

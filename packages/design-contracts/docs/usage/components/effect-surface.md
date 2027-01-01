@@ -4,19 +4,20 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-07
+- 검토일: 2027-01-01
 - 근거: [Composable decorative surfaces](../../effect-surface.md), 별도 보조 기능(supplemental)
 - 스토리북: `배포/컴포넌트/시각 효과/배경 시각 효과`
 
 ## 언제 쓰나
 
-환영·온보딩·빈 히어로처럼 분위기를 주는 배경이 필요할 때 내용 뒤에 장식 레이어(mesh·glow·grain)를
-깐다. 장식은 포커스·터치·접근성 이름을 갖지 않고, 내용은 일반 레이아웃에 그대로 남는다.
+디자인 프로필이 정한 종이 결(`ruled`·`grain`·`noise`)을 내용 뒤에 깔 때 쓴다. 히어로·환영·온보딩 배경에는 쓰지 않는다.
+그라데이션(`mesh`·`glow`)과 계속 움직이는 배경(`active`)을 새로 넣지 않는다. 장식은 포커스·터치·접근성 이름을 갖지 않고, 내용은 일반 레이아웃에 그대로 남는다.
 
 ## 쓰지 않을 때
 
 | 상황 | 대신 쓸 것 |
 | --- | --- |
+| 소개·환영·온보딩 히어로 | [Surface](surface.md)와 글자 위계 |
 | 비·눈·별처럼 무엇인지 보이는 장면 | [SceneBackdrop](scene-backdrop.md) |
 | 일반 카드·패널 면 | [Surface](surface.md), [Card](card.md) |
 | 실제 작업(생성·분석) 진행 표시 | [ThinkingOrb](thinking-orb.md) |

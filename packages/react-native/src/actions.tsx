@@ -12,6 +12,7 @@ import {
   type LinkSize,
   type LinkTone,
   iconButtonRecipe,
+  resolveDefaultIconButtonShape,
   resolveIconButtonPresentation,
   validateIconButtonElevation,
   type IconButtonEdge,
@@ -161,7 +162,7 @@ export const IconButton: ReturnType<typeof forwardRef<ComponentRef<typeof Native
   children,
   tone = iconButtonRecipe.defaults.tone,
   size = iconButtonRecipe.defaults.size,
-  shape = iconButtonRecipe.defaults.shape,
+  shape,
   selected,
   disabled = false,
   loading = false,
@@ -203,7 +204,7 @@ export const IconButton: ReturnType<typeof forwardRef<ComponentRef<typeof Native
         ...accessibilityState,
         ...(selected === undefined ? {} : { selected }),
         disabled: disabled || loading,
-        busy: loading,
+        busy: loading || accessibilityState?.busy === true,
       }}
       disabled={unavailable}
       hitSlop={hitSlop ?? frame.hitSlop}
@@ -225,7 +226,7 @@ export const IconButton: ReturnType<typeof forwardRef<ComponentRef<typeof Native
 type IconButtonFrameInput = Readonly<{
   tone: IconButtonTone;
   size: IconButtonSize;
-  shape: IconButtonShape;
+  shape: IconButtonShape | undefined;
   edge: IconButtonEdge | undefined;
   selected: boolean;
 }>;
@@ -252,7 +253,7 @@ function iconButtonFrame(theme: ReturnType<typeof useHjmNativeTheme>, { tone, si
       alignItems: "center" as const,
       backgroundColor: presentation.background ?? "transparent",
       borderColor: presentation.border ?? "transparent",
-      borderRadius: theme.tokens.radius[iconButtonRecipe.shapes[shape]],
+      borderRadius: theme.tokens.radius[iconButtonRecipe.shapes[shape ?? resolveDefaultIconButtonShape(theme.tokens.radius)]],
       borderWidth: 1,
       height: visibleDiameter,
       justifyContent: "center" as const,
@@ -352,7 +353,7 @@ export function IconButtonLink({
   disabled = false,
   tone = iconButtonRecipe.defaults.tone,
   size = iconButtonRecipe.defaults.size,
-  shape = iconButtonRecipe.defaults.shape,
+  shape,
   edge,
   hitSlop,
   layoutStyle,

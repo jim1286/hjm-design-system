@@ -4,6 +4,7 @@ import { consumeAnswerStream, type AnswerStreamEvent, type AnswerGenerationConte
 import { Button } from "./actions.js";
 import { Progress } from "./feedback.js";
 import { Stack, Text } from "./layout.js";
+import { ActionRow } from "./internal/action-row.js";
 import { useCompositionAction } from "./internal/use-composition-action.js";
 export type StreamingAnswerProps = Readonly<{
   answerId: string; initialText?: string; label: string;
@@ -45,8 +46,8 @@ function AnswerBody(props: StreamingAnswerProps) {
   return <Stack gap="md"><Text emphasis="strong">{props.label}</Text>
     {text ? (props.renderText ? props.renderText(text) : <Text style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{text}</Text>) : null}
     {phase === "thinking" ? <Stack align="center" justify="center">{props.thinkingIndicator ?? <Progress label={props.labels.thinking} />}</Stack> : null}
-    <Stack axis="inline" gap="xs" wrap><Button loading={pending} disabled={props.disabled === true} onClick={generate}>{(pending ? requestWasRegenerate.current : phase !== "idle") ? props.labels.regenerate : props.labels.generate}</Button>
-      {pending ? <Button tone="secondary" disabled={props.disabled === true || phase === "stopping"} onClick={stop}>{props.labels.stop}</Button> : null}</Stack>
+    <ActionRow capped lone="half"><Button loading={pending} disabled={props.disabled === true} onClick={generate}>{(pending ? requestWasRegenerate.current : phase !== "idle") ? props.labels.regenerate : props.labels.generate}</Button>
+      {pending ? <Button tone="secondary" disabled={props.disabled === true || phase === "stopping"} onClick={stop}>{props.labels.stop}</Button> : null}</ActionRow>
     {status && phase !== "thinking" ? <Text role={phase === "error" ? "alert" : "status"} style={{ textAlign: "center" }} tone={phase === "error" ? "danger" : "primary"}>{status}</Text> : null}
   </Stack>;
 }

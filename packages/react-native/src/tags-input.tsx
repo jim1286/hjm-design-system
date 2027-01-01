@@ -75,7 +75,7 @@ export function TagsInput({
     inputType,
     singleLineEditorLineHeight(lineHeight),
     resolveNativeFontStyle(tokens.fontFamily.ui),
-    { flexGrow: 1, minWidth: 80, minHeight: tagsInputRecipe.tag.minHeight, paddingVertical: 0, color: content },
+    { flexGrow: 1, minWidth: 80, minHeight: tagsInputRecipe.tag.minHeight, paddingHorizontal: 0, paddingVertical: 0, color: content },
   ]);
 
   const setTags = (next: readonly string[]) => {

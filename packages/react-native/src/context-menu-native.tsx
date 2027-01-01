@@ -15,7 +15,10 @@ export type NativeContextMenuProps = {
   onOpenChange?: (open: boolean) => void;
 };
 
-/** OS-owned long-press actions; the default Menu remains free of native modules. */
+/**
+ * OS-owned long-press actions; the default Menu remains free of native modules.
+ * @deprecated Use `ContextMenu` (2027-01-01): one long-press menu, without the `zeego` peer. Kept until the next major.
+ */
 export function NativeContextMenu({ children, items, onAction, onOpenChange }: NativeContextMenuProps) {
   if (!items.length || new Set(items.map(item => item.id)).size !== items.length ||
     items.some(item => !item.id.trim() || !item.label.trim())) throw new TypeError("NativeContextMenu needs unique, named items");

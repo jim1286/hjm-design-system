@@ -1,6 +1,6 @@
 "use client";
 import { resolveTaskChoice, resolvePasswordRules, resolvePriceOption, type TaskChoice, type PasswordRule, type PriceOption } from "@hjmds/design-contracts/task-controls";
-import { Button, IconButton } from "./actions.js";
+import { Button } from "./actions.js";
 import { Icon } from "./supplemental-display.js";
 import { Menu } from "./overlays.js";
 import { PasswordField, type PasswordFieldProps } from "./forms.js";
@@ -11,14 +11,15 @@ import { Stack, Text } from "./layout.js";
 import { useCompositionAction } from "./internal/use-composition-action.js";
 
 type ChoiceMenuProps = Readonly<{ choices: readonly TaskChoice[]; selectedId: string; label: string; dismissLabel: string; disabled: boolean; pending?: boolean; onChoose: (id: string) => void;
-  /** `icon`: a chevron tool beside the action it modifies (SplitAction); the label stays the accessible name. */
-  trigger?: "text" | "icon" }>;
+  /** `split`: the disclosure half of SplitAction's one control; the label stays the accessible name. */
+  trigger?: "text" | "split" }>;
 function ChoiceMenu(props: ChoiceMenuProps) {
   const available = props.choices.some(choice => !choice.disabled);
-  if (props.trigger === "icon" && !available) return <IconButton label={props.label} tone="secondary" disabled><Icon name="chevronDown" /></IconButton>;
-  if (!available) return <Button disabled>{props.label}</Button>;
-  const trigger = props.trigger === "icon" ? <IconButton label={props.label} tone="secondary"><Icon name="chevronDown" /></IconButton> : <Button tone="secondary" loading={props.pending === true}>{props.label}</Button>;
-  return <Menu presentation="anchored" label={props.label} trigger={trigger} disabled={props.disabled}
+  const split = props.trigger === "split";
+  const disclosure = <Button aria-label={props.label} className="hjm-split-action__disclosure" pressMotion="none" disabled={!available}><Icon name="chevronDown" size="sm" /></Button>;
+  if (!available) return split ? disclosure : <Button disabled>{props.label}</Button>;
+  const trigger = split ? disclosure : <Button tone="secondary" loading={props.pending === true}>{props.label}</Button>;
+  return <Menu presentation="anchored" align={split ? "end" : "start"} label={props.label} trigger={trigger} disabled={props.disabled}
     items={props.choices} selectionMode="single" value={props.selectedId} onValueChange={() => undefined} onActionAfterDismiss={props.onChoose} />;
 }
 function Failure({ failed, label }: Readonly<{ failed: boolean; label: string }>) {
@@ -33,11 +34,12 @@ export type SplitActionProps = Readonly<{
 export function SplitAction(props: SplitActionProps) {
   const mode = resolveTaskChoice(props.modes, props.modeId), action = useCompositionAction(props.disabled);
   const locked = props.disabled === true || action.pending;
-  // The mode menu is a chevron tool at the action's end, shared inline gap 8 (button.md); a second text button read as an unrelated action (2026-10-17 review).
-  return <Stack gap="sm"><Stack axis="inline" gap="xs" align="center">
-    <Button loading={action.pending} disabled={props.disabled === true || mode.disabled === true} onClick={() => { if (!mode.disabled) void action.run(mode.id, () => props.onExecute(mode.id)); }}>{props.executeLabel(mode)}</Button>
-    <ChoiceMenu trigger="icon" choices={props.modes} selectedId={mode.id} label={props.menuLabel} dismissLabel={props.dismissLabel} disabled={locked} onChoose={id => { if (!locked && !resolveTaskChoice(props.modes, id).disabled) props.onModeChange(id); }} />
-  </Stack><Failure failed={action.failed} label={props.errorLabel} /></Stack>;
+  // One capsule in two halves (2027-01-01): an outlined chevron beside the capsule read as an unrelated tool. A press
+  // answers by colour, because a shrinking half would open the joint.
+  return <Stack gap="sm"><div className="hjm-split-action">
+    <Button className="hjm-split-action__main" pressMotion="none" loading={action.pending} disabled={props.disabled === true || mode.disabled === true} onClick={() => { if (!mode.disabled) void action.run(mode.id, () => props.onExecute(mode.id)); }}>{props.executeLabel(mode)}</Button>
+    <ChoiceMenu trigger="split" choices={props.modes} selectedId={mode.id} label={props.menuLabel} dismissLabel={props.dismissLabel} disabled={locked} onChoose={id => { if (!locked && !resolveTaskChoice(props.modes, id).disabled) props.onModeChange(id); }} />
+  </div><Failure failed={action.failed} label={props.errorLabel} /></Stack>;
 }
 
 export type AccountSwitcherProps = Readonly<{
@@ -48,8 +50,8 @@ export function AccountSwitcher(props: AccountSwitcherProps) {
   const account = resolveTaskChoice(props.accounts, props.accountId), action = useCompositionAction(props.disabled);
   const locked = props.disabled === true || action.pending;
   // The controlled account stays confirmed until the product completes the session change.
-  return <Stack gap="sm"><Text emphasis="strong">{account.label}</Text><ChoiceMenu choices={props.accounts} selectedId={account.id} label={props.label} dismissLabel={props.dismissLabel} disabled={locked} pending={action.pending}
-    onChoose={id => { if (id !== account.id && !resolveTaskChoice(props.accounts, id).disabled) void action.run(id, () => props.onSwitch(id)); }} />
+  return <Stack gap="sm"><Stack axis="inline" justify="between" align="center" gap="sm" wrap><Text emphasis="strong">{account.label}</Text><ChoiceMenu choices={props.accounts} selectedId={account.id} label={props.label} dismissLabel={props.dismissLabel} disabled={locked} pending={action.pending}
+    onChoose={id => { if (id !== account.id && !resolveTaskChoice(props.accounts, id).disabled) void action.run(id, () => props.onSwitch(id)); }} /></Stack>
     <Failure failed={action.failed} label={props.errorLabel} /></Stack>;
 }
 

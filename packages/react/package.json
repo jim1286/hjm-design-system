@@ -1,6 +1,6 @@
 {
   "name": "@hjmds/react",
-  "version": "2.11.2",
+  "version": "2.12.0",
   "description": "Accessible React 19 renderers for HJM design contracts.",
   "license": "MIT",
   "publishConfig": {
@@ -419,6 +419,16 @@
       "import": "./dist/avatar-blobatar.js",
       "default": "./dist/avatar-blobatar.js"
     },
+    "./flap-text": {
+      "types": "./dist/flap-text.d.ts",
+      "import": "./dist/flap-text.js",
+      "default": "./dist/flap-text.js"
+    },
+    "./scene-backdrop": {
+      "types": "./dist/scene-backdrop.d.ts",
+      "import": "./dist/scene-backdrop.js",
+      "default": "./dist/scene-backdrop.js"
+    },
     "./effect-surface": {
       "types": "./dist/effect-surface.d.ts",
       "import": "./dist/effect-surface.js",
@@ -599,6 +609,11 @@
       "import": "./dist/communication.js",
       "default": "./dist/communication.js"
     },
+    "./like-button": {
+      "types": "./dist/like-button.d.ts",
+      "import": "./dist/like-button.js",
+      "default": "./dist/like-button.js"
+    },
     "./toggle-feedback": {
       "types": "./dist/toggle-feedback.d.ts",
       "import": "./dist/toggle-feedback.js",
@@ -648,6 +663,16 @@
       "types": "./dist/proportion-bar.d.ts",
       "import": "./dist/proportion-bar.js",
       "default": "./dist/proportion-bar.js"
+    },
+    "./scripted-scene": {
+      "types": "./dist/scripted-scene.d.ts",
+      "import": "./dist/scripted-scene.js",
+      "default": "./dist/scripted-scene.js"
+    },
+    "./paper-piece": {
+      "types": "./dist/paper-piece.d.ts",
+      "import": "./dist/paper-piece.js",
+      "default": "./dist/paper-piece.js"
     },
     "./range-bar": {
       "types": "./dist/range-bar.d.ts",
@@ -705,7 +730,7 @@
     "lucide": "1.96.0"
   },
   "peerDependencies": {
-    "@hjmds/design-contracts": ">=2.11.0 <2.12.0",
+    "@hjmds/design-contracts": ">=2.12.0",
     "react": ">=19.0.0",
     "react-dom": ">=19.0.0",
     "@number-flow/react": "0.6.2",

@@ -1,4 +1,4 @@
-import { fontWeight, spacing, typography } from "./foundations.js";
+import { fontWeight, rowTitleWeight, spacing } from "./foundations.js";
 /** Conversation previews reserve metadata and unread status while truncating the message. */
 export const conversationRowRecipe = {
     // Standard member portrait (2026-10-25); message bubbles retain their compact avatar recipe.
@@ -11,9 +11,9 @@ export const conversationRowRecipe = {
     /** The mark of a conversation that sends no notifications, after its name; a long name is cut before it. */
     mutedSize: 14,
     mutedGap: spacing.xs,
-    // Read rows use the title weight; unread rows step up to semibold, the heaviest non-display weight
+    // Read rows use the row weight; unread rows step up to semibold, the heaviest non-display weight
     // (800/700 before the 2026-10-17 lighter scale, "굵기 좀더 줄여").
-    titleWeight: typography.title.fontWeight,
+    titleWeight: rowTitleWeight,
     unreadTitleWeight: fontWeight.semibold,
     unreadPreviewWeight: fontWeight.semibold,
 };

@@ -1,5 +1,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 
+import { createNavigationReselectRegistry, NavigationReselectContext } from "./navigation-reselect.js";
+
 /**
  * Height of the screen bottom covered by an overlay BottomNavigation (0 when there is none, the bar is inline, or
  * it is hidden for the keyboard). It already contains the bar's safe-area padding. ScreenLayout reads it so a
@@ -21,13 +23,16 @@ export type BottomNavigationInsetProviderProps = Readonly<{ children: ReactNode 
  */
 export function BottomNavigationInsetProvider({ children }: BottomNavigationInsetProviderProps) {
   const [inset, setInset] = useState(0);
+  const [registry] = useState(createNavigationReselectRegistry);
   const report = useMemo(() => (height: number) => {
     const next = Number.isFinite(height) && height > 0 ? height : 0;
     setInset(current => current === next ? current : next);
   }, []);
   return (
     <BottomNavigationInsetReporterContext.Provider value={report}>
-      <BottomNavigationInsetContext.Provider value={inset}>{children}</BottomNavigationInsetContext.Provider>
+      <BottomNavigationInsetContext.Provider value={inset}>
+        <NavigationReselectContext.Provider value={registry}>{children}</NavigationReselectContext.Provider>
+      </BottomNavigationInsetContext.Provider>
     </BottomNavigationInsetReporterContext.Provider>
   );
 }

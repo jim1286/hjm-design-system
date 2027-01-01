@@ -21,8 +21,9 @@ import { KeyboardAvoiding } from "@hjmds/react-native/keyboard";
 import { chatScreenExample as chatCopy, commentScreenExample, walkPlaces } from "../../shared/screen-examples";
 import { MemberProfilePreview } from "./member-profile-preview";
 import { PreviewInset } from "./preview-inset";
+import { NotificationInboxPreview } from "./notification-inbox-preview";
 // 2026-10-17 screen compositions registered.
-import { ChatDateSeparator, ChatMessage, ChatScreen, CompositionLayout, IconTile, MediaAlbumPageStatus, MessageComposer, NotificationInboxScreen, NotificationItem, NotificationRow, ScreenLayout, SettingsScreen, TypingIndicator } from "@hjmds/react-native/screens";
+import { ChatDateSeparator, ChatMessage, ChatScreen, CompositionLayout, IconTile, MediaAlbumPageStatus, MessageComposer, NotificationItem, NotificationRow, ScreenLayout, SettingsScreen, TypingIndicator } from "@hjmds/react-native/screens";
 import { CommentThreadRow, CommentThreadScreen, EditorScreen, ListDetailScreen, MediaSelectionCell, MediaSelectionScreen, type MediaSelectionItem, ModerationScreen, OnboardingScreen, PermissionScreen, PhotoSourceSheet, ProfileScreen, ProfileSummary, SearchScreen } from "@hjmds/react-native/screen-flows";
 import { Button, BottomCTA, IconButton, Link } from "@hjmds/react-native/actions";
 import {
@@ -658,7 +659,7 @@ return (<StoryFrame><Section title={copy.title} description={copy.description}><
 // Data-display examples read the same shared spec as Web (2026-10-17 review N1): English placeholders, other counts and
 // debug lines ("Selected row: None", "Cancelled: No") made the two renderers incomparable.
 function BadgeExample({ variant }: { variant: PreviewVariant }) {
-return (<StoryFrame><Stack axis="inline" gap="sm" wrap>{badgeExample.map(item => <Badge key={item.label} label={item.label} {...("tone" in item ? { tone: item.tone } : {})} />)}<Badge tone="success" label="왼쪽 아이콘" leading={<Icon descriptor={{ name: "check", tone: "inverse", size: "xs" }} renderGlyph={semanticGlyph} />} /><Badge label="오른쪽 아이콘" trailing={<Icon descriptor={{ name: "check", tone: "inverse", size: "xs" }} renderGlyph={semanticGlyph} />} /><Badge tone="brand" label="양쪽 아이콘" leading={<Icon descriptor={{ name: "check", tone: "inverse", size: "xs" }} renderGlyph={semanticGlyph} />} trailing={<Icon descriptor={{ name: "check", tone: "inverse", size: "xs" }} renderGlyph={semanticGlyph} />} /></Stack></StoryFrame>);
+return (<StoryFrame><Stack axis="inline" gap="sm" wrap>{badgeExample.map(item => <Badge key={item.label} label={item.label} {...("tone" in item ? { tone: item.tone } : {})} />)}<Badge tone="success" label="왼쪽 아이콘" leading={<Icon descriptor={{ name: "check", size: "xs" }} renderGlyph={semanticGlyph} />} /><Badge label="오른쪽 아이콘" trailing={<Icon descriptor={{ name: "check", size: "xs" }} renderGlyph={semanticGlyph} />} /><Badge tone="brand" label="양쪽 아이콘" leading={<Icon descriptor={{ name: "check", size: "xs" }} renderGlyph={semanticGlyph} />} trailing={<Icon descriptor={{ name: "check", size: "xs" }} renderGlyph={semanticGlyph} />} /></Stack></StoryFrame>);
 }
 
 function AvatarExample({ variant }: { variant: PreviewVariant }) {
@@ -914,10 +915,7 @@ function ChatScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
   </KeyboardAvoiding>;
 }
 function NotificationInboxScreenExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return <NotificationInboxScreen title="알림">
-    <NotificationItem title="서연님이 답글을 남겼어요" read={false} statusLabel="읽지 않음" timestamp="방금" />
-    <NotificationItem title="민준님이 기록을 좋아해요" read statusLabel="읽음" timestamp="어제" />
-  </NotificationInboxScreen>;
+  return <NotificationInboxPreview />;
 }
 function useCommentExample() {
   const { colors } = useHjmNativeTheme();
@@ -983,10 +981,10 @@ function ScreenRetryPage({ index }: { index: number }) {
   return loaded ? <PreviewPhoto index={index} square rounded={false} label="" /> : <MediaAlbumPageStatus kind="error" label="사진을 불러오지 못했어요" retry={{ label: "다시 시도", onPress: () => setLoaded(true) }} />;
 }
 function NotificationRowExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><NotificationRow preview={<Text>새 답글이 달렸어요</Text>} metadata="방금" avatar={<Avatar name="서연" size="touch" decorative />} /></StoryFrame>);
+  return (<StoryFrame><NotificationRow actorName="서연" preview="서연님이 답글을 남겼어요" detail="저도 그 산책길 좋아해요" metadata="방금" avatar={<Avatar name="서연" size="touch" decorative />} unread /></StoryFrame>);
 }
 function NotificationItemExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><NotificationItem title="답글" read={false} statusLabel="읽지 않음" timestamp="방금" /></StoryFrame>);
+  return (<StoryFrame><NotificationItem actorName="서연" title="서연님이 답글을 남겼어요" read={false} statusLabel="읽지 않음" timestamp="방금" /></StoryFrame>);
 }
 // 2026-10-18: a rich (non-text) body can move the time under it, a paged album loads one photo, and an inline
 // panel (edit/report/block form) sits under the Reply line outside the long-press target.

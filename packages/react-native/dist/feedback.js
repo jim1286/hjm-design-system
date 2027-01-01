@@ -1,12 +1,15 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
-import { ProgressBarFill, ProgressRingFill, ProgressSegmentFills } from "./internal/progress-fill.js";
+import { ProgressBarFill, ProgressFollowsSource, ProgressRingFill, ProgressSegmentFills } from "./internal/progress-fill.js";
+import { isProgressNumber } from "./internal/progress-value.js";
+import { DangerActionContext } from "./internal/slot-contexts.js";
+import { resolveToastLift } from "./internal/toast-lift.js";
 import { ProgressRing } from "./internal/progress-ring.js";
 import { useSkeletonOpacity } from "./internal/skeleton-pulse.js";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
-import { easing, glyph, overlayMotion, spacing, spring } from "@hjmds/design-contracts/foundations";
+import { easing, glyph, overlayMotion, radius, spacing, spring } from "@hjmds/design-contracts/foundations";
 import { resolveControlAccessibleName, } from "@hjmds/design-contracts/behaviors";
-import { emptyStateRecipe, noticeRecipe, progressRecipe, resolveProgressSegments, resolveToastMaterial, skeletonRecipe, textRecipe, toastRecipe, } from "@hjmds/design-contracts/recipes";
+import { emptyStateRecipe, noticeRecipe, progressRecipe, resolveDefaultButtonShape, resolveProgressSegments, resolveStatusSurface, resolveToastMaterial, skeletonRecipe, textRecipe, toastRecipe, } from "@hjmds/design-contracts/recipes";
 import { resolveResultDescriptor, resultRecipe, } from "@hjmds/design-contracts/components/result";
 import { liquidToastRecipe, createToastSession, createToastStore, resolveToastDescriptor, toastBehaviorDefaults, } from "@hjmds/design-contracts/components/toast";
 import { createContext, useCallback, useContext, useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, } from "react";
@@ -26,6 +29,8 @@ import Info from "lucide-react-native/icons/info";
 import OctagonAlert from "lucide-react-native/icons/octagon-alert";
 import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
+import { ActionRow } from "./internal/action-row.js";
+import { EnterRise, ResultEntranceContext } from "./internal/result-entrance.js";
 import { useRegionViewport } from "./internal/overlay-region-context.js";
 import { keyboardOverlap } from "./internal/keyboard-overlap.js";
 import { ScreenHeaderEdgeReporterContext } from "./internal/screen-footer.js";
@@ -58,13 +63,11 @@ export function Notice({ title, description, tone = noticeRecipe.defaults.tone, 
     // The icon box spans the title's rendered first line (token × text scale) so the glyph centers on it at any text
     // scale, like Web's 1lh anchor (2026-10-17 measured audit).
     const titleLineHeight = theme.tokens.typography[noticeRecipe.title.textVariant].lineHeight * theme.textScaling.scale;
-    const radius = theme.tokens.radius[noticeRecipe.radius];
-    return (_jsxs(View, { ...props, accessibilityLiveRegion: announcement, accessibilityRole: announcement === "assertive" ? "alert" : undefined, style: [
+    return (_jsx(View, { ...props, accessibilityLiveRegion: announcement, accessibilityRole: announcement === "assertive" ? "alert" : undefined, style: [
             {
-                // Feedback tints carry alpha. Give them an opaque canvas, as Web's
-                // color-mix does, so map/photo content cannot show through the message.
-                backgroundColor: panel ? theme.palette.theme.bg : "transparent",
-                borderRadius: radius,
+                // Opaque, so map/photo content cannot show through the message.
+                backgroundColor: panel ? resolveStatusSurface(noticeRecipe.surfaces[tone], theme.environment.theme, theme.palette) : "transparent",
+                borderRadius: theme.tokens.radius[noticeRecipe.radius],
                 borderWidth: noticeRecipe.appearances[appearance].borderWidth,
                 direction: theme.environment.direction,
                 flexDirection: "row",
@@ -72,16 +75,15 @@ export function Notice({ title, description, tone = noticeRecipe.defaults.tone, 
                 padding: noticeRecipe.appearances[appearance].padding,
             },
             layoutStyle,
-        ], children: [panel ? _jsx(View, { pointerEvents: "none", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius,
-                    backgroundColor: resolveColorReference(toneContract.background, theme.palette) } }) : null, _jsxs(View, { style: { alignItems: "center", flexDirection: "row", flexGrow: 1, flexShrink: 1, flexWrap: "wrap", gap: noticeRecipe.gap, minWidth: 0 }, children: [_jsxs(View, { style: { alignItems: "flex-start", flexBasis: "auto",
-                            flexDirection: "row", flexGrow: 1, flexShrink: 1, gap: noticeRecipe.gap, minWidth: action ? `${noticeRecipe.contentMinWidthPercent}%` : 0 }, children: [resolvedIcon === undefined || resolvedIcon === null ? null : (_jsx(View, { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: {
-                                    alignItems: "center",
-                                    height: Math.max(glyph[noticeRecipe.iconSize], titleLineHeight),
-                                    justifyContent: "center",
-                                    width: glyph[noticeRecipe.iconSize],
-                                }, children: resolvedIcon })), _jsxs(View, { style: { flexGrow: 1, flexShrink: 1, gap: noticeRecipe.contentGap, minWidth: 0 }, children: [appearance === "status" ? _jsx(Badge, { label: title, tone: tone, size: "small" }) : _jsx(Text, { style: { color: resolveColorReference(noticeRecipe.title.color, theme.palette), fontWeight: noticeRecipe.title.fontWeight }, variant: noticeRecipe.title.textVariant, children: title }), description ? (_jsx(Text, { style: { color: resolveColorReference(noticeRecipe.description.color, theme.palette) }, variant: noticeRecipe.description.textVariant, children: description })) : null] })] }), action === undefined || action === null ? null : _jsx(View, { style: { flexShrink: 0, maxWidth: "100%" }, children: action })] })] }));
+        ], children: _jsxs(View, { style: { alignItems: "center", flexDirection: "row", flexGrow: 1, flexShrink: 1, flexWrap: "wrap", gap: noticeRecipe.gap, minWidth: 0 }, children: [_jsxs(View, { style: { alignItems: "flex-start", flexBasis: "auto",
+                        flexDirection: "row", flexGrow: 1, flexShrink: 1, gap: noticeRecipe.gap, minWidth: action ? `${noticeRecipe.contentMinWidthPercent}%` : 0 }, children: [resolvedIcon === undefined || resolvedIcon === null ? null : (_jsx(View, { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: {
+                                alignItems: "center",
+                                height: Math.max(glyph[noticeRecipe.iconSize], titleLineHeight),
+                                justifyContent: "center",
+                                width: glyph[noticeRecipe.iconSize],
+                            }, children: resolvedIcon })), _jsxs(View, { style: { flexGrow: 1, flexShrink: 1, gap: noticeRecipe.contentGap, minWidth: 0 }, children: [appearance === "status" ? _jsx(Badge, { label: title, tone: tone, size: "small" }) : _jsx(Text, { style: { color: resolveColorReference(noticeRecipe.title.color, theme.palette), fontWeight: noticeRecipe.title.fontWeight }, variant: noticeRecipe.title.textVariant, children: title }), description ? (_jsx(Text, { style: { color: resolveColorReference(noticeRecipe.description.color, theme.palette) }, variant: noticeRecipe.description.textVariant, children: description })) : null] })] }), action === undefined || action === null ? null : (_jsx(View, { style: { flexShrink: 0, maxWidth: "100%" }, children: _jsx(DangerActionContext.Provider, { value: tone === "danger", children: action }) }))] }) }));
 }
-export function EmptyState({ title, description, illustration, action, density = emptyStateRecipe.defaults.density, align = "center", announcement = "none", accessibilityLabel, titleRole = "header", layoutStyle, ...props }) {
+export function EmptyState({ title, description, illustration, icon, preview, action, density = emptyStateRecipe.defaults.density, align = "center", announcement = "none", accessibilityLabel, titleRole = "header", layoutStyle, ...props }) {
     assertNoRemovedStyleProps("EmptyState", props, ["style", "illustrationStyle", "titleStyle", "descriptionStyle", "actionStyle"]);
     const theme = useHjmNativeTheme();
     const contentLabel = [title, description].filter(Boolean).join(", ");
@@ -107,7 +109,10 @@ export function EmptyState({ title, description, illustration, action, density =
                 paddingVertical: emptyStateRecipe.density[density].paddingVertical,
             },
             layoutStyle,
-        ], children: [announcement === "none" || Platform.OS === "ios" ? null : (_jsx(Text, { accessibilityLabel: announcementText, accessibilityLiveRegion: announcement, accessibilityRole: announcement === "assertive" ? "alert" : undefined, accessible: true, style: { height: 1, opacity: 0, position: "absolute", width: 1 }, children: announcementText })), usesUpperSpacers ? _jsx(View, { accessible: false, style: { flexGrow: 1 } }) : null, illustration ? (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", style: [
+        ], children: [announcement === "none" || Platform.OS === "ios" ? null : (_jsx(Text, { accessibilityLabel: announcementText, accessibilityLiveRegion: announcement, accessibilityRole: announcement === "assertive" ? "alert" : undefined, accessible: true, style: { height: 1, opacity: 0, position: "absolute", width: 1 }, children: announcementText })), usesUpperSpacers ? _jsx(View, { accessible: false, style: { flexGrow: 1 } }) : null, preview ? _jsx(View, { pointerEvents: "none", accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { alignSelf: "stretch", opacity: emptyStateRecipe.preview.opacity, marginBottom: emptyStateRecipe.preview.gap - emptyStateRecipe.gap }, children: preview }) : null, icon ? _jsx(View, { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: {
+                    width: emptyStateRecipe.icon.plate.size, height: emptyStateRecipe.icon.plate.size, borderRadius: radius.full, alignItems: "center", justifyContent: "center",
+                    marginBottom: emptyStateRecipe.icon.plate.gap, backgroundColor: resolveColorReference(emptyStateRecipe.icon.plate.background, theme.palette),
+                }, children: icon({ size: glyph[emptyStateRecipe.icon.size], color: resolveColorReference(emptyStateRecipe.icon.color, theme.palette) }) }) : null, illustration ? (_jsx(View, { accessibilityElementsHidden: true, accessible: false, importantForAccessibility: "no-hide-descendants", style: [
                     {
                         alignItems: "center",
                         // Larger illustrations own their intrinsic size; icons retain a minimum frame.
@@ -126,6 +131,7 @@ export function EmptyState({ title, description, illustration, action, density =
                     },
                 ], variant: emptyStateRecipe.description.textVariant, children: description })) : null, action ? _jsx(View, { style: { alignSelf: "stretch", alignItems: "center", marginTop: emptyStateRecipe.actionGap - emptyStateRecipe.gap }, children: action }) : null, usesUpperSpacers ? _jsx(View, { accessible: false, style: { flexGrow: 3 } }) : null] }));
 }
+const resultGlyphs = { success: Check, failure: X, info: Info };
 /** Terminal flow outcome with platform announcement and canonical actions. */
 export function Result({ status, title, description, actions, renderIcon, layoutStyle, ...props }) {
     assertNoRemovedStyleProps("Result", props, ["style"]);
@@ -153,6 +159,27 @@ export function Result({ status, title, description, actions, renderIcon, layout
         });
         return () => cancelAnimationFrame(frame);
     }, [failureAnnouncement, result.status]);
+    const entrance = useContext(ResultEntranceContext);
+    const icon = (_jsx(View, { accessible: false, style: {
+            alignItems: "center",
+            backgroundColor: iconBackgroundColor,
+            borderRadius: theme.tokens.radius.full,
+            height: 56,
+            justifyContent: "center",
+            width: 56,
+        }, children: renderIcon ? renderIcon({
+            status: result.status,
+            color: iconColor,
+            backgroundColor: iconBackgroundColor,
+        }) : (_jsx(LucideGlyph, { icon: resultGlyphs[result.status], size: glyph[resultRecipe.mark.size], color: iconColor, strokeWidth: resultRecipe.mark.strokeWidth })) }));
+    const heading = (_jsx(Text, { accessibilityLiveRegion: result.status === "failure" ? "assertive" : "none", accessibilityRole: "header", align: "center", emphasis: "strong", style: {
+            color: resolveColorReference(resultRecipe.title.color, theme.palette),
+            maxWidth: 520,
+        }, variant: resultRecipe.title.textVariant, children: result.title }));
+    const body = result.description ? (_jsx(Text, { align: "center", style: {
+            color: resolveColorReference(resultRecipe.description.color, theme.palette),
+            maxWidth: 520,
+        }, variant: resultRecipe.description.textVariant, children: result.description })) : null;
     return (_jsxs(View, { ...props, style: [
             {
                 alignItems: "center",
@@ -161,30 +188,7 @@ export function Result({ status, title, description, actions, renderIcon, layout
                 paddingVertical: resultRecipe.paddingVertical,
             },
             layoutStyle,
-        ], children: [_jsx(View, { accessible: false, style: {
-                    alignItems: "center",
-                    backgroundColor: iconBackgroundColor,
-                    borderRadius: theme.tokens.radius.full,
-                    height: 56,
-                    justifyContent: "center",
-                    width: 56,
-                }, children: renderIcon ? renderIcon({
-                    status: result.status,
-                    color: iconColor,
-                    backgroundColor: iconBackgroundColor,
-                }) : (_jsx(Text, { emphasis: "strong", style: { color: iconColor }, variant: "heading", children: resultRecipe.glyphs[result.status] })) }), _jsx(Text, { accessibilityLiveRegion: result.status === "failure" ? "assertive" : "none", accessibilityRole: "header", align: "center", emphasis: "strong", style: {
-                    color: resolveColorReference(resultRecipe.title.color, theme.palette),
-                    maxWidth: 520,
-                }, variant: resultRecipe.title.textVariant, children: result.title }), result.description ? (_jsx(Text, { align: "center", style: {
-                    color: resolveColorReference(resultRecipe.description.color, theme.palette),
-                    maxWidth: 520,
-                }, variant: resultRecipe.description.textVariant, children: result.description })) : null, result.primaryAction || result.secondaryAction ? (_jsxs(View, { style: {
-                    flexDirection: "row",
-                    flexWrap: "wrap",
-                    gap: resultRecipe.actionsGap,
-                    justifyContent: "center",
-                    marginTop: spacing.xs,
-                }, children: [result.secondaryAction ? (_jsx(Button, { accessibilityLabel: result.secondaryAction.accessibilityLabel, onPress: result.secondaryAction.onAction, tone: "secondary", children: result.secondaryAction.label })) : null, result.primaryAction ? (_jsx(Button, { accessibilityLabel: result.primaryAction.accessibilityLabel, onPress: result.primaryAction.onAction, children: result.primaryAction.label })) : null] })) : null] }));
+        ], children: [entrance ? _jsx(Animated.View, { style: { opacity: entrance.iconOpacity, transform: [{ scale: entrance.iconScale }] }, children: icon }) : icon, entrance ? _jsx(EnterRise, { progress: entrance.title, distance: entrance.distance, children: heading }) : heading, entrance && body ? _jsx(EnterRise, { progress: entrance.description, distance: entrance.distance, children: body }) : body, result.primaryAction || result.secondaryAction ? (_jsx(View, { style: { alignItems: "center", alignSelf: "stretch", marginTop: spacing.xs }, children: _jsxs(ActionRow, { capped: true, lone: "own", children: [result.secondaryAction ? (_jsx(Button, { accessibilityLabel: result.secondaryAction.accessibilityLabel, onPress: result.secondaryAction.onAction, tone: "secondary", children: result.secondaryAction.label })) : null, result.primaryAction ? (_jsx(Button, { accessibilityLabel: result.primaryAction.accessibilityLabel, onPress: result.primaryAction.onAction, children: result.primaryAction.label })) : null] }) })) : null] }));
 }
 export function Progress({ value, max = progressRecipe.defaults.max, label, accessibilityLabel, valueText, segments, showValue = progressRecipe.defaults.showValue, accessibilityHint, size = progressRecipe.defaults.size, tone = progressRecipe.defaults.tone, shape = progressRecipe.defaults.shape, children, layoutStyle, testID, }) {
     if (!Number.isFinite(max) || max <= 0) {
@@ -199,7 +203,14 @@ export function Progress({ value, max = progressRecipe.defaults.max, label, acce
     // 12 of a goal of 10 is real data: the bar is full and the text keeps the value given (2026-12-24).
     const percentage = value === undefined ? undefined : Math.min(100, Math.max(0, Math.round((value / max) * 100)));
     const resolvedValueText = valueText ?? (value === undefined ? undefined : `${Math.round((value / max) * 100)}%`);
-    const trackColor = resolveColorReference(progressRecipe.track, theme.palette);
+    const fraction = value === undefined ? undefined : Math.min(1, Math.max(0, value / max));
+    const trackColor = resolveStatusSurface(progressRecipe.trackSurfaces[tone], theme.environment.theme, theme.palette);
+    // A thin bar, or one that only follows a scroller, has no room for the large amount.
+    const followsSource = useContext(ProgressFollowsSource);
+    const showsAmount = size !== "small" && !followsSource && resolvedValueText !== undefined && isProgressNumber(resolvedValueText);
+    // The amount's taller line is pulled back into the label's, around the shared baseline, so the row keeps its height when
+    // an unknown amount becomes known (Web does the same).
+    const amountOverhang = (theme.tokens.typography[progressRecipe.value.textVariant].lineHeight - theme.tokens.typography.label.lineHeight) * theme.textScaling.scale;
     const fillColor = resolveColorReference(progressRecipe.tones[tone], theme.palette);
     const ring = {
         diameter: progressRecipe.circular.sizes[size],
@@ -214,29 +225,29 @@ export function Progress({ value, max = progressRecipe.defaults.max, label, acce
             ...(percentage === undefined ? {} : { now: percentage }),
             ...(resolvedValueText === undefined ? {} : { text: resolvedValueText }),
         }, testID: testID, style: [{ gap: spacing.xs }, layoutStyle], children: [label === undefined ? null : (_jsxs(View, { accessible: false, style: {
-                    alignItems: "center",
+                    alignItems: "baseline",
                     direction: theme.environment.direction,
                     flexDirection: "row",
                     gap: spacing.md,
                     justifyContent: "space-between",
-                }, children: [_jsx(Text, { variant: "label", style: { flexShrink: 1, minWidth: 0 }, children: label }), showValue && resolvedValueText ? (
-                    // The value changes in place as the task runs: tabular digits keep "9%" → "10%" from shifting the row
-                    // (2026-12-08 HJM extension design §3-2-8).
-                    _jsx(Text, { tone: "muted", variant: "caption", numeric: "tabular", style: { flexShrink: 0, maxWidth: "70%" }, children: resolvedValueText })) : null] })), shape === "circular" ? (_jsxs(View, { accessible: false, style: {
+                }, children: [_jsx(Text, { variant: "label", style: { flexShrink: 1, minWidth: 0 }, children: label }), !showValue || !resolvedValueText ? null : showsAmount ? (_jsx(Text, { tone: "primary", variant: progressRecipe.value.textVariant, numeric: "tabular", style: {
+                            flexShrink: 0, fontWeight: progressRecipe.value.fontWeight,
+                            marginTop: -Math.round(amountOverhang * 0.8), marginBottom: -Math.round(amountOverhang * 0.2),
+                        }, children: resolvedValueText })) : (_jsx(Text, { tone: "muted", variant: progressRecipe.value.wordedVariant, numeric: "tabular", style: { flexShrink: 0, maxWidth: "70%" }, children: resolvedValueText }))] })), shape === "circular" ? (_jsxs(View, { accessible: false, style: {
                     alignItems: "center",
                     height: progressRecipe.circular.sizes[size],
                     justifyContent: "center",
                     width: progressRecipe.circular.sizes[size],
-                }, children: [percentage === undefined ? _jsx(ProgressRing, { ...ring, fraction: 0.25 }) : _jsx(ProgressRingFill, { ...ring, fraction: percentage / 100 }), children] })) : segmentFills && value !== undefined ? (_jsx(View, { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { flexDirection: "row", direction: theme.environment.direction, gap: progressRecipe.segmented.gap }, children: _jsx(ProgressSegmentFills, { fraction: Math.min(1, Math.max(0, value / max)), count: segmentFills.length, color: fillColor, trackColor: trackColor, height: progressRecipe.sizes[size], radius: theme.tokens.radius[progressRecipe.radius] }) })) : (_jsx(View, { accessible: false, style: [
+                }, children: [fraction === undefined ? _jsx(ProgressRing, { ...ring, fraction: 0.25 }) : _jsx(ProgressRingFill, { ...ring, fraction: fraction }), children] })) : segmentFills && fraction !== undefined ? (_jsx(View, { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { flexDirection: "row", direction: theme.environment.direction, gap: progressRecipe.segmented.gap }, children: _jsx(ProgressSegmentFills, { fraction: fraction, count: segmentFills.length, color: fillColor, trackColor: trackColor, height: progressRecipe.sizes[size], radius: theme.tokens.radius[progressRecipe.radius] }) })) : (_jsx(View, { accessible: false, style: [
                     {
                         backgroundColor: trackColor,
                         borderRadius: theme.tokens.radius[progressRecipe.radius],
                         height: progressRecipe.sizes[size],
                         overflow: "hidden",
                     },
-                ], children: percentage === undefined
-                    ? _jsx(View, { style: { backgroundColor: fillColor, height: "100%", width: "30%" } })
-                    : _jsx(ProgressBarFill, { fraction: percentage / 100, color: fillColor }) }))] }));
+                ], children: fraction === undefined
+                    ? _jsx(View, { style: { backgroundColor: fillColor, borderRadius: theme.tokens.radius[progressRecipe.fillRadius], height: "100%", width: "30%" } })
+                    : _jsx(ProgressBarFill, { fraction: fraction, color: fillColor, height: progressRecipe.sizes[size], radius: theme.tokens.radius[progressRecipe.fillRadius] }) }))] }));
 }
 export { Spinner } from "./internal/spinner.js";
 /**
@@ -247,8 +258,9 @@ export { Spinner } from "./internal/spinner.js";
  * width/height/radius stay for callers already on the 0.9 train and win over
  * `shape`. Migration: .changeset/skeleton-pulse-by-default.md
  */
-export function Skeleton({ shape = skeletonRecipe.defaults.shape, animated = skeletonRecipe.defaults.animated, lines = skeletonRecipe.defaults.lines, buttonShape = buttonRecipe.defaults.shape, width, height, radius: radiusValue, accessibilityLabel, layoutStyle, }) {
-    const { palette, tokens } = useHjmNativeTheme();
+export function Skeleton({ shape = skeletonRecipe.defaults.shape, animated = skeletonRecipe.defaults.animated, lines = skeletonRecipe.defaults.lines, buttonShape, width, height, radius: radiusValue, accessibilityLabel, layoutStyle, }) {
+    const { palette, tokens, designProfile } = useHjmNativeTheme();
+    const standInShape = buttonShape ?? designProfile?.controls?.button?.shape ?? resolveDefaultButtonShape(tokens.radius);
     const shapeSpec = skeletonRecipe.shapes[shape];
     // The pulse (static under reduced motion) is shared with ListRow `loading` so both read as one state.
     const opacity = useSkeletonOpacity(animated);
@@ -256,7 +268,7 @@ export function Skeleton({ shape = skeletonRecipe.defaults.shape, animated = ske
     const fill = {
         backgroundColor: resolveColorReference(skeletonRecipe.background, palette),
         // A button placeholder takes the corner from the same Button shape axis and theme radius as Button itself.
-        borderRadius: radiusValue ?? tokens.radius[shape === "button" ? buttonRecipe.shapes[buttonShape] : shapeSpec.radius],
+        borderRadius: radiusValue ?? tokens.radius[shape === "button" ? buttonRecipe.shapes[standInShape] : shapeSpec.radius],
     };
     // A labelled skeleton is the region's single busy announcement; an unlabelled one is hidden on both platforms.
     const accessibility = {
@@ -330,9 +342,8 @@ function ToastSurface({ snapshot, managedMotion = false, announces = true, suspe
     const showsClose = !row || resolved.action !== null || resolved.tone === "danger" || resolved.durationMs === null;
     const [pressFocused, setPressFocused] = useState(false);
     const theme = useHjmNativeTheme();
-    // Managed liquid presentation owns its shadow; ordinary toast chrome follows
-    // the profile floating role, preserving the recipe for consumers without one.
-    const surfaceShadow = theme.designProfile?.tokens.shadow.floating ?? toastRecipe.surface.shadow;
+    // The managed liquid presentation paints this same lift itself.
+    const { lifted, shadow: surfaceShadow } = resolveToastLift(theme);
     // RN content clipping and the optional Skia card must resolve the same corner;
     // preserve the liquid recipe for existing consumers without a profile.
     const surfaceRadius = managedMotion ? theme.designProfile?.tokens.radius[toastRecipe.surface.radius] ?? liquidToastRecipe.radius : toastRecipe.material.radius;
@@ -445,13 +456,14 @@ function ToastSurface({ snapshot, managedMotion = false, announces = true, suspe
                 backgroundColor: managedMotion ? "transparent" : background,
                 borderColor: border,
                 borderRadius: surfaceRadius,
-                borderWidth: managedMotion ? 0 : resolveOverlayEdgeWidth(toastRecipe.surface, theme.environment.theme, surfaceShadow.opacity > 0),
+                borderWidth: managedMotion || lifted ? 0 : resolveOverlayEdgeWidth(toastRecipe.surface, theme.environment.theme, surfaceShadow.opacity > 0),
                 gap: toastRecipe.surface.gap,
                 maxWidth: toastRecipe.surface.maxWidth,
                 minHeight: managedMotion ? liquidToastRecipe.minHeight : toastRecipe.surface.minHeight,
                 opacity: managedMotion ? 1 : motionProgress,
-                // The surface owns its shadow; clip only media so the floating shadow remains visible.
+                // The surface owns its shadow; clip only media so the shadow remains visible.
                 overflow: "visible",
+                elevation: managedMotion ? 0 : surfaceShadow.elevation,
                 paddingHorizontal: toastRecipe.surface.padding.inline,
                 paddingVertical: toastRecipe.surface.padding.block,
                 shadowColor: surfaceShadow.color,
@@ -887,11 +899,10 @@ export function ToastRegion({ presentationAdapter, occluded = false, children, a
     }, [occluded, store, flushTime]);
     useEffect(() => {
         const running = snapshot.visible
-            .map((entry) => entry.timer)
-            .filter((timer) => timer.status === "running" && timer.remainingMs !== null);
+            .flatMap(({ timer }) => (timer.status === "running" ? timer.remainingMs : timer.standRemainingMs) ?? []);
         if (running.length === 0)
             return;
-        const remaining = Math.min(...running.map((timer) => timer.remainingMs ?? Infinity));
+        const remaining = Math.min(...running);
         const timeout = setTimeout(() => {
             flushTime();
         }, remaining);

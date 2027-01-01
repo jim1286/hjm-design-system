@@ -70,7 +70,7 @@ export function PixelEmptyState() {
   const [started, setStarted] = useState(false);
   // The story fills the canvas (hjm.fillCanvas) inside a reading Container decorator; EmptyState takes the free height and centers in the body.
   return <Stack gap="md" layoutStyle={{ flexGrow: 1 }}>
-    <EmptyState icon={<PixelSprite paused={paused} />} title={pixelCopy.title} description={pixelCopy.description}
+    <EmptyState illustration={<PixelSprite paused={paused} />} title={pixelCopy.title} description={pixelCopy.description}
       action={<Button onClick={() => setStarted(true)}>{pixelCopy.start}</Button>} />
     {/* 5초 넘게 반복되는 움직임은 멈출 수 있어야 한다(WCAG 2.2.2). 켜고 끄는 제어라 Switch다. */}
     <Switch label={pixelCopy.motion} checked={!paused} onCheckedChange={on => setPaused(!on)} />

@@ -10,17 +10,19 @@ import { TextField, SegmentedControl } from "@hjmds/react-native/inputs";
 import { Dialog } from "@hjmds/react-native/overlays";
 import { OverviewScreen } from "@hjmds/react-native/design-profile";
 import { paperSurfaceCopy as copy, paperSurfaceModes, type PaperSurfaceMode } from "../../shared/paper-surface";
-import { profileOptions } from "../../shared/design-profile";
+import { previewProductInput } from "../../shared/product-design";
+import { ProductDesignControl, useProductDesign } from "./product-design";
 import { PatternStatus } from "./pattern-status";
 import { PreviewTools } from "./preview-tools";
 export function PaperSurfacePreview() {
-  const [profileId, setProfileId] = useState<string>(profileOptions[1].id), [mode, setMode] = useState<PaperSurfaceMode>("theme");
+  const { product, setProduct } = useProductDesign("field-notes");
+  const [mode, setMode] = useState<PaperSurfaceMode>("theme");
   const [interval, setInterval] = useState("24"), [draft, setDraft] = useState<string>(copy.initial), [saved, setSaved] = useState("");
   const [open, setOpen] = useState(false), trigger = useRef<ComponentRef<typeof NativeView>>(null);
-  const preset = profileOptions.find(option => option.id === profileId) ?? profileOptions[1];
-  const profile = defineHjmDesignProfile({ extends: preset.id, id: `paper-surface-${preset.id}-${mode}`,
-    // Same explicit study override as Web; actual preset inheritance remains selectable.
-    ...(mode === "theme" ? {} : { material: { canvas: { layers: mode === "ruled" ? ["grain", "ruled"] : ["grain"], ruledSpacing: Number(interval), intensity: 0.12, active: false, seed: "paper-study" } } }),
+  const productInput = previewProductInput(product);
+  const profile = defineHjmDesignProfile({ ...productInput, id: `paper-surface-${product}-${mode}`,
+    // Same explicit study override as Web; the product profile below it remains selectable.
+    ...(mode === "theme" ? {} : { material: { ...productInput?.material, canvas: { layers: mode === "ruled" ? ["grain", "ruled"] : ["grain"], ruledSpacing: Number(interval), intensity: 0.12, active: false, seed: "paper-study" } } }),
   });
   // Match the existing profile study's bounded 640-unit route viewport. The
   // outer scroll keeps comparison controls from squeezing the route/input away.
@@ -30,7 +32,7 @@ export function PaperSurfacePreview() {
       <SegmentedControl label={copy.mode} items={paperSurfaceModes} value={mode} onValueChange={value => { if (value === "theme" || value === "plain" || value === "ruled") setMode(value); }} /></Stack>
     <Stack gap="xs"><Text variant="label">{copy.interval}</Text>
       <SegmentedControl label={copy.interval} items={[{ value: "24", label: copy.compact }, { value: "40", label: copy.relaxed }]} value={interval} onValueChange={setInterval} disabled={mode !== "ruled"} /></Stack>
-    <PreviewTools><SegmentedControl label={copy.profile} presentation="pills" items={profileOptions.map(option => ({ value: option.id, label: option.label }))} value={preset.id} onValueChange={setProfileId} /></PreviewTools>
+    <PreviewTools><ProductDesignControl label={copy.profile} value={product} onChange={setProduct} /></PreviewTools>
     <View style={{ height: 640 }}><OverviewScreen title={copy.screen} toolbarLabel={copy.toolbar}
       toolbar={<TextField label={copy.draft} value={draft} onValueChange={setDraft} />} notice={<PatternStatus>{saved}</PatternStatus>}
       items={copy.entries.map(item => ({ id: item.id, children: <Stack gap="sm"><Text variant="title">{item.title}</Text><Text>{item.body}</Text></Stack> }))}

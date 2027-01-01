@@ -1,4 +1,5 @@
 import { type ColorReferencePalette } from "./color-references.js";
+import { radius } from "./foundations.js";
 export type IconButtonSize = "small" | "medium" | "large";
 export type IconButtonShape = "rounded" | "circle";
 export type IconButtonTone = "primary" | "secondary" | "outline" | "ghost" | "danger";
@@ -11,10 +12,11 @@ export type IconButtonEdge = "start" | "end" | "both";
 export declare const iconButtonEdges: readonly ["start", "end", "both"];
 export declare const iconButtonRecipe: {
     readonly slots: readonly ["root", "icon", "spinner"];
+    /** A circle beside capsule buttons (2027-01-01). Themes with tighter corners keep `rounded` (`resolveDefaultIconButtonShape`). */
     readonly defaults: {
         readonly tone: "ghost";
         readonly size: "medium";
-        readonly shape: "rounded";
+        readonly shape: "circle";
     };
     readonly tones: {
         readonly primary: {
@@ -143,7 +145,7 @@ export declare const iconButtonRecipe: {
         readonly selected: {
             readonly content: Readonly<{
                 source: "theme";
-                key: "text";
+                key: "contentBrand";
                 alpha?: number;
             }>;
         };
@@ -151,6 +153,8 @@ export declare const iconButtonRecipe: {
         readonly disabledOpacity: 0.5;
     };
 };
+/** Shape of an IconButton nobody gave a shape, by the same rule as Button's. */
+export declare function resolveDefaultIconButtonShape(radii?: Readonly<Record<keyof typeof radius, number>>): IconButtonShape;
 export type ResolvedIconButtonPresentation = Readonly<{
     background: string | null;
     content: string;

@@ -124,11 +124,11 @@ useEffect(() => { firstInvalidRef.current = nicknameError ? nicknameInputRef.cur
 
 ```text
 ┌──────────────────────────┐
-│ 라벨                     │
-│ [ 입력          ]        │
+│ [ 라벨                  ]│
+│ [ 입력                  ]│
 │ 도움말                    │   ↕ fieldGap(comfortable lg 20 / compact sm 12)
-│ 라벨                     │
-│ [ 입력          ]        │
+│ [ 라벨                  ]│
+│ [ 입력                  ]│
 │ 폼 오류(서버 거부)         │   ↕ Web sm 12
 │            [취소] [저장]  │ ← actions(Web) / 내장 제출 버튼(Native)
 └──────────────────────────┘

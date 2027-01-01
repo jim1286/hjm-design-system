@@ -48,11 +48,11 @@ export const activityChipRecipe = {
     // One line: the chip is a glance status, the panel carries the long copy.
     label: { textVariant: "label", fontWeight: fontWeight.medium, maxLines: 1 },
     emphasis: {
-        // A resting status sits on the header like a quiet surface; the border keeps its edge on canvas.
+        // The resting Chip plate (2027-01-01): a pale brand tint without a line.
         default: {
-            background: semanticColors.surface.default,
+            background: semanticColors.selection.background,
             foreground: semanticColors.content.primary,
-            border: semanticColors.border.default,
+            border: semanticColors.border.none,
         },
         // The brand action pair is the contrast-checked fill/content couple (same as a primary Button).
         emphasis: {

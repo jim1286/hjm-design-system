@@ -1,6 +1,7 @@
 import { type SidebarDescriptor, type SidebarItemDescriptor, type SidebarSize } from "@hjmds/design-contracts/components/sidebar";
 import { type AnchorHTMLAttributes, type ReactElement, type ReactNode } from "react";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
+/** `bounce` and `proximity` are deprecated (2027-01-01): use `standard`; navigation people use all day does not move for show. */
 export type SidebarAppearance = "standard" | "bounce" | "hook" | "proximity";
 export type { SidebarSize };
 /**

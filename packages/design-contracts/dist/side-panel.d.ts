@@ -114,7 +114,7 @@ export declare const sidePanelRecipe: {
             alpha?: number;
         }>;
         readonly textVariant: "title";
-        readonly fontWeight: "500";
+        readonly fontWeight: "600";
     };
     readonly body: {
         readonly color: Readonly<{

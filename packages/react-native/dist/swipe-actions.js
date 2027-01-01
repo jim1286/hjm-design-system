@@ -15,6 +15,7 @@ import { SheetScrollOwnershipContext } from "./internal/sheet-body-scroll.js";
 import { useScreenReader } from "./internal/use-screen-reader.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { useHaptics } from "./internal/haptics.js";
 /**
  * SwipeActions (2026-12-08 HJM extension design 2 §2): dragging the row toward its start pulls its end edge in to reveal
  * flat tiles that fill the row height behind it; the row's start stays in place (2026-12-18). Whether it opens is decided from where it is let go (`openRatio`), never the speed; a
@@ -64,6 +65,9 @@ export function SwipeActions(props) {
     const offset = useSharedValue(0);
     const start = useSharedValue(0);
     const armed = useSharedValue(0);
+    // The side of the threshold last felt. Seeded where the drag starts, so grabbing an open row plays nothing.
+    const felt = useSharedValue(0);
+    const haptics = useHaptics();
     // Where the last animation was sent, so a controlled `openRowId` echo of a drag release does not retime it.
     const settlingTo = useRef(0);
     const animateTo = useCallback((target) => {
@@ -154,6 +158,7 @@ export function SwipeActions(props) {
         .onStart(() => {
         cancelAnimation(offset);
         start.value = offset.value;
+        felt.value = swipeActionsReveal(offset.value, panelWidth).armed ? 1 : 0;
         // Inside a Sheet the row owns this finger: the sheet body must not drag down with it.
         scheduleOnRN(keepSheetScroll);
     })
@@ -161,6 +166,10 @@ export function SwipeActions(props) {
         const next = resolveSwipeActionsOffset(start.value, sign * event.translationX, panelWidth);
         offset.value = next;
         const isArmed = swipeActionsReveal(next, panelWidth).armed ? 1 : 0;
+        if (isArmed !== felt.value) {
+            felt.value = isArmed;
+            scheduleOnRN(haptics, "selection");
+        }
         if (isArmed !== armed.value) {
             armed.value = isArmed;
             scheduleOnRN(armedChange, isArmed === 1);

@@ -57,6 +57,7 @@ export function ActivityChip({
   });
   const { root } = activityChipRecipe;
   const colors = activityChipRecipe.emphasis[resolved.emphasis];
+  // At rest it wears the resting Chip's plate: a tint and no line (2027-01-01).
   return (
     <PressableSurface
       press="control"

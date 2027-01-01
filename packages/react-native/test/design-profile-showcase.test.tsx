@@ -6,12 +6,12 @@ import { HjmNativeProvider } from "@hjmds/react-native/provider";
 import { BottomCTA, Button, IconButton } from "@hjmds/react-native/actions";
 import { TextField, SegmentedControl } from "@hjmds/react-native/inputs";
 import { Text } from "@hjmds/react-native/primitives";
-import { hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
 import { Dialog, Sheet } from "@hjmds/react-native/overlays";
 import { Toast } from "@hjmds/react-native/feedback";
 import { FloatingActionButton } from "@hjmds/react-native/floating-action-button";
 import { RecordSample, DesignProfileComparison, DesignProfileFloatingActionComparison } from "../../../showcase/native/src/design-profile-preview";
 import { profileCopy as copy } from "../../../showcase/shared/design-profile";
+import { flatProduct, roundProduct } from "./fixtures/product-profile.js";
 vi.mock("expo", () => ({ requireOptionalNativeModule: () => null }));
 vi.mock("../../../showcase/native/node_modules/expo", () => ({ requireOptionalNativeModule: () => null }));
 // EffectSurface imports the SVG native drawing host even when only RecordSample is rendered; the FAB comparison
@@ -29,7 +29,7 @@ const previousPng = nodeRequire.extensions[".png"], previousAsset = nodeRequire.
 
 beforeEach(() => { nodeRequire.extensions[".png"] = module => { module.exports = 1; }; vi.useFakeTimers(); Object.defineProperty(Platform, "OS", { configurable: true, value: "ios" }); });
 afterEach(() => { if (tree) act(() => tree!.unmount()); tree = undefined; Object.defineProperty(Platform, "OS", { configurable: true, value: originalPlatform }); vi.useRealTimers(); vi.restoreAllMocks(); if (previousPng) nodeRequire.extensions[".png"] = previousPng; else delete nodeRequire.extensions[".png"]; if (previousAsset) nodeRequire.cache[assetPath] = previousAsset; else delete nodeRequire.cache[assetPath]; });
-const render = () => act(() => { tree = create(<HjmNativeProvider reducedMotion designProfile={hjmDesignPresets.retro}><RecordSample /></HjmNativeProvider>); });
+const render = () => act(() => { tree = create(<HjmNativeProvider reducedMotion designProfile={flatProduct}><RecordSample /></HjmNativeProvider>); });
 const text = () => tree!.root.findAllByType(Text).map(node => node.props.children).join(" ");
 const tick = () => act(async () => { await vi.advanceTimersByTimeAsync(350); });
 const save = () => act(() => tree!.root.findByType(BottomCTA).props.primaryAction.onPress());
@@ -45,7 +45,7 @@ it("preserves edits and period through profile changes while reporting the saved
   render(); save();
   act(() => tree!.root.findByType(TextField).props.onValueChange("현재 초안"));
   act(() => tree!.root.findByType(SegmentedControl).props.onValueChange("week"));
-  act(() => tree!.update(<HjmNativeProvider reducedMotion designProfile={hjmDesignPresets.paper}><RecordSample /></HjmNativeProvider>));
+  act(() => tree!.update(<HjmNativeProvider reducedMotion designProfile={roundProduct}><RecordSample /></HjmNativeProvider>));
   await tick(); expect(text()).toContain("현재 입력은 아직 저장하지 않았어요");
   expect(tree!.root.findByType(TextField).props.value).toBe("현재 초안");
   expect(tree!.root.findByType(SegmentedControl).props.value).toBe("week");
@@ -57,7 +57,7 @@ it("announces saving and its outcome on iOS without replaying them on a profile-
   render(); announce.mockClear(); save(); await tick();
   expect(announce).toHaveBeenCalledWith(copy.pending, { queue: true });
   expect(announce).toHaveBeenCalledWith(copy.saved, { queue: true });
-  announce.mockClear(); act(() => tree!.update(<HjmNativeProvider reducedMotion designProfile={hjmDesignPresets.paper}><RecordSample /></HjmNativeProvider>));
+  announce.mockClear(); act(() => tree!.update(<HjmNativeProvider reducedMotion designProfile={roundProduct}><RecordSample /></HjmNativeProvider>));
   expect(announce).not.toHaveBeenCalled();
 });
 
@@ -89,8 +89,8 @@ it("replays the actual comparison toast only on its explicit action after dismis
   renderComparison(); const first = tree!.root.findByType(Toast);
   act(() => first.findByType(IconButton).props.onPress()); await tick();
   expect(first.findAllByType(IconButton)).toHaveLength(0);
-  const profile = tree!.root.findAllByType(SegmentedControl).find(node => node.props.label === copy.choose)!;
-  act(() => profile.props.onValueChange("paper")); expect(tree!.root.findByType(Toast)).toBe(first);
+  const profile = tree!.root.findAllByType(SegmentedControl).find(node => node.props.label === copy.product)!;
+  act(() => profile.props.onValueChange("field-notes")); expect(tree!.root.findByType(Toast)).toBe(first);
   expect(first.findAllByType(IconButton)).toHaveLength(0); press(copy.showToast);
   expect(tree!.root.findByType(Toast)).not.toBe(first); expect(tree!.root.findByType(Toast).findAllByType(IconButton)).toHaveLength(1);
 });

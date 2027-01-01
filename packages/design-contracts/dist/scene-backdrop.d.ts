@@ -6,6 +6,10 @@ export type SceneBackdropDescriptor = Readonly<{
     strength?: SceneBackdropStrength | undefined;
     color?: ColorReference | undefined;
 }>;
+/** Whether a scene drawn every `frameIntervalMs` draws on this frame. 0 draws on every one. */
+export declare function sceneFrameDue(passedMs: number, frameIntervalMs: number): boolean;
+/** The clock, in seconds, after one frame. It moves on by three frames at most, so the first one after a pause does not leap. */
+export declare function advanceSceneTime(time: number, passedMs: number, frameIntervalMs: number): number;
 export declare const sceneBackdropRecipe: {
     /** What a scene is drawn in, unless the product names a color. The ground is always the theme's own. */
     readonly colors: {
@@ -55,8 +59,9 @@ export declare const sceneBackdropRecipe: {
     };
     /** Seconds. The picture shown when motion is reduced: every scene has all its parts in view here. */
     readonly stillTime: 4;
-    /** Seconds after which the clock starts over: phones lose the fraction of a larger number and the motion would stutter. */
     readonly period: 1800;
+    /** Milliseconds a product's own scene takes to come in over the one it follows. */
+    readonly crossfade: 420;
 };
 export declare function resolveSceneBackdrop({ scene, strength, color }: SceneBackdropDescriptor): {
     readonly shader: `

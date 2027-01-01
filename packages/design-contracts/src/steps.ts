@@ -242,19 +242,20 @@ export const stepsRecipe = {
       pending: semanticColors.border.default,
       // Brand, not ink (2026-12-23): a black disc was the heaviest mark on the screen and matched no other "current".
       current: semanticColors.action.brand.background,
-      complete: semanticColors.border.control,
+      // Done is the brand at rest (2027-01-01); a dark ring around a tick read as heavier than the step being done.
+      complete: semanticColors.border.none,
       error: semanticColors.feedback.danger.border,
     },
     background: {
       pending: null,
       current: semanticColors.action.brand.background,
-      complete: null,
+      complete: semanticColors.selection.background,
       error: semanticColors.feedback.danger.badgeBackground,
     },
     content: {
       pending: semanticColors.content.secondary,
       current: semanticColors.action.brand.content,
-      complete: semanticColors.content.primary,
+      complete: semanticColors.selection.content,
       error: semanticColors.feedback.danger.foreground,
     },
   },

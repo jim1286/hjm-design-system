@@ -91,7 +91,7 @@ export declare const activityChipRecipe: {
         readonly default: {
             readonly background: Readonly<{
                 source: "theme";
-                key: "surface";
+                key: "surfaceSelected";
                 alpha?: number;
             }>;
             readonly foreground: Readonly<{

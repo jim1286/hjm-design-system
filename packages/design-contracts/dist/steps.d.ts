@@ -103,7 +103,7 @@ export declare const stepsRecipe: {
             }>;
             readonly complete: Readonly<{
                 source: "theme";
-                key: "borderControl";
+                key: "border";
                 alpha?: number;
             }>;
             readonly error: Readonly<{
@@ -119,10 +119,14 @@ export declare const stepsRecipe: {
                 key: "primary";
                 alpha?: number;
             }>;
-            readonly complete: null;
-            readonly error: Readonly<{
+            readonly complete: Readonly<{
                 source: "theme";
-                key: "danger";
+                key: "surfaceSelected";
+                alpha?: number;
+            }>;
+            readonly error: Readonly<{
+                source: "statusSurface";
+                key: import("./status-surface.js").StatusSurfaceTone;
                 alpha?: number;
             }>;
         };
@@ -139,7 +143,7 @@ export declare const stepsRecipe: {
             }>;
             readonly complete: Readonly<{
                 source: "theme";
-                key: "text";
+                key: "contentBrand";
                 alpha?: number;
             }>;
             readonly error: Readonly<{

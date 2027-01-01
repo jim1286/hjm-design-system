@@ -1,7 +1,9 @@
 export { liquidToastRecipe, resolveLiquidToastLayout, buildLiquidToastGeometry, validateLiquidToastAnchor } from "./toast-liquid.js";
 export const toastBehaviorDefaults = {
-    // 2026-10-02: product chose 3s over 5s for both presentations; actions may persist.
+    // 2026-10-02: product chose 3s over 5s for both presentations.
     durationMs: 3000,
+    // 2027-01-01: an undo left standing followed people onto the next screen, and two products already ended it at 10s.
+    actionDurationMs: 10_000,
     minimumDurationMs: 3000,
     priority: "normal",
     dismissOnAction: true,
@@ -76,13 +78,13 @@ export function validateToastDescriptor(descriptor) {
         }
     }
 }
-/** Actions persist by default; timed notices follow the shared 3-second floor. */
+/** Only an explicit `null` stays; timed notices follow the shared 3-second floor. */
 export function resolveToastDuration(descriptor) {
     validateToastDescriptor(descriptor);
     if (descriptor.durationMs === null)
         return null;
     if (descriptor.durationMs === undefined) {
-        return descriptor.action || descriptor.press ? null : toastBehaviorDefaults.durationMs;
+        return descriptor.action || descriptor.press ? toastBehaviorDefaults.actionDurationMs : toastBehaviorDefaults.durationMs;
     }
     return Math.max(descriptor.durationMs, toastBehaviorDefaults.minimumDurationMs);
 }
@@ -133,6 +135,8 @@ export function createToastSession(descriptor) {
     let phase = "queued";
     let revision = 0;
     let elapsedMs = 0;
+    // Apart from elapsedMs, so a persistent toast updated to a timed one still gets its whole time.
+    let stoodMs = 0;
     let actionInvoked = false;
     let pressInvoked = false;
     let invokingControl = false;
@@ -152,6 +156,9 @@ export function createToastSession(descriptor) {
                 status: "persistent",
                 durationMs: null,
                 remainingMs: null,
+                standRemainingMs: phase !== "visible" || resolved.progress !== null || pausedBy.size > 0 || stoodMs >= toastBehaviorDefaults.minimumDurationMs
+                    ? null
+                    : toastBehaviorDefaults.minimumDurationMs - stoodMs,
                 pausedBy: [...pausedBy],
             };
         }
@@ -167,6 +174,7 @@ export function createToastSession(descriptor) {
             status,
             durationMs: resolved.durationMs,
             remainingMs,
+            standRemainingMs: null,
             pausedBy: [...pausedBy],
         };
     };
@@ -227,8 +235,10 @@ export function createToastSession(descriptor) {
             pressInvoked = false;
             dismissReason = null;
             dismissNotified = false;
-            if (phase === "queued" || timerPolicy === "restart")
+            if (phase === "queued" || timerPolicy === "restart") {
                 elapsedMs = 0;
+                stoodMs = 0;
+            }
             if (phase === "visible" &&
                 resolved.durationMs !== null &&
                 elapsedMs >= resolved.durationMs) {
@@ -254,11 +264,14 @@ export function createToastSession(descriptor) {
         },
         advanceTime(deltaMs) {
             assertElapsedTime(deltaMs);
-            if (deltaMs === 0 ||
-                phase !== "visible" ||
-                resolved.durationMs === null ||
-                pausedBy.size > 0) {
+            if (deltaMs === 0 || phase !== "visible" || pausedBy.size > 0)
                 return false;
+            if (resolved.durationMs === null) {
+                if (resolved.progress !== null || stoodMs >= toastBehaviorDefaults.minimumDurationMs)
+                    return false;
+                stoodMs = Math.min(toastBehaviorDefaults.minimumDurationMs, stoodMs + deltaMs);
+                notify();
+                return true;
             }
             elapsedMs = Math.min(resolved.durationMs, elapsedMs + deltaMs);
             if (elapsedMs >= resolved.durationMs) {
@@ -369,7 +382,9 @@ function resolveStoreOptions(options) {
 }
 /**
  * Bounded FIFO coordinator. Visible items keep their slot through exit motion;
- * queued items begin timing only after promotion into a vacated slot.
+ * queued items begin timing only after promotion into a vacated slot. A persistent
+ * item without progress leaves (reason `timeout`) for a queued one once it has stood
+ * `minimumDurationMs`: it used to hold the queue until someone closed it (2027-01-01).
  */
 export function createToastStore(options = {}) {
     const configuration = resolveStoreOptions(options);
@@ -427,6 +442,19 @@ export function createToastStore(options = {}) {
                 session.pause(reason);
         }
     };
+    const mayGiveWay = ({ phase, descriptor, timer }) => phase === "visible" &&
+        descriptor.durationMs === null &&
+        descriptor.progress === null &&
+        timer.pausedBy.length === 0 &&
+        timer.standRemainingMs === null;
+    const giveWay = () => {
+        const shown = visibleIds.flatMap((id) => sessions.get(id) ?? []);
+        const leaving = shown.filter((session) => session.getSnapshot().phase === "closing").length;
+        const needed = queuedIds.length - leaving;
+        if (needed <= 0)
+            return;
+        shown.filter((session) => mayGiveWay(session.getSnapshot())).slice(0, needed).forEach((session) => session.dismiss("timeout"));
+    };
     const removeClosed = (id) => {
         removeId(visibleIds, id);
         removeId(queuedIds, id);
@@ -472,6 +500,7 @@ export function createToastStore(options = {}) {
                     return { outcome: "ignored", id: descriptor.id, reason: "duplicate" };
                 }
                 existing.update(descriptor, publishOptions.timerUpdatePolicy ?? configuration.timerUpdatePolicy);
+                giveWay();
                 return {
                     outcome: "updated",
                     id: descriptor.id,
@@ -517,6 +546,7 @@ export function createToastStore(options = {}) {
             }
             queuedIds.push(descriptor.id);
             notify();
+            giveWay();
             return { outcome: "added", id: descriptor.id, position: "queued" };
         },
         invokePress(id) {
@@ -535,7 +565,10 @@ export function createToastStore(options = {}) {
             return sessions.get(id)?.pause(reason) ?? false;
         },
         resume(id, reason) {
-            return sessions.get(id)?.resume(reason) ?? false;
+            const resumed = sessions.get(id)?.resume(reason) ?? false;
+            if (resumed)
+                giveWay();
+            return resumed;
         },
         pauseAll(reason) {
             if (disposed)
@@ -545,11 +578,17 @@ export function createToastStore(options = {}) {
         },
         resumeAll(reason) {
             globalPauseReasons.delete(reason);
-            return [...visibleIds].reduce((count, id) => count + (sessions.get(id)?.resume(reason) ? 1 : 0), 0);
+            const resumed = [...visibleIds].reduce((count, id) => count + (sessions.get(id)?.resume(reason) ? 1 : 0), 0);
+            if (resumed > 0)
+                giveWay();
+            return resumed;
         },
         advanceTime(deltaMs) {
             assertElapsedTime(deltaMs);
-            return [...visibleIds].reduce((count, id) => count + (sessions.get(id)?.advanceTime(deltaMs) ? 1 : 0), 0);
+            const advanced = [...visibleIds].reduce((count, id) => count + (sessions.get(id)?.advanceTime(deltaMs) ? 1 : 0), 0);
+            if (advanced > 0)
+                giveWay();
+            return advanced;
         },
         completeExit(id) {
             return sessions.get(id)?.completeExit() ?? false;

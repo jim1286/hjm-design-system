@@ -13,7 +13,7 @@
 ## 언제 쓰나
 
 선택 설치 모션(숫자 자리 단위 변화, 메뉴 형태 변환)을 기존 컴포넌트 자리에 끼워 넣을 때 쓴다. 숫자 지표가 사용자 행동으로
-바뀌는 곳에 AnimatedStatistic을, 실행만 하는 짧은 작업 메뉴에 MorphingMenu를 둔다. 모션이 꺼진 환경에서는 둘 다 기본
+바뀌는 곳에 AnimatedStatistic을 둔다. MorphingMenu는 지원 중단 예정이라 작업 메뉴는 [Menu](../components/menu.md)를 쓴다. 모션이 꺼진 환경에서는 둘 다 기본
 컴포넌트 동작으로 돌아간다.
 
 ## 구성 요소
@@ -22,7 +22,7 @@
 | --- | --- | --- |
 | AnimatedStatistic (`/statistic-motion`) | 숫자 값 변화를 자리 단위로 보인다(optional peer `@number-flow/react` 0.6.2) | [Statistic](../components/statistic.md) |
 | Button | 값을 바꾸는 행동 | [Button](../components/button.md) |
-| MorphingMenu (`/menu-morph`) | 실행 전용 작업 메뉴(optional peer `bloom-menu` 0.1.0) | [Menu](../components/menu.md) |
+| MorphingMenu (`/menu-morph`) | 지원 중단 예정. 새 화면은 `Menu` | [Menu](../components/menu.md) |
 | `Text role="status"` | 마지막 실행·갱신 결과 문구 | [Text](../components/text.md) |
 | Stack | 세로 묶음 간격 | [Stack](../components/stack.md) |
 

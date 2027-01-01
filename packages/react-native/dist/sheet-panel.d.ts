@@ -9,6 +9,11 @@ export type SheetPanelProps = Readonly<{
     /** Map/canvas layout owns the available height, not the panel's content. */
     maximumHeight?: number;
     height?: number;
+    /**
+     * `false` opens folded to the handle and `peek`, for a scene whose details wait until asked for (unreleased,
+     * 2027-01-01 Unairplane window view). The reader's own folding owns the state from then on.
+     */
+    defaultExpanded?: boolean;
     onHeightChange?: (height: number) => void;
     layoutStyle?: HjmCompositionStyleProp;
     /**
@@ -26,6 +31,12 @@ export type SheetPanelProps = Readonly<{
      * scrolling body holds the rest. Omit it for the handle-only fold.
      */
     peek?: ReactNode;
+    /**
+     * Product material in place of the opaque surface, its edge and shadow, such as a system glass view over a scene
+     * (unreleased, 2027-01-01 Unairplane). It is clipped to the panel's top corners. The product owns legibility over it;
+     * wrap the panel in a dark `HjmNativeProvider` when the material is dark.
+     */
+    renderSurface?: () => ReactNode;
     /** Domain navigation, such as horizontal letter paging; vertical ownership remains here. */
     contentGesture?: Parameters<typeof Gesture.Exclusive>[number];
     handleActions?: ViewProps["accessibilityActions"];
@@ -33,5 +44,5 @@ export type SheetPanelProps = Readonly<{
     testID?: string;
 }>;
 /** A nonmodal, bottom-anchored sheet. The map behind it keeps pointer and accessibility access. */
-export declare function SheetPanel({ children, handleLabel, maximumHeight, height, onHeightChange, layoutStyle, safeAreaBottom, overlay, peek, contentGesture, handleActions, onHandleAction, testID }: SheetPanelProps): import("react").JSX.Element;
+export declare function SheetPanel({ children, handleLabel, maximumHeight, height, defaultExpanded, onHeightChange, layoutStyle, safeAreaBottom, overlay, peek, renderSurface, contentGesture, handleActions, onHandleAction, testID }: SheetPanelProps): import("react").JSX.Element;
 //# sourceMappingURL=sheet-panel.d.ts.map

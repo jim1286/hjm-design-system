@@ -9,14 +9,14 @@ import { ServiceIntroduction } from "../../../showcase/native/src/reference-flow
 // reference-flow-previews imports a lucide search glyph (react-native-svg), which the node host cannot load.
 vi.mock("lucide-react-native", () => ({ Search: () => null }));
 import { commandCopy } from "../../../showcase/shared/command-records.js";
-import { profileCopy, profileOptions } from "../../../showcase/shared/design-profile.js";
+import { profileCopy } from "../../../showcase/shared/design-profile.js";
 let tree: ReactTestRenderer;
 const originalPlatform = Platform.OS, originalState = AppState.currentState;
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 beforeEach(() => { vi.useFakeTimers(); Object.defineProperty(Platform, "OS", { configurable: true, value: "ios" }); Object.defineProperty(AppState, "currentState", { configurable: true, value: "active" }); });
 afterEach(() => { act(() => tree?.unmount()); vi.useRealTimers(); Object.defineProperty(Platform, "OS", { configurable: true, value: originalPlatform }); Object.defineProperty(AppState, "currentState", { configurable: true, value: originalState }); vi.restoreAllMocks(); });
 const press = (label: string) => act(() => tree.root.findAllByType(Button).find(node => node.props.children === label)!.props.onPress());
-const nextTheme = () => act(() => { const control = tree.root.findAllByType(SegmentedControl).find(node => node.props.label === profileCopy.choose)!; const index = profileOptions.findIndex(option => option.id === control.props.value); control.props.onValueChange(profileOptions[(index + 1) % profileOptions.length]!.id); });
+const nextTheme = () => act(() => { const control = tree.root.findAllByType(SegmentedControl).find(node => node.props.label === profileCopy.choose)!; control.props.onValueChange(control.props.value === "default" ? "field-notes" : "default"); });
 const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(420); });
 
 it("announces an injected copy-error fixture once and does not replay it after dismissal", async () => {

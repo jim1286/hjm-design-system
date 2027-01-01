@@ -12,7 +12,7 @@
 
 작업이 얼마나 진행됐는지 보여 줄 때 쓴다. 업로드·내보내기 진행, 목표 대비 달성률,
 온보딩 단계 비율이 여기에 속한다. 진행량을 모르면 `value`를 생략해 불확정 진행으로 표시한다.
-읽기 진행률(스크롤 위치)은 같은 계약을 합성한 `ScrollProgress`를 쓴다.
+읽는 위치는 스크롤 막대가 알린다. 따로 막대를 그리지 않는다.
 
 ## 쓰지 않을 때
 
@@ -31,7 +31,7 @@
 | 이름 | 역할 | Web | Native |
 | --- | --- | --- | --- |
 | `Progress` | 기본 | `@hjmds/react`, `/feedback` | `@hjmds/react-native`, `/feedback` |
-| `ScrollProgress` | 확장(스크롤 위치를 Progress로 표시, optional-extension, 추가 peer 없음) | `/scroll-progress` | `/scroll-progress` |
+| `ScrollProgress` | 지원 중단 예정(스크롤 위치 막대). 새로 쓰지 않는다 | `/scroll-progress` | `/scroll-progress` |
 | `useScrollMetrics` | 보조(Web 스크롤 host 측정 hook) | `/scroll-progress` | — |
 
 ## 최소 사용 예
@@ -74,7 +74,7 @@ Native `ScrollProgress`는 제품 ScrollView의 `onScroll`(contentOffset.y)·`on
 | `label` | Web `ReactNode` · Native `string` | — | `label` 또는 이름 prop(Web `aria-label`, Native `accessibilityLabel`) 중 하나가 필수. 이름 prop만 주면 문구 줄(label·값)을 그리지 않는다 |
 | `max` | 양수 | `100` | 두 renderer 동일. 0–1 비율이면 `max={1}`을 함께 준다 |
 | `value` | `0`~`max` | — | 생략하면 불확정 진행 |
-| `size` | `small` · `medium` · `large` | `medium` | 두께 4 · 8 · 12, circular 지름 24 · 40 · 64 |
+| `size` | `small` · `medium` · `large` | `medium` | 두께 4 · 10 · 14, circular 지름 24 · 40 · 64 |
 | `tone` | `brand` · `success` · `warning` · `danger` | `brand` | — |
 | `segments` | 2 이상 정수 | 없음 | 미게시. determinate linear만 지원. 같은 수량을 같은 폭의 칸으로 나눈다. `max={5} segments={5} value={2.5}`는 두 칸과 셋째 칸 절반이다. 불확정·circular와 함께 쓰면 오류 |
 | `shape` | `linear` · `circular` | `linear` | `circular`일 때만 `children`(링 안 내용)을 그린다 |
@@ -88,17 +88,19 @@ Native `ScrollProgress`는 제품 ScrollView의 `onScroll`(contentOffset.y)·`on
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 두께(linear) `small` 4 · `medium` 8 · `large` 12, 모서리 `radius.full`, 폭은 부모를 채운다. circular 지름 `small` 24 · `medium` 40 · `large` 64, 획 3 · 4 · 6 | `progressRecipe.sizes`·`circular`, `.hjm-progress__native` |
+| 크기 | 두께(linear) `small` 4 · `medium` 10 · `large` 14, 바탕과 채움 모두 둥근 끝(`radius.full`). 0보다 큰 값은 적어도 두께만 한 동그라미로 그리고 0은 아무것도 그리지 않는다. 폭은 부모를 채운다. circular 지름 `small` 24 · `medium` 40 · `large` 64, 획 3 · 4 · 6 | `progressRecipe.sizes`·`circular`, `.hjm-progress__native` |
+| 색 | 채움은 tone 색, 바탕은 같은 뜻의 옅은 상태 면이다(`brand`는 브랜드 옅은 면). circular와 Native `TimerDisplay` 링도 같은 바탕을 쓴다. 2027-01-01: 회색 바탕과 작은 값이 미완성으로 보여 두께·색·값 글자를 함께 바꿨다 | `progressRecipe.tones`·`trackSurfaces` |
+| 값 글자 | 숫자·비율(`64%`, `50 / 200`)은 `titleLarge` 20·굵기 600, 단위나 말이 섞인 `valueText`(`3 MB / 10 MB`)는 `caption`. `size="small"`·`UploadItem`·`ScrollProgress`는 숫자도 `caption`이다. 숫자 폭은 고정이고, 큰 값도 줄 높이를 늘리지 않는다 | `progressRecipe.value` |
 | 간격 | 문구 줄(label·값)과 막대 사이 `spacing.xs` 8. label과 값 문구 사이 `spacing.md` 16(두 플랫폼). 여러 개를 쌓을 때 간격은 감싸는 [Stack](stack.md)이 준다 | `.hjm-progress`, `.hjm-progress__copy`, Native `gap: spacing.xs` |
-| 순서·정렬 | label은 시작 쪽, 값 문구는 끝 쪽, 둘 다 막대 **위** 한 줄. circular도 문구 줄을 링 위에 두고 링은 시작 쪽에 붙는다(두 플랫폼) | `.hjm-progress[data-shape="circular"]`, Native `Progress` |
-| 고정·스크롤 | 고정되지 않는다. 카드·목록 행 본문 아래에 둔다. 스크롤 위치 표시는 `ScrollProgress`를 스크롤 영역 위에 둔다 | — |
+| 순서·정렬 | label은 시작 쪽, 값 문구는 끝 쪽, 둘 다 막대 **위** 한 줄에서 글자 밑선을 맞춘다. circular도 문구 줄을 링 위에 두고 링은 시작 쪽에 붙는다(두 플랫폼) | `.hjm-progress[data-shape="circular"]`, Native `Progress` |
+| 고정·스크롤 | 고정되지 않는다. 카드·목록 행 본문 아래에 둔다. 스크롤 위치는 따로 그리지 않는다 | — |
 | 좁은 폭·큰 글자 | 긴 label은 값 옆에서 줄을 바꾸고 짧은 값은 줄어들지 않는다(Native의 긴 값 문구는 줄 폭의 70%까지). label은 짧은 i18n 문구로 둔다 | Native `Progress` |
 
 ```text
 linear                               circular (Web)          circular (Native)
 업로드 중               64%          업로드 중 64%  ◯         업로드 중   64%
    └─ gap spacing.xs 8                                       ◯
-████████████░░░░░░░  ← 8 (medium)
+████████████░░░░░░░  ← 10 (medium)
 ```
 
 ## 값이 바뀔 때의 움직임(미게시)

@@ -17,6 +17,29 @@ export function resolveContentTransition(preset: ContentTransitionPreset = "fade
   }
 }
 
+/**
+ * ContentTransition `preset="stamp"`: the content comes down on its place and stops dead, as a postmark or a seal does. It
+ * is not a `ContentTransitionPreset`: a design profile must not choose it for every content change, only the product for a
+ * moment it confirms. Numbers from Diairy's stampThump (1.35, -12deg, 320 ms); Unairplane's stamp falls from 2 after 120 ms.
+ * It is solid at 62.5% of the way down, before it lands.
+ */
+export const stampTransition = { fromScale: 1.35, tiltDeg: -12, duration: motion.slow, easing: "exit", solidAt: 0.625 } as const;
+export type StampTransitionOptions = Readonly<{
+  /** Size it comes down from, above 1. Default 1.35. */
+  fromScale?: number;
+  /** Turn it comes down with, in degrees. Default -12. */
+  tiltDeg?: number;
+  /** Wait before it comes down, out of sight (a page still opening). Default 0. */
+  delayMs?: number;
+}>;
+export function resolveStampTransition(options: StampTransitionOptions = {}): Readonly<{ fromScale: number; tiltDeg: number; delayMs: number }> {
+  const { fromScale = stampTransition.fromScale, tiltDeg = stampTransition.tiltDeg, delayMs = 0 } = options;
+  if (!Number.isFinite(fromScale) || fromScale <= 1) throw new RangeError("Stamp fromScale must be above 1");
+  if (!Number.isFinite(tiltDeg)) throw new RangeError("Stamp tiltDeg must be finite");
+  if (!Number.isFinite(delayMs) || delayMs < 0) throw new RangeError("Stamp delayMs must not be negative");
+  return { fromScale, tiltDeg, delayMs };
+}
+
 /** Both rectangles must be measured in the same physical viewport coordinates.
  * Router shared-element IDs are not a substitute for a local overlay's geometry. */
 export type TransitionRect = Readonly<{ x: number; y: number; width: number; height: number }>;

@@ -2,12 +2,14 @@ import { resolveColorReference, solidAccentColor } from "./color-references.js";
 import { accentTint, compositeColor, THEMES } from "./colors.js";
 import { contrastRatio } from "./palette-contrast.js";
 import { thumbContract, collectionItemContract, fieldFrameContract, floatingSurfaceContract, focusIndicatorContract, formSupportContract, selectionTreatmentContract, } from "./component-contracts.js";
-import { backdrop, breakpoint, control, glyph, heroNumeric, layer, largeTextThreshold, layout, fontWeight, motion, motionPreset, opacity, overlayMotion, skeletonMotion, radius, spacing, stroke, typography, } from "./foundations.js";
+import { rowTitleWeight, backdrop, control, glyph, heroNumeric, layer, largeTextThreshold, layout, fontWeight, motion, motionPreset, opacity, overlayMotion, skeletonMotion, radius, shadow, spacing, stroke, typography, } from "./foundations.js";
 import { buttonRecipe } from "./base-recipes.js";
 import { semanticColors } from "./semantic-colors.js";
 import { tooltipDescriptorDefaults } from "./tooltip.js";
 import { bottomNavigationRecipeDefaults } from "./bottom-navigation-defaults.js";
-export { iconButtonEdges, iconButtonRecipe, resolveIconButtonBadgeOffset, resolveIconButtonDotOffset, resolveIconButtonEdgeOverhang, resolveIconButtonPresentation, validateIconButtonElevation, } from "./icon-button-recipe.js";
+export { resolveDefaultButtonShape, resolveFieldInsideLabelColor, resolveFieldInsideRadius } from "./base-recipes.js";
+export { resolveStatusSurface, statusSurfaceRecipe } from "./status-surface.js";
+export { iconButtonEdges, iconButtonRecipe, resolveDefaultIconButtonShape, resolveIconButtonBadgeOffset, resolveIconButtonDotOffset, resolveIconButtonEdgeOverhang, resolveIconButtonPresentation, validateIconButtonElevation, } from "./icon-button-recipe.js";
 export { counterBadgeDefaults, counterBadgeRecipe, formatCounterBadgeCount, } from "./counter-badge-recipe.js";
 export { progressRecipe, resolveProgressSegments, } from "./progress-recipe.js";
 export const textRecipe = {
@@ -26,10 +28,8 @@ export const textRecipe = {
         warning: semanticColors.feedback.warning.foreground,
         inverse: semanticColors.content.inverse,
     },
-    // 2026-10-17 user decisions: the strongest inline emphasis matches the title weight. strong=700 made unread
-    // notification titles and labels heavier than every title after titles moved to 600 ("왜 폰트가 진해"), so
-    // strong became 600; the second round ("굵기 좀더 줄여") moved titles 600→500 and display headings 700→600,
-    // so strong follows the title role (500) and equals `medium`. Semibold 600 is the key-number/selected step.
+    // The strongest inline emphasis matches the title weight and never exceeds it (2026-10-17, "왜 폰트가 진해").
+    // Titles are 600 since 2027-01-01, so `strong` is a step above `medium` again instead of its twin.
     emphasis: {
         regular: fontWeight.regular,
         medium: fontWeight.medium,
@@ -38,9 +38,10 @@ export const textRecipe = {
     /**
      * Variants whose omitted `emphasis` renders the variant's typography weight even without a design profile.
      * Label's 500 equals the `medium` emphasis step, but the shared `regular` default drew form labels at
-     * body weight (2026-10-17 user decision: label 500 on Web and Native). Other variants keep `regular`.
+     * body weight (2026-10-17 user decision: label 500 on Web and Native). The title steps joined 2027-01-01: a Text drawn
+     * as `heading` came out 400 and stood lighter than the rows under it. Body variants keep `regular`.
      */
-    variantWeight: ["label"],
+    variantWeight: ["label", "title", "titleLarge", "heading"],
 };
 /**
  * Weight Text renders when the caller omits `emphasis`; `undefined` means `textRecipe.defaults.emphasis` applies.
@@ -179,8 +180,11 @@ export const selectionGroupRecipe = {
 };
 export const badgeRecipe = {
     slots: ["root", "icon", "label", "trailing"],
-    defaults: { tone: "neutral", size: "medium", variant: "filled" },
+    defaults: { tone: "neutral", size: "medium", variant: "soft" },
     variants: {
+        // 2027-01-01 user decision, replacing the solid default of 2026-10-18: rows of solid plates outshouted the copy
+        // they describe. `surface` is the status ground (`resolveStatusSurface`), `ink` the outline copy colour.
+        soft: { usesToneBackground: true, borderFallback: null },
         filled: {
             usesToneBackground: true,
             borderFallback: null,
@@ -191,6 +195,14 @@ export const badgeRecipe = {
         },
         // Live status next to a score needs semantic ink without a surrounding plate (2026-10-26).
         plain: { usesToneBackground: false, borderFallback: null },
+    },
+    /** `strong` stays the solid plate in `soft` too: on a pale ground it read the same as neutral. */
+    soft: {
+        surfaces: { neutral: "info", strong: null, brand: "info", info: "info", success: "success", warning: "warning", attention: "attention", danger: "danger" },
+        neutralInk: semanticColors.content.body,
+        fontWeight: fontWeight.semibold,
+        /** Share of a product category colour over the theme surface. */
+        categoryShare: { light: 0.12, dark: 0.22 },
     },
     // 2026-10-18: match the Today Baseball status plate reference: solid fill,
     // white copy and compact rounded corners. Outline retains its tone-colored copy.
@@ -240,6 +252,11 @@ export function resolveBadgeCategoryColor(color, options) {
     if (typeof value !== "string")
         throw new TypeError(`Badge categoryColor needs a ${theme} color`);
     const minimum = badgeRecipe.category.minimumContrast;
+    if (variant === "soft") {
+        const background = compositeColor(value, badgeRecipe.soft.categoryShare[theme], palette.surface);
+        // A light classification (gold) keeps its hue in the ground and takes the theme's text colour as ink.
+        return { background, content: contrastRatio(value, background) >= minimum ? value : palette.text, border: null };
+    }
     if (variant !== "filled") {
         for (const background of [palette.bg, palette.surface]) {
             const ratio = contrastRatio(value, background);
@@ -345,22 +362,20 @@ export const chipRecipe = {
     },
     pressScale: "control",
     states: {
+        // 2027-01-01 user decision: a resting chip is a pale brand plate without a line, a chosen one the solid brand plate.
+        // Lines belong to inputs; with the hairline a chip, a field and a quiet button were the same white outlined box.
+        // `border.none` keeps `borderWidth` as a transparent frame, which forced-colors still draws.
         idle: {
-            background: semanticColors.canvas,
+            background: semanticColors.selection.background,
             content: semanticColors.content.secondary,
-            // A resting chip wears the shared hairline, not a text-strength
-            // outline. Drawing it in `content.secondary` made an unselected chip
-            // read heavier than the selected one beside it, inverting the one
-            // signal that matters in a filter row.
-            border: semanticColors.border.default,
+            border: semanticColors.border.none,
         },
         selected: {
-            background: semanticColors.selection.background,
-            content: semanticColors.selection.content,
-            border: semanticColors.selection.border,
+            background: semanticColors.action.brand.background,
+            content: semanticColors.action.brand.content,
+            border: semanticColors.border.none,
         },
-        // `selectionTone="brand"` (2026-11-26, 오늘야구 기록실 팀 필터): an opaque primary plate like SegmentedControl's brand
-        // selection, for a filter row whose selected chip must read at a glance. Neutral stays the default (2026-10-23).
+        // `selectionTone="brand"` (2026-11-26, 오늘야구 기록실 팀 필터). Since 2027-01-01 the default selection is the same plate.
         selectedBrand: {
             background: semanticColors.action.brand.background,
             content: semanticColors.action.brand.content,
@@ -374,7 +389,7 @@ export const chipRecipe = {
     // Selected keeps one step above idle (500 → 600) so the state still carries a weight cue on the lighter scale.
     label: { fontWeight: fontWeight.medium, selectedFontWeight: fontWeight.semibold },
     selectionIndicator: {
-        color: semanticColors.selection.content,
+        color: semanticColors.action.brand.content,
         glyph: "xs",
     },
     /**
@@ -580,16 +595,16 @@ export const listRowRecipe = {
      * coloured plates (Utilverse RowIcon/RowGlyph, 2026-12-07). `plate` is the iOS Settings mark: one flat fill per row
      * (2026-12-07 user direction: per-row colours, no gradients) with a white glyph at 60% of a 30 plate and the launcher
      * squircle share (iconTileRecipe.shapes.squircle 0.22). The glyph is always white, so a product fill must keep white at
-     * 3:1 or more (WCAG non-text contrast); without a fill the plate is the brand tint `surface.brand` with the body ink
+     * 3:1 or more (WCAG non-text contrast); without a fill the plate is the brand tint `surface.brand` with the brand ink (body ink until 2027-01-01)
      * (2026-12-08 portfolio rule "회색 채움을 배경색으로 쓰지 않는다": the neutral `surfaceAlt` plate was a grey block;
      * Utilverse FLOW_QA_UX_IMPROVEMENTS C13 H2). `glyph` is the action-sheet row mark: the bare glyph at `glyph.sm` in the
      * row colour, or the danger ink on a danger row.
      */
     leadingIcon: {
-        plate: { size: 30, radiusShare: 0.22, glyphSize: 18, strokeWidth: stroke.strong, content: "#ffffff", neutralBackground: semanticColors.surface.brand, neutralContent: semanticColors.content.body },
+        plate: { size: 30, radiusShare: 0.22, glyphSize: 18, strokeWidth: stroke.strong, content: "#ffffff", neutralBackground: semanticColors.surface.brand, neutralContent: semanticColors.content.brand },
         glyph: { size: glyph.sm, strokeWidth: stroke.strong, defaultContent: semanticColors.content.body, dangerContent: semanticColors.content.danger },
     },
-    title: { color: semanticColors.content.body, textVariant: "bodyLarge", fontWeight: typography.title.fontWeight },
+    title: { color: semanticColors.content.body, textVariant: "bodyLarge", fontWeight: rowTitleWeight },
     description: { color: semanticColors.content.secondary, textVariant: "body" },
     /**
      * `textSize`: the type step of each text slot. `regular` is the `title` / `description` / `trailing` variants above;
@@ -746,7 +761,7 @@ export const accordionRecipe = {
     },
     paddingHorizontal: spacing.xs,
     gap: spacing.sm,
-    title: { color: semanticColors.content.body, textVariant: "bodyLarge", fontWeight: typography.title.fontWeight },
+    title: { color: semanticColors.content.body, textVariant: "bodyLarge", fontWeight: rowTitleWeight },
     indicator: { color: semanticColors.content.secondary, glyph: "sm" },
     panel: {
         color: semanticColors.content.body,
@@ -821,6 +836,9 @@ export const menuRecipe = {
     // The chosen item's check (selectionTreatmentContract.chosen): brand colour, `glyph.sm`, no fill or weight change.
     indicator: { color: selectionTreatmentContract.chosen.mark.color, glyph: selectionTreatmentContract.chosen.mark.glyph },
     separator: semanticColors.border.default,
+    // Fills the glyph column of a menu whose items have glyphs when the danger item brings none (2027-01-01). Beside a
+    // product's own trash it was a second mark, and a text-only menu was indented whole for it; there the separated place
+    // and the verb say it. Any leading glyph of a danger item takes the danger ink.
     dangerIndicator: {
         color: collectionItemContract.danger,
         glyph: "sm",
@@ -1007,9 +1025,10 @@ export const segmentedControlRecipe = {
     selectedBrand: { background: semanticColors.action.brand.background, content: semanticColors.action.brand.content },
     pills: { textVariant: "label", paddingHorizontal: { small: spacing.sm, medium: spacing.md }, gap: spacing.xs, radius: radius.full, inset: spacing.xxs, minHeight: control.minTouchTarget,
         // Utilverse's pastel scene swallowed the sunken fill without an outline (2026-10-20).
-        // Use the resting control border on the inset surface so touch geometry stays unchanged.
-        background: semanticColors.surface.raised, border: semanticColors.border.control, borderWidth: stroke.subtle,
-        selectedBackground: semanticColors.selection.background, selectedContent: semanticColors.selection.content,
+        // 2027-01-01: pills are Chips that always hold one value, so they wear the Chip's two plates. The selected pill is the
+        // solid brand plate; the resting plate is tinted, so it no longer needs the line that kept a white pill visible.
+        background: chipRecipe.states.idle.background, border: semanticColors.border.none, borderWidth: stroke.subtle,
+        selectedBackground: chipRecipe.states.selected.background, selectedContent: chipRecipe.states.selected.content,
         /**
          * Pills are content-width, so large text keeps the row: it wraps inside a block and stays one line
          * inside a horizontal scroller (SearchScreen `filtersOverflow="scroll"`, a product rail). `adaptive`
@@ -1027,12 +1046,13 @@ export const segmentedControlRecipe = {
         largeTextLayout: "stacked",
         stackAtFontScale: largeTextThreshold,
     },
-    // A white groove with one light line, holding one brand thumb (2026-12-23).
+    // 2027-01-01 user decision: a pale brand groove holding a white raised thumb with brand copy. The solid brand thumb
+    // (2026-10-23) was the primary button's picture, so a view switch read as the screen's main action.
     container: {
-        background: semanticColors.surface.default,
-        border: semanticColors.border.default,
+        background: semanticColors.selection.background,
+        border: semanticColors.border.none,
         borderWidth: stroke.subtle,
-        radius: "lg",
+        radius: "full",
         padding: segmentedTrackPadding,
         gap: spacing.xxs,
     },
@@ -1060,16 +1080,19 @@ export const segmentedControlRecipe = {
         },
     },
     item: {
-        radius: "md",
+        radius: "full",
         gap: spacing.xxs,
         idleContent: semanticColors.content.secondary,
         fontWeight: fontWeight.medium,
         /**
-         * The brand fill is the selection signal and reaches 3:1 against the groove by itself. The neutral thumb before it
-         * could not, so it carried a 2px ring, which put three outlines (track, thumb, ring) on one control.
+         * The thumb is an object on the groove: lift, brand copy and one weight step say which option is held, so no ring is
+         * needed. Read through `resolveSegmentedThumb`; a dark theme has no surface lighter than its groove.
          */
-        selectedBackground: semanticColors.action.brand.background,
-        selectedContent: semanticColors.action.brand.content,
+        selectedBackground: semanticColors.surface.default,
+        selectedContent: semanticColors.content.brand,
+        /** Share of `text` mixed over the groove for the dark thumb. */
+        selectedDarkShare: 0.18,
+        thumbShadow: thumbContract.shadow,
         /** Kept for API compatibility; `selectedBorderWidth` 0 draws nothing. */
         selectedBorder: semanticColors.border.focus,
         selectedBorderWidth: 0,
@@ -1079,6 +1102,20 @@ export const segmentedControlRecipe = {
         disabledOpacity: opacity.disabled,
     },
 };
+/**
+ * Corners of a groove of options and of one option in it (SegmentedControl, ToggleGroup): capsules beside capsule
+ * buttons, the theme's own corners where buttons keep theirs (`resolveDefaultButtonShape`).
+ */
+export function resolveOptionCorners(radii = radius) {
+    return radii.md < radius.md
+        ? { container: radii.lg, item: radii.md }
+        : { container: radii[segmentedControlRecipe.container.radius], item: radii[segmentedControlRecipe.item.radius] };
+}
+/** Thumb of the connected SegmentedControl: its plate and the copy that reads on it. */
+export function resolveSegmentedThumb(theme, palette) {
+    const background = theme === "light" ? palette.surface : compositeColor(palette.text, segmentedControlRecipe.item.selectedDarkShare, palette.surfaceSelected);
+    return { background, content: contrastRatio(palette.contentBrand, background) >= 4.5 ? palette.contentBrand : palette.text };
+}
 export const switchRecipe = {
     // Settings rows are controls, not prominent reading content. Spint's native row
     // used bodyLarge while Web inherited its parent; one role prevents that drift.
@@ -1594,6 +1631,8 @@ export const noticeRecipe = {
     appearances: { panel: { padding: spacing.md, borderWidth: 0 }, status: { padding: 0, borderWidth: 0 } },
     tones: {
         ...semanticColors.feedback,
+        // 해야 할 일(초대·답장)은 경고가 아니다. 주황이라 warning과 거의 같은 색이었다(2027-01-01). 브랜드 색을 쓴다.
+        attention: semanticColors.feedback.info,
         info: {
             ...semanticColors.feedback.info,
             // 파란 wash는 선택 상태 tint보다 진해 안내가 조작 대상을 앞섰다. info는 accent를 아이콘에 남기고
@@ -1602,6 +1641,11 @@ export const noticeRecipe = {
             background: { ...semanticColors.content.brand, alpha: accentTint.weak },
         },
     },
+    /**
+     * 면은 `tones.background`가 아니라 이 이름으로 `resolveStatusSurface`에서 읽는다(2027-01-01 사용자 결정). 짙은 글자색을 10% 섞은
+     * 면은 탁했고 warning과 attention이 같은 베이지였다. 늘 불투명하다.
+     */
+    surfaces: { info: "info", success: "success", warning: "warning", attention: "info", danger: "danger" },
     radius: "md",
     padding: spacing.md,
     gap: spacing.sm,
@@ -1612,7 +1656,7 @@ export const noticeRecipe = {
     // 행동은 문구와 같은 줄 끝(두 플랫폼 공통). 문구 칸이 이 비율보다 좁아지면 다음 줄로 감긴다.
     contentMinWidthPercent: 60,
     // 제목은 본문색이다. 붉은 문장은 경고 강도보다 읽기 부담이 컸고, tone은 면·아이콘이 이미 전한다.
-    title: { textVariant: "body", color: semanticColors.content.primary, fontWeight: typography.title.fontWeight },
+    title: { textVariant: "body", color: semanticColors.content.primary, fontWeight: rowTitleWeight },
     description: { color: semanticColors.content.body, textVariant: "body" },
 };
 export const skeletonRecipe = {
@@ -1650,7 +1694,7 @@ export const skeletonRecipe = {
     timing: { delay: skeletonMotion.showDelay, minimum: skeletonMotion.minVisible, crossfade: skeletonMotion.crossfade },
 };
 export const emptyStateRecipe = {
-    slots: ["root", "icon", "title", "description", "action"],
+    slots: ["root", "preview", "illustration", "icon", "title", "description", "action"],
     defaults: { density: "regular" },
     density: {
         compact: { paddingVertical: spacing.xl },
@@ -1663,8 +1707,11 @@ export const emptyStateRecipe = {
      * if it were a third line of text (2026-12-07 Utilverse 즐겨찾기); the action starts its own block at the stack gap.
      */
     actionGap: spacing.md,
-    icon: { size: "lg", color: semanticColors.content.decorative },
-    title: { textVariant: "body", color: semanticColors.content.primary, fontWeight: typography.title.fontWeight },
+    /** A single glyph stands on a pale brand disc (2027-01-01): a lone grey line icon made an empty screen look broken. */
+    icon: { size: "lg", color: semanticColors.content.brand, plate: { size: 64, background: semanticColors.selection.background, gap: spacing.xs } },
+    /** First use only: one or two example rows of what will stand here, seen but not touched. */
+    preview: { opacity: 0.5, gap: spacing.md },
+    title: { textVariant: "bodyLarge", color: semanticColors.content.primary, fontWeight: typography.title.fontWeight },
     description: { textVariant: "body", color: semanticColors.content.secondary },
 };
 export const spinnerRecipe = {
@@ -1927,7 +1974,23 @@ export const statisticRecipe = {
  * Adjacent action buttons use 8 in both directions. The 2026-10-20 user request tightened
  * horizontal groups to the same spacing as stacked groups; control touch targets remain unchanged.
  */
-export const actionGroupRecipe = { inlineGap: spacing.xs, stackedGap: spacing.xs };
+export const actionGroupRecipe = {
+    inlineGap: spacing.xs,
+    stackedGap: spacing.xs,
+    /**
+     * 2027-01-01 user rule: actions listed side by side share one width, and the one that steps back (cancel, back, keep)
+     * keeps a visible outline. A narrow text-only cancel beside a wide action looked like a label, not a choice.
+     * `minWidth` is where a row gives up and stacks; `stackAtFontScale` is the shared large-text boundary.
+     */
+    sideBySide: {
+        width: "equal",
+        dismissTone: "secondary",
+        minWidth: 96,
+        /** A pair outside an overlay: equal to each other, not stretched across a wide page. */
+        maxWidth: 320,
+        stackAtFontScale: largeTextThreshold,
+    },
+};
 export const sheetRecipe = {
     slots: ["backdrop", "positioner", "content", "handle", "header", "title", "body", "footer", "close"],
     defaults: { placement: "bottom", size: "auto" },
@@ -2019,16 +2082,11 @@ export const sheetRecipe = {
     footer: {
         color: semanticColors.content.body,
         textVariant: "body",
-        // Between stacked actions; two side by side use narrow.columnGap.
+        // Between stacked actions.
         gap: actionGroupRecipe.stackedGap,
         paddingTop: spacing.sm,
-        /**
-         * On a sheet narrower than this the actions fill it (2026-12-23): one spans the width, two share it in equal
-         * columns, more stack. From this width on, Web keeps content-width actions at the end edge and Native stacks them.
-         * Actions keep the order they are given in, so the secondary one comes first and the primary last on both platforms.
-         */
-        fillBelow: 480,
-        narrow: { one: "full-width", two: "equal-columns", more: "stacked", columnGap: actionGroupRecipe.inlineGap },
+        // Actions share the width at every sheet width (`actionGroupRecipe.sideBySide`, 2027-01-01), in the order given:
+        // the secondary one first, the primary last.
         button: { size: "large" },
     },
     transition: { spring: overlayMotion.sheet.spring, enter: overlayMotion.sheet.enter, exit: overlayMotion.sheet.exit },
@@ -2094,9 +2152,10 @@ export const alertDialogRecipe = {
     backdrop: dialogRecipe.backdrop,
     content: dialogRecipe.content,
     tones: {
+        // A question, not a warning: brand, as Notice's attention.
         attention: {
-            icon: semanticColors.feedback.attention.foreground,
-            iconBackground: semanticColors.feedback.attention.background,
+            icon: semanticColors.feedback.info.foreground,
+            iconBackground: semanticColors.feedback.info.background,
             confirm: semanticColors.action.brand.background,
             confirmContent: semanticColors.action.brand.content,
         },
@@ -2121,7 +2180,16 @@ export const alertDialogRecipe = {
             confirmContent: semanticColors.action.brand.content,
         },
     },
-    icon: { containerSize: control.minTouchTarget, glyph: "md", radius: "full" },
+    /**
+     * 2027-01-01 user decision: the mark says what the question is about before it is read. It stands centred above centred
+     * copy on both renderers, on `resolveStatusSurface`. `defaultMarks`: a destructive question always has one; the product
+     * replaces it with the action's own glyph (trash, log out) or drops it with `icon={null}`. Other tones show a mark only
+     * when given, so an ordinary question is not dressed as a warning.
+     */
+    icon: { containerSize: 52, glyph: "md", radius: "full", gap: spacing.sm },
+    surfaces: { attention: "info", danger: "danger", info: "info", success: "success" },
+    defaultMarks: { attention: null, danger: "alert", info: null, success: null },
+    align: "center",
     title: {
         color: semanticColors.content.primary,
         textVariant: "title",
@@ -2132,13 +2200,14 @@ export const alertDialogRecipe = {
         textVariant: "body",
     },
     error: formSupportContract.error,
-    // Stacked: confirm on top, cancel below, tighter gap (reported 2026-09-27). Row stays [cancel][confirm].
+    // One row of two equal buttons, [cancel][confirm], on phones too (2027-01-01 user rule; `stackBelow` was 600). Labels wrap
+    // to two lines. Large text stacks them: confirm on top, cancel below (reported 2026-09-27).
     actions: {
         gap: actionGroupRecipe.inlineGap,
         stackedGap: actionGroupRecipe.stackedGap,
         stackedOrder: "confirm-first",
-        stackBelow: breakpoint.medium,
-        minButtonWidth: 96,
+        stackBelow: 0,
+        minButtonWidth: actionGroupRecipe.sideBySide.minWidth,
     },
     transition: dialogRecipe.transition,
 };
@@ -2240,7 +2309,9 @@ export const toastRecipe = {
         borderWidth: floatingSurfaceContract.borderWidth,
         darkBorderWidth: floatingSurfaceContract.darkBorderWidth,
         radius: "xl",
-        shadow: floatingSurfaceContract.shadow,
+        // The Card's lift on a light theme (`cardRecipe.lift` through `resolveCardLift`, 2027-01-01); this step is what a
+        // profile with its own shadows resolves against.
+        shadow: shadow.raised,
         minHeight: layout.rowHeight.singleLine,
         // block sm + anchor 32 + sm = the 56 single-line row; inline md on both edges so the badge's start inset
         // equals the close glyph's end inset (Web had sm/xs/sm/md, Native md on all sides — 2026-10-17 measurement).
@@ -2268,7 +2339,7 @@ export const toastRecipe = {
     title: {
         color: semanticColors.content.primary,
         textVariant: "body",
-        fontWeight: typography.title.fontWeight,
+        fontWeight: rowTitleWeight,
     },
     // Secondary copy so the title leads; body-on-body read as one grey block.
     description: {
@@ -2460,11 +2531,11 @@ export const bottomCtaRecipe = {
 };
 export const sectionRecipe = {
     slots: ["root", "header", "copy", "title", "description", "action", "content"],
-    gap: spacing.xs,
+    gap: spacing.sm,
     headerGap: spacing.sm,
     copyGap: spacing.xxs,
-    // Repeated section headings use body size; weight carries hierarchy (BurnTok review, 2026-10-25).
-    title: { textVariant: "bodyLarge", color: semanticColors.content.body, fontWeight: typography.title.fontWeight },
+    // 18/600 (2027-01-01 user decision, replacing the 16 of 2026-10-25): at a row's own size a section did not read as one.
+    title: { textVariant: "title", color: semanticColors.content.primary, fontWeight: typography.title.fontWeight },
     description: { textVariant: "caption", color: semanticColors.content.secondary },
 };
 /**

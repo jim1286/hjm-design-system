@@ -9,6 +9,7 @@ import { withAlpha } from '@hjmds/design-contracts/colors';
 import { radius, spacing } from '@hjmds/design-contracts/foundations';
 import { TextField } from './inputs.js';
 import { Slider, type SliderPrivateProps } from './slider.js';
+import type { FieldPrivateProps } from './internal/field-private.js';
 import { ColorEdge, ColorThumb } from './internal/color-thumb.js';
 import { FieldMessage } from './internal/field-frame.js';
 import { Text } from './primitives.js';
@@ -38,6 +39,8 @@ export type ColorPickerProps = Readonly<{
 }>;
 
 const ColorBar = Slider as unknown as (props: Parameters<typeof Slider>[0] & SliderPrivateProps) => ReturnType<typeof Slider>;
+/** One short code beside a 44 swatch; its caption stays over the frame (field-private.ts). */
+const labelAbove: FieldPrivateProps = { hjmLabelAbove: true };
 const svgId = (id: string) => id.replace(/[^a-zA-Z0-9]/g, '');
 
 /** Light/grey checkerboard under transparent colours, as every editor draws it. */
@@ -223,7 +226,7 @@ export function ColorPicker({ label, labels, value, onValueChange, onDraftValidi
             <ColorEdge color={edgeColor} radius={colorPickerRecipe.preview.size / 2} />
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <TextField label={labels.hex} value={draft} disabled={disabled} autoCapitalize="none" autoCorrect={false}
+            <TextField {...labelAbove} label={labels.hex} value={draft} disabled={disabled} autoCapitalize="none" autoCorrect={false}
               onValueChange={type} onBlur={commit} onSubmitEditing={commit}
               {...(invalid ? { invalid: true, accessibilityHint: labels.invalid } : {})} />
           </View>

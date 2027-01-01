@@ -21,7 +21,7 @@
 
 | 컴포넌트 | 역할 | 지침 |
 | --- | --- | --- |
-| Provider | 10개 테마 표현 상속 | [프로필](../../design-profile.md) |
+| Provider | 앱 프로필 상속 | [프로필](../../design-profile.md) |
 | Container·Section·Stack | 제목·세로 흐름·폭 | [컨테이너](../components/container.md) · [구역](../components/section.md) · [스택](../components/stack.md) |
 | SegmentedControl | 줄바꿈/가로 스크롤 중 하나 선택 | [선택 입력](../components/segmented-control.md) |
 | Tabs·TabPanel | 명령/출력 두 패널 중 하나 | [탭](../components/tabs.md) |
@@ -39,7 +39,7 @@ Section 제목/설명
 복사 실패 안내 / 닫기
 갱신 진행 또는 원문을 유지한 실패 알림
 표시 새로고침(주 행동) → 예제 응답 안내
-미리보기 도구: 테마(SegmentedControl pills small) / 미리보기 응답 받기 / 다음 갱신 실패
+미리보기 도구: 프로필(SegmentedControl pills small) / 미리보기 응답 받기 / 다음 갱신 실패
 ```
 
 | 영역 | 컴포넌트 | 위치 | 크기·간격 |
@@ -106,7 +106,7 @@ Showcase fixture를 제품에서 import하지 않는다. 제품은 i18n 문구·
 정책을 공급한다. 출력 문자열은 실제 CI·배포 성공 증거가 아니다. 비밀값은 제품이 표시 전에 제거한다.
 token.text는 공백까지 원문과 같아야 하며 HTML로 삽입하지 않는다.
 미게시 Web ClipboardButton 후속 수정은 중복 OS 쓰기를 막고, 원문 변경/언마운트 뒤 이전 결과 callback과
-성공 표시를 무시한다. 취소할 수 없는 OS 쓰기가 끝날 때까지 loading 잠금을 유지해 다음 쓰기와 순서가
+성공 표시를 무시한다. 취소할 수 없는 OS 쓰기가 끝날 때까지 새 쓰기를 막아 다음 쓰기와 순서가
 뒤집히지 않게 한다. Native 복사 실패 스토리는 제품 host 오류의 표시 fixture이며 실제 OS 거부 재현이 아니다.
 
 

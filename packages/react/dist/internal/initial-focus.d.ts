@@ -15,6 +15,8 @@ type Registry = {
 export type ModalLayerRef = {
     current: ActiveModal | null;
 };
+/** Whether this content stands in a sheet, dialog or other modal layer instead of being the page. */
+export declare function useInsideModalLayer(): boolean;
 export type InitialFocusScopeHandle = Readonly<{
     registry: Registry;
     layer: ModalLayerRef | null;

@@ -35,8 +35,8 @@
 │   3단계: 고른 주제 요약                                               │
 │          (완료 저장 실패면) Notice danger + 다시 시도                   │
 ├──────────────────────────── footer(고정, 위 테두리 1) ─────────────────┤
-│ [          다음 / 시작하기          ]  ← primary, 마지막 단계는 complete │
-│ [               이전                ]  ← ghost, 첫 단계에는 없음        │  사이 spacing.xs 8
+│ [      이전      ][  다음 / 시작하기  ]  ← secondary · primary, 같은 폭 │  사이 spacing.xs 8
+│   첫 단계는 [다음] 하나가 줄을 채운다. 마지막 단계는 complete            │
 └ 아래 safe area(Web은 footer padding이 늘어난다) ──────────────────────┘
 ```
 
@@ -50,15 +50,15 @@
 | 단계 본문 | `steps[index].content` | 진행 문구 아래, 본문 스크롤 | 본문 안 간격은 제품 소유. 예제는 Stack `gap="lg"` 20 |
 | 관심 주제 | Stack `axis="inline" wrap gap="xs"`(Web `role="group"` + 이름) > [Chip](../components/chip.md) `selectionMode="multiple"` | 2단계 content 안 | 칩 높이 `small` 36(Native hitSlop으로 터치 44), 사이 `spacing.xs` 8 |
 | 저장 실패 | [Notice](../components/notice.md) `tone="danger"` + `action` | 마지막 단계 content 맨 아래 | 본문 Stack 간격을 따른다 |
-| footer | Stack `gap="xs"` > Button primary(다음·완료) → Button ghost(이전) | 맨 아래, 고정 | 사이 `spacing.xs` 8(세로로 쌓은 버튼), 위 테두리 1 |
+| footer | 같은 폭의 [Button secondary(이전)][Button primary(다음·완료)] | 맨 아래, 고정 | 사이 `spacing.xs` 8, 위 테두리 1. 큰 글자는 다음이 위로 쌓인다(2027-01-01, `actionGroupRecipe.sideBySide`) |
 
 ## 버튼과 행동 위치
 
 | 행동 | 컴포넌트·tone | 위치 | 개수·순서 |
 | --- | --- | --- | --- |
-| 다음 | `nextLabel` → Button primary | footer 첫째 | 마지막 단계 전까지 1 |
-| 완료(시작하기) | `complete` → Button primary, `pending`이면 `loading`·비활성 | footer 첫째(마지막 단계) | 1. 저장 중 중복 실행을 막는다 |
-| 이전 | `backLabel` → Button ghost | footer 둘째 | 첫 단계에는 없다(숨김) |
+| 다음 | `nextLabel` → Button primary | footer 뒤쪽 반(혼자면 전체 폭) | 마지막 단계 전까지 1 |
+| 완료(시작하기) | `complete` → Button primary, `pending`이면 `loading`·비활성 | 다음과 같은 자리(마지막 단계) | 1. 저장 중 중복 실행을 막는다 |
+| 이전 | `backLabel` → Button secondary | footer 앞쪽 반 | 첫 단계에는 없다(숨김) |
 | 이전(머리 배치) | `backPlacement="header"`(Native 미게시, 2026-12-09 다에리) → 머리 시작 끝 뒤로 버튼, 이름은 `backLabel` | 둘째 단계부터 머리 | footer에는 다음·완료 하나만 남아 모든 단계에서 같은 높이에 선다. 이전이 footer 둘째로 생기면 둘째 단계부터 주 버튼이 한 칸 위로 올라갔다. 첫 단계도 뒤로 버튼 자리만큼 머리줄을 비워 두어 제목·그림이 단계마다 같은 높이에서 시작한다(머리줄이 없으면 첫 단계 제목만 위에 있다가 다음 단계에서 밀렸다) |
 | 건너뛰기 | `skip` → Button ghost | 머리 끝(actions) | 선택. 1 |
 | 관심 주제 고르기 | Chip `selectionMode="multiple"`(checkbox 역할) | 2단계 본문 | 주제 수만큼, 여러 개 선택. 선택 상태는 제품이 든다 |
@@ -173,7 +173,7 @@ const topicPicker = <Stack axis="inline" wrap gap="xs">
 | --- | --- |
 | 큰 글자(`textScale` 2) | 단계 제목이 줄바꿈되고 건너뛰기는 첫 줄 끝에 남는다. 주제 줄은 여러 줄로 감긴다. footer는 고정이라 본문만 스크롤된다 |
 | 다크 | semantic token만 쓰므로 따로 처리하지 않는다. 소개 그림·브랜드 이미지는 제품이 다크용을 준비한다 |
-| 좁은 폭 | 320부터 한 열, 바깥 padding 16. footer 버튼은 세로로 쌓인다 |
+| 좁은 폭 | 320부터 한 열, 바깥 padding 16. footer의 두 버튼은 나란하고 라벨은 두 줄까지 감긴다 |
 | 넓은 폭 Web | 한 열 유지, 최대 720 가운데 |
 | 키보드 | 단계 본문에 입력을 두면 Native host가 safe area와 키보드를 한 번 처리한다. Web은 포커스된 입력이 footer에 가리지 않는지 확인 |
 
@@ -200,4 +200,4 @@ Native는 기존 ScreenLayout의 본문 스크롤 안으로 단계 안내를 옮
 - 한 항목 구성: 2026-10-06 배포 직접 조립 온보딩(Steps·ContentTransition·여러 개 고르는 주제 버튼)을 이 항목으로 합치고 그 고유 상태인 관심 주제 고르기를 2단계로 옮겼다.
 - 관심 주제 Chip `multiple`: 2026-10-06 ghost+`selected` Button에서 바꿨다. 여러 개 고르기는 checkbox 역할로 읽혀야 하는데 Button `selected`는 눌림 토글(`aria-pressed`)로 읽히고, 한 줄짜리 주제 선택에 CheckboxGroup은 세로 목록이라 화면을 많이 차지한다.
 - Native 단계 안내를 본문 스크롤 안에 둠: 2026-10-07 iOS 26.5 / 200% 글자에서 키보드가 열린 시작 안내의 고정 머리가 본문 높이를 모두 소비했다([검토 결과](../../../../../docs/qa/2026-10-07-experiment-promotion-release.md)).
-- footer 버튼 간격 8: 2026-10-17 사용자 지시(button.md 간격) — 세로로 쌓은 하단 버튼의 12 간격이 벌어져 보였다.
+- footer 버튼 간격 8과 같은 폭: [Button 배치](../components/button.md#배치)를 따른다(2026-10-17, 2027-01-01 사용자 지시).

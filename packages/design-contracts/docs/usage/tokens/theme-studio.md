@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-13
+- 검토일: 2027-01-01
 - 근거: [테마 작업실](../../theme-studio.md), [브랜드 경계](../../brand-boundary.md), `src/theme-studio.ts`, `src/palette-contrast.ts`, `showcase/web/src/foundations/ThemeStudio.stories.tsx`, `showcase/native/src/ThemeStudio.stories.tsx`
 - 스토리북: `배포/토큰/편집 도구/테마 편집`
 
@@ -12,6 +12,8 @@
 
 제품 브랜드 색을 정할 때, 바꿀 색을 light·dark 양쪽에서 실제 컴포넌트에 입혀 보고 대비를 확인한 뒤
 Provider에 넣을 `brandPalette` 설정을 얻는 작업 도구다. 새 테마 엔진이나 자동 색 생성기가 아니다.
+HJM 기본 테마는 하나이므로 제품의 색은 여기서 정해 앱이 넣는다. 모서리·그림자·서체·재질까지 바꾸려면
+[제품 프로필 넣기](../compositions/design-profile-comparison.md)를 따른다.
 
 도구 흐름(Storybook 화면, Web·Native 같음):
 

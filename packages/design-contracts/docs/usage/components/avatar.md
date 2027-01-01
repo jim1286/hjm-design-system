@@ -73,6 +73,7 @@ import { Avatar } from "@hjmds/react-native/data-display";
 | `size` | `xxsmall`(22) · `xsmall`(28) · `small`(32) · `medium`(40) · `touch`(44) · `large`(48) · `xlarge`(64). Native는 기존 숫자(pt)도 받는다 | Web·Native `large`(48) | `avatarRecipe.sizes`. Native 숫자가 22 미만이면 `RangeError`(2026-10-23 전에는 24). 새 코드는 단계 이름을 쓴다 |
 | `shape` | `circle` · `rounded` | `circle` | `rounded`는 `radius.md`(가장 가까운 디자인 프로필) |
 | `frame` | `outlined` · `surface` · `none` | `outlined` | `avatarRecipe.frames`. `outlined`=canvas 바탕+borderControl 50% alpha의 1px 테두리, `surface`=바탕만, `none`=바탕·테두리 없음(제품 그림이 액자를 채울 때) |
+| `tintSeed` | `string` | 이름 | 사진 없는 회원의 이니셜 판 색(`avatarTints` 6색)을 고르는 값. 이름을 바꿔도 색이 남도록 공개 회원 id를 넘긴다. 이메일·자격증명은 넣지 않는다. 사진·제품 대체 그림·`frame="none"`에는 색을 쓰지 않는다. 미게시 |
 | `accessory` · `accessoryPlacement` | `ReactNode` · `bottom-end` · `top-end` | — · `bottom-end` | 팀 배지·상태 점 같은 모서리 표식. 아바타 상자 모서리(`avatarRecipe.accessory.offset` 0, Asset·IconTile처럼 바깥으로 나가는 거리)에 붙고 액자에 잘리지 않는다. 누르는 요소를 넣지 않는다 |
 | `renderFallback` | `(context: { size: number; decorative: true }) => ReactNode` | — | 사진이 없거나 실패했을 때, Native 기본 이미지는 받는 동안에도 보인다. `size`는 px/pt 값. null·undefined를 돌려주면 기본 대체 표시(Web `fallback`→이니셜, Native 이니셜)를 쓴다 |
 | Web `alt` | `string` | `name` | `""`이면 보조기기에서 숨긴다 |
@@ -97,6 +98,7 @@ import { Avatar } from "@hjmds/react-native/data-display";
 ## 꼭 지킬 것
 
 - 장식인지 먼저 정한다. 같은 줄에 이름이 보이면 `decorative`로 숨기고, 아바타만 사람을 나타내면 `name`(Web)·`accessibilityLabel`(Native)을 준다.
+- `ListRow` 시작 칸(기본 40, `leadingSize="large"` 48) 안에서는 칸보다 큰 아바타가 칸 크기로 줄어든다. 따로 크기를 맞추지 않는다.
 - 크기·모양·테두리·모서리 표식을 감싸는 요소의 className·절대 좌표로 다시 만들지 않는다. `size`·`shape`·`frame`·`accessory`를 쓴다.
 
 - `name`이 비어 있으면(이름을 아직 안 정한 회원) 글자 없이 틀만 그린다. 접근성 이름은 Avatar가 소유하고, 대체 그림은 장식으로만 그린다(버튼 등 상호작용 금지).

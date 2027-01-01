@@ -109,22 +109,24 @@ export declare const typography: {
     readonly title: {
         readonly fontSize: 18;
         readonly lineHeight: 26;
-        readonly fontWeight: "500";
+        readonly fontWeight: "600";
         readonly letterSpacing: -0.2;
     };
     readonly titleLarge: {
         readonly fontSize: 20;
         readonly lineHeight: 28;
-        readonly fontWeight: "500";
+        readonly fontWeight: "600";
         readonly letterSpacing: -0.2;
     };
     readonly heading: {
         readonly fontSize: 24;
         readonly lineHeight: 32;
-        readonly fontWeight: "500";
+        readonly fontWeight: "600";
         readonly letterSpacing: -0.2;
     };
 };
+/** Weight of a name that repeats down a screen (list row, accordion, notice, toast, conversation): one step under the titles. */
+export declare const rowTitleWeight: "500";
 /**
  * The one exception to the `heading` 24 cap: a screen's single result number (a split-bill amount, a converted
  * value). 2026-12-07 user approval for the Utilverse mini-app UI (Toss-style result screens drew ~48pt): a 24pt
@@ -154,32 +156,32 @@ export declare const heading: {
     readonly level1: {
         readonly fontSize: 24;
         readonly lineHeight: 32;
-        readonly fontWeight: "500";
+        readonly fontWeight: "600";
         readonly letterSpacing: -0.2;
     };
     /** @deprecated Same as `level3` since the display tier was removed (was 32/40/600); use `level3`. */
     readonly level2: {
         readonly fontSize: 24;
         readonly lineHeight: 32;
-        readonly fontWeight: "500";
+        readonly fontWeight: "600";
         readonly letterSpacing: -0.2;
     };
     readonly level3: {
         readonly fontSize: 24;
         readonly lineHeight: 32;
-        readonly fontWeight: "500";
+        readonly fontWeight: "600";
         readonly letterSpacing: -0.2;
     };
     readonly level4: {
         readonly fontSize: 20;
         readonly lineHeight: 28;
-        readonly fontWeight: "500";
+        readonly fontWeight: "600";
         readonly letterSpacing: -0.2;
     };
     readonly level5: {
         readonly fontSize: 18;
         readonly lineHeight: 26;
-        readonly fontWeight: "500";
+        readonly fontWeight: "600";
         readonly letterSpacing: -0.2;
     };
 };
@@ -222,13 +224,13 @@ export declare const spring: {
         readonly mass: 1;
     };
     readonly release: {
-        readonly stiffness: 600;
-        readonly damping: 46;
+        readonly stiffness: 520;
+        readonly damping: 27;
         readonly mass: 1;
     };
     readonly move: {
         readonly stiffness: 420;
-        readonly damping: 40;
+        readonly damping: 32;
         readonly mass: 1;
     };
     readonly settle: {
@@ -274,13 +276,13 @@ export declare const motion: {
             readonly mass: 1;
         };
         readonly release: {
-            readonly stiffness: 600;
-            readonly damping: 46;
+            readonly stiffness: 520;
+            readonly damping: 27;
             readonly mass: 1;
         };
         readonly move: {
             readonly stiffness: 420;
-            readonly damping: 40;
+            readonly damping: 32;
             readonly mass: 1;
         };
         readonly settle: {

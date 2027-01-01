@@ -1,7 +1,7 @@
 import { Heart } from "lucide-react";
 // 2026-10-17 screen compositions registered. Minimal previews for the screen composition catalog rows; the richer flows stay in the
 // 화면 stories. Products use the same public subpaths; nothing here is showcase-only API.
-import { ChatDateSeparator, ChatMessage, ChatScreen, CompositionLayout, IconTile, MediaAlbumPageStatus, MessageComposer, NotificationInboxScreen, NotificationItem, NotificationRow, ScreenLayout, SettingsScreen, TypingIndicator } from "@hjmds/react/screens";
+import { ChatDateSeparator, ChatMessage, ChatScreen, CompositionLayout, IconTile, MediaAlbumPageStatus, MessageComposer, NotificationItem, NotificationRow, ScreenLayout, SettingsScreen, TypingIndicator } from "@hjmds/react/screens";
 import { CommentThreadRow, CommentThreadScreen, EditorScreen, ListDetailScreen, MediaSelectionScreen, ModerationScreen, OnboardingScreen, PermissionScreen, PhotoSourceSheet, ProfileScreen, ProfileSummary, SearchScreen } from "@hjmds/react/screen-flows";
 import { Stack, Text } from "@hjmds/react/layout";
 import { Button } from "@hjmds/react/actions";
@@ -10,6 +10,7 @@ import { TextArea } from "@hjmds/react/forms";
 import { MediaSelectionCell, type MediaSelectionItem } from "@hjmds/react/screen-flows";
 import { useState } from "react";
 import { PreviewPhoto } from "./reference-screen-parts";
+import { NotificationInboxPreview } from "./notification-inbox-preview.js";
 
 const noop = () => {};
 const action = (label: string) => ({ label, onAction: noop });
@@ -62,7 +63,7 @@ export function ChatScreenPreview() {
 }
 
 export function NotificationInboxScreenPreview() {
-  return <NotificationInboxScreen title="알림"><NotificationItem title="서연님이 답글을 남겼어요" read={false} statusLabel="읽지 않음" timestamp="방금" /></NotificationInboxScreen>;
+  return <NotificationInboxPreview />;
 }
 
 export function CommentThreadScreenPreview() {
@@ -107,11 +108,11 @@ function RetryPreviewPage({ index }: { index: number }) {
 }
 
 export function NotificationRowPreview() {
-  return <NotificationRow preview={<Text as="span">새 답글이 달렸어요</Text>} metadata="방금" avatar={<Avatar name="서연" size="touch" decorative />} />;
+  return <NotificationRow actorName="서연" preview="서연님이 답글을 남겼어요" detail="저도 그 산책길 좋아해요" metadata="방금" avatar={<Avatar name="서연" size="touch" decorative />} unread />;
 }
 
 export function NotificationItemPreview() {
-  return <NotificationItem title="답글" read={false} statusLabel="읽지 않음" timestamp="방금" />;
+  return <NotificationItem actorName="서연" title="서연님이 답글을 남겼어요" read={false} statusLabel="읽지 않음" timestamp="방금" />;
 }
 
 const photoAlbum = { count: 3, renderPage: (index: number) => <PreviewPhoto index={index} square label="" />, pageLabel: (index: number, count: number) => `사진 ${index + 1}/${count}`, previousLabel: "이전 사진", nextLabel: "다음 사진" };

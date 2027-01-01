@@ -14,7 +14,7 @@ Web에서 제품이 소유한 영역(카드·목록 행·캔버스)의 우클릭
 띄울 때 쓴다. 같은 명령은 화면의 다른 경로(버튼·Menu)에도 있어야 한다. Native는 추가 의존성 없는
 canonical `ContextMenu`(`@hjmds/react-native/context-menu`, 2026-10-16 도입)가 채팅 길게 누르기 메뉴와 같은
 모양(배경 어둡게 + 누른 위치 근처 카드, 행 높이 48, 아이콘 24 칸, 위험 항목 빨간 글자)으로 연다. 대화 목록·댓글처럼
-행을 길게 눌러 여는 동작 목록은 이것을 쓴다. OS 고유 메뉴가 꼭 필요할 때만 선택 어댑터 `NativeContextMenu`를 쓴다.
+행을 길게 눌러 여는 동작 목록은 이것을 쓴다.
 
 ## 쓰지 않을 때
 
@@ -30,8 +30,8 @@ canonical `ContextMenu`(`@hjmds/react-native/context-menu`, 2026-10-16 도입)�
 
 | 이름 | 역할 | Web | Native |
 | --- | --- | --- | --- |
-| `ContextMenu` | 기본 — Web 전용 | `@hjmds/react`, `/context-menu` | 없음 |
-| `NativeContextMenu` | 확장 — OS 길게 누르기 메뉴 선택 어댑터 | 없음 | `/context-menu-native` |
+| `ContextMenu` | 기본 | `@hjmds/react`, `/context-menu` | `/context-menu` |
+| `NativeContextMenu` | 지원 중단 예정(OS 메뉴 어댑터). 새로 쓰지 않고 `ContextMenu`를 쓴다 | 없음 | `/context-menu-native` |
 
 `NativeContextMenu`는 root에서 재노출되지 않는다. `@hjmds/react-native/context-menu-native`로만 import한다.
 
@@ -67,7 +67,7 @@ import { ContextMenu } from "@hjmds/react-native/context-menu";
 ```
 
 ```tsx
-// Native (선택 어댑터)
+// Native (선택 어댑터, 지원 중단 예정. 기존 코드용)
 import { NativeContextMenu } from "@hjmds/react-native/context-menu-native";
 import { Pressable } from "react-native";
 
@@ -89,7 +89,7 @@ import { Pressable } from "react-native";
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | Web `items` | `{ id, label, textValue, shortcut?, disabled?, tone?: "default" \| "danger", icon? }[]` | — (필수) | `ContextMenuItem` = `MenuItemDescriptor` + `icon`. `description`은 그리지 않는다. `icon`은 장식(`aria-hidden`)이며 `currentColor`로 항목 색(위험 포함)을 따른다 |
-| Native `items` | `{ id: string, label: string, disabled?, tone?: "default" \| "danger", icon? }[]` | — (필수) | 비거나 id 중복·빈 라벨이면 `TypeError` |
+| Native `items` | `{ id: string, label: string, disabled?, tone?: "default" \| "danger", icon? }[]` | — (필수) | 비거나 id 중복·빈 라벨이면 `TypeError`. 위험 항목의 색을 정하지 않은 HJM `Icon`은 위험색을 따르고, Lucide 아이콘은 색을 직접 넘긴다 |
 | `onAction` | Web `(id: Key) => void` · Native `(id: string) => void` | — (필수) | 고른 항목 id. 메뉴는 닫힌다 |
 | Web `accessibilityLabel` | `string` | — (필수) | 메뉴 이름 |
 | `title` (Web · Native canonical) | `string` | 없음 | 미게시(2026-12-18). 누른 대상의 이름을 항목 위에 흐린 한 줄(`menuRecipe.title`: `label` 글자, 좌우 `spacing.md` 16 · 위아래 `spacing.xs` 8, 넘치면 말줄임)로 보인다. 항목이 아니라 눌리지 않고 키보드 이동·타이핑 검색에서도 건너뛴다. Native는 화면 읽기 도구가 머리글로 읽고, Web은 메뉴 이름(`accessibilityLabel`)이 이미 있으니 장식으로 둔다. 여러 대상이 한 화면에 있어 메뉴만 보고 무엇에 대한 행동인지 알 수 없을 때(격자의 타일·폴더) 쓴다 |
@@ -105,7 +105,7 @@ import { Pressable } from "react-native";
 | --- | --- | --- |
 | 크기 | 메뉴(Web): 최대 폭 `min(24rem, 90vw)`, 최대 높이 뷰포트 높이 − 2×`spacing.md`(16). 항목 최소 높이 `control.minTouchTarget` 44. 감싼 영역 래퍼(`.hjm-context-menu-host`)는 `min-inline-size: 0`만 가지며 크기·여백을 더하지 않는다 | `packages/react/src/styles.css` `.hjm-context-menu*` |
 | 간격 | 메뉴 안쪽 여백 `spacing.xs` 8(`menuRecipe.surface.padding`, Menu와 같다. 2026-10-06까지 4, 1.13.0 변경), 항목 여백 `spacing.xs` 8 · `spacing.sm` 12, 아이콘 칸 24 · 아이콘–라벨, 라벨–단축키 간격 `spacing.sm` 12(Native canonical과 같다) | `packages/react/src/styles.css` `.hjm-context-menu__item` |
-| 순서·정렬 | 항목은 `items` 배열 순서대로 위에서 아래로 그린다. 아이콘은 라벨 앞, 라벨이 남은 폭을 차지하고 단축키는 끝에 붙고 줄바꿈하지 않는다. 우클릭·길게 누르기는 누른 좌표, Shift+F10·메뉴 키는 영역의 시작 쪽 아래 모서리에 메뉴를 연다 | `packages/react/src/context-menu.tsx`, `src/context-menu.ts` |
+| 순서·정렬 | 항목은 `items` 배열 순서대로 위에서 아래로 그린다. 아이콘은 라벨 앞이며, 한 항목이라도 아이콘이 있으면 모든 항목이 빈 칸을 두어 라벨 시작선이 맞는다(두 플랫폼, 2027-01-01). 라벨이 남은 폭을 차지하고 단축키는 끝에 붙고 줄바꿈하지 않는다. 우클릭·길게 누르기는 누른 좌표, Shift+F10·메뉴 키는 영역의 시작 쪽 아래 모서리에 메뉴를 연다 | `packages/react/src/context-menu.tsx`, `src/context-menu.ts` |
 | 고정·스크롤 | `position: fixed`로 뜨고 뷰포트 밖으로 넘치면 안쪽으로 밀어 넣는다. 최대 높이를 넘으면 메뉴 안에서 스크롤한다 | `packages/react/src/context-menu.tsx` |
 | 좁은 폭·큰 글자 | 좁은 폭에서는 최대 폭이 `90vw`로 줄고 항목 라벨은 줄바꿈한다. Native `NativeContextMenu`의 위치·크기·미리보기는 OS가 정한다 | `packages/react/src/styles.css` |
 
@@ -122,6 +122,7 @@ import { Pressable } from "react-native";
 
 ## 꼭 지킬 것
 
+- Native `ContextMenu`는 길게 눌러 열릴 때 [Provider `haptics`](design-system-provider.md#진동-연결-native)로 `selection`을 울린다. `open`으로 여는 제품 제스처는 제품이 울린다.
 - Native 앱은 루트에 [OverlayScopeProvider](overlay-scope-provider.md)를 둔다. 메뉴를 연 화면이 바뀌면 canonical `ContextMenu`가 닫히고 고른 항목도 실행하지 않는다. OS 메뉴인 `NativeContextMenu`는 대상이 아니다.
 - 메뉴 이름·항목 라벨은 i18n 키로 넣는다. 위험한 행동은 `tone: "danger"`로 표시하고 실행 전 확인은 제품이 한다.
 - Web 항목은 `MenuItemDescriptor`(`id`·`label`·`textValue` 필수, `shortcut`·`disabled`·`tone` 선택)다.

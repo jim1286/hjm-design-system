@@ -11,7 +11,10 @@
 ## 언제 쓰나
 
 목록이 비었거나 검색 결과가 0건이라 **아직 없음**을 알릴 때 쓴다. 조건이 바뀌면 다시 채워질 자리이고,
-사용자는 그 화면에 머물며 필터를 바꾸거나 첫 항목을 만든다. 아이콘은 항상 중립색이고 상태 tone이 없다.
+사용자는 그 화면에 머물며 필터를 바꾸거나 첫 항목을 만든다. 상태 tone은 없고, 아이콘은 옅은 브랜드 원판 위 브랜드색이다.
+
+처음 쓰는 사람에게는 아이콘보다 `preview`가 낫다. 이 자리에 쌓일 행을 한두 개 흐리게 보여 주면 무엇이 생길지 글 없이 안다.
+검색 0건이나 이미 써 본 목록에는 쓰지 않는다. 실제 결과로 오해한다.
 
 ## 쓰지 않을 때
 
@@ -48,7 +51,7 @@ import { Button } from "@hjmds/react-native/actions";
 import { EmptyState } from "@hjmds/react-native/feedback";
 
 <EmptyState
-  illustration={<InboxGlyph />} // 제품 소유 아이콘
+  icon={glyph => <Inbox {...glyph} />} // Lucide
   title={t("inbox.empty.title")}
   description={t("inbox.empty.description")}
   action={<Button tone="secondary" onPress={compose}>{t("inbox.empty.compose")}</Button>}
@@ -66,7 +69,9 @@ import { EmptyState } from "@hjmds/react-native/feedback";
 | `title` | Web `ReactNode`(필수) · Native `string` | — | — |
 | `description` | Web `ReactNode` · Native `string` | — | — |
 | `action` | `ReactNode`(Button 하나) | — | 콜백은 Button의 `onClick`·`onPress`가 갖는다 |
-| Web `icon` · Native `illustration` | `ReactNode` | — | 장식, 접근성에서 숨김 |
+| `icon` | Web `ReactNode`(Lucide 하나) · Native `({ size, color }) => ReactNode` | — | 64 원판(`emptyStateRecipe.icon.plate`) 위 아이콘. 크기 28과 색은 HJM이 정한다. 접근성에서 숨김. Native는 미게시 |
+| `preview` | `ReactNode`(예시 행 1~2개) | — | 첫 사용 안내. 불투명도 0.5, 누를 수 없고 접근성에서 숨김. 미게시 |
+| `illustration` | `ReactNode` | — | 자체 크기를 가진 제품 그림(원판 없음). 아이콘 하나는 `icon`을 쓴다. Web은 2027-01-01에 더했다: `icon`에 넣은 96 캐릭터가 64 원판을 넘쳐 제목을 덮었다. Web 미게시 |
 | `layoutStyle` | 배치 전용 style | — | 루트 배치. Native `style`·`illustrationStyle`·`titleStyle`·`descriptionStyle`·`actionStyle`은 제거된 속성 |
 
 EmptyState 자체에는 콜백 prop이 없다. 2026-10-07 기존 예제의 생성 버튼에 동작이 없음을 확인해
@@ -77,9 +82,9 @@ EmptyState 자체에는 콜백 prop이 없다. 2026-10-07 기존 예제의 생�
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | Native 그림 슬롯은 최소 `glyph.lg`(28) 폭·높이를 확보하고 큰 일러스트의 자체 크기를 존중한다. Web 그림 슬롯에는 고정 크기가 없다. 세로 여백: `compact` `spacing.xl`(24). `regular` `spacing.xxxl`(40, 두 플랫폼) | `component-recipes.ts` `emptyStateRecipe`, `styles.css` `.hjm-empty-state` |
+| 크기 | Native 그림 슬롯은 최소 `glyph.lg`(28) 폭·높이를 확보하고 큰 일러스트의 자체 크기를 존중한다. Web 그림 슬롯은 콘텐츠 크기 그대로다. 세로 여백: `compact` `spacing.xl`(24). `regular` `spacing.xxxl`(40, 두 플랫폼) | `component-recipes.ts` `emptyStateRecipe`, `styles.css` `.hjm-empty-state` |
 | 간격 | 그림·제목·설명 사이 `spacing.xs`(8), 설명과 동작 버튼 사이 `actionGap` `spacing.md`(16, 2026-12-07: 8이면 버튼이 본문의 셋째 줄처럼 붙었다), 좌우 여백 `spacing.xl`(24) | `component-recipes.ts` `emptyStateRecipe` |
-| 순서·정렬 | 위→아래 순서는 그림 → 제목 → 설명 → 행동이고 가운데 정렬이다. 행동은 Button 하나(`tone="secondary"` 또는 `primary`)를 내용 폭만큼 둔다 | `react-native/src/feedback.tsx` `EmptyState` |
+| 순서·정렬 | 위→아래 순서는 예시 행 또는 그림 → 제목 → 설명 → 행동이고 가운데 정렬이다. 행동은 Button 하나(`tone="secondary"` 또는 `primary`)를 내용 폭만큼 둔다 | `react-native/src/feedback.tsx` `EmptyState` |
 | 고정·스크롤 | 비어 있는 목록·검색 결과 영역 **안**에 둔다. 위 TopBar·검색칸·필터는 그대로 남기고 그 아래 내용 영역만 EmptyState로 바꾼다. `regular`는 flex 부모의 남은 높이를 채우고(Web `flex-grow: 1`, Native `flexGrow: 1`) 세로 가운데에 놓는다. 높이가 내용만큼인 부모에서는 늘어나지 않는다. `align="upper"`는 위:아래 빈 공간을 1:3으로 나눠 내용이 위쪽에 온다. 화면 하단 고정 행동이 필요하면 [BottomCTA](bottom-cta.md)로 따로 둔다 | `react/src/styles.css` `.hjm-empty-state`, `react-native/src/feedback.tsx` `EmptyState` |
 | 좁은 폭·큰 글자 | 카드·시트 안처럼 높이가 작은 자리는 `compact`(채우지 않음)를 쓴다 | `react-native/src/feedback.tsx` `EmptyState` |
 
@@ -115,7 +120,8 @@ EmptyState 자체에는 콜백 prop이 없다. 2026-10-07 기존 예제의 생�
 
 | 항목 | Web | Native |
 | --- | --- | --- |
-| 그림 슬롯 | `icon`(ReactNode) | `illustration`(ReactNode, 최소 아이콘 크기 + 콘텐츠 자체 크기) |
+| 아이콘 | `icon`(ReactNode) | `icon`(`({ size, color }) => ReactNode`) |
+| 그림 | `illustration` 자체 크기 | `illustration` 자체 크기, 최소 `glyph.lg` |
 | `title` | 필수, ReactNode | 선택, string |
 | `description` | ReactNode | string |
 | 정렬·알림 | 없음 | `align`, `announcement`, `accessibilityLabel`, `titleRole` |

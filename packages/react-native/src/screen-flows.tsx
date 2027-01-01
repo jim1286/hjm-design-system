@@ -8,7 +8,8 @@ import { TextArea } from "./inputs.js";
 import { CompositionLayout, ScreenLayout, type ScreenLayoutProps } from "./screens.js";
 import { ScreenExitButton } from "./internal/screen-exit.js";
 import { HiddenPaneContext } from "./internal/hidden-pane.js";
-import { Button, IconButton } from "./actions.js";
+import { Button, IconButton, type ButtonProps } from "./actions.js";
+import { ActionRow } from "./internal/action-row.js";
 import { Stack, Text, Grid } from "./primitives.js";
 import { SearchField } from "./inputs.js";
 import { Chip, RadioGroup } from "./inputs.js";
@@ -17,9 +18,12 @@ import { UploadItem } from "./upload-item.js";
 import { type UploadItemDescriptor, type UploadItemLabels } from "@hjmds/design-contracts/components/upload-item";
 import { type AlertDialogRequest } from "@hjmds/design-contracts/components/alert-dialog";
 import { initialFocusDefaults, validateCommentThread, resolvePermissionAction, resolvePermissionFooter, resolveOnboardingStep, resolveSearchCommit, resolveSearchDebounceMs, resolveSearchEmptyCause, resolveSearchFilterRailVisible, resolveSearchScreenPhase, screenHeaderRecipe, screenPatternRecipe, commentThreadRecipe, profileSummaryRecipe, searchScreenRecipe, resolveCommentMenuItems, resolveCommentReplyPage, type CommentMenuItemDescriptor, type SearchEmptyCause, type SearchFiltersRole, type PermissionScreenStatus } from "@hjmds/design-contracts/screen-patterns";
-import { chipRecipe, iconButtonRecipe, resolveIconButtonEdgeOverhang, resolveIconButtonPresentation } from "@hjmds/design-contracts/recipes";
+import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { chipRecipe, emptyStateRecipe, iconButtonRecipe, resolveIconButtonEdgeOverhang, resolveIconButtonPresentation } from "@hjmds/design-contracts/recipes";
 import { visibleControlHeight } from "@hjmds/design-contracts/components/design-system-provider";
 import EllipsisVertical from "lucide-react-native/icons/ellipsis-vertical";
+import FunnelX from "lucide-react-native/icons/funnel-x";
+import SearchX from "lucide-react-native/icons/search-x";
 import Pencil from "lucide-react-native/icons/pencil";
 import X from "lucide-react-native/icons/x";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
@@ -51,8 +55,9 @@ export type ScreenFlowAction = Readonly<{label:string; onAction():void; disabled
 export type ScreenFlowIconAction = ScreenFlowAction & Readonly<{icon:ReactNode}>;
 // `edge`: the action ends a header/row edge (IconButton/Button edge rule, 2026-10-17 audit); framed tones ignore it.
 // `header`: a header tool, sized as the exit button beside it: 36, no touch overhang, no edge margin (2026-10-21 top-tool rule).
-// `emphasis` overrides the primary/ghost pair for footers whose hierarchy a contract resolves (PermissionScreen).
-function Action({action,secondary=false,emphasis,header=false,small=false,edge}:{action:ScreenFlowAction;secondary?:boolean;emphasis?:"primary"|"secondary"|"ghost";header?:boolean;small?:boolean;edge?:"start"|"end"}){if(action.icon)return <IconButton label={action.label} tone="ghost" {...(header?{size:"small" as const,hitSlop:0}:{...(small?{size:"small" as const}:{}),...(edge?{edge}:{})})} disabled={!!(action.disabled||action.pending)} onPress={action.onAction}>{action.icon}</IconButton>;return <Button tone={emphasis??(secondary?"ghost":"primary")} {...(header?{size:"small" as const,hitSlop:0}:{...(small?{size:"small" as const}:{}),...(edge?{edge}:{})})} disabled={!!(action.disabled||action.pending)} loading={action.pending??false} onPress={action.onAction}>{action.label}</Button>;}
+// `emphasis` overrides the primary/ghost pair for footers whose hierarchy a contract resolves (PermissionScreen), and for
+// the button that steps back in a footer row. `ActionRow` hands its placement through.
+function Action({action,secondary=false,emphasis,header=false,small=false,edge,...placement}:{action:ScreenFlowAction;secondary?:boolean;emphasis?:"primary"|"secondary"|"ghost";header?:boolean;small?:boolean;edge?:"start"|"end"}&Pick<ButtonProps,"fullWidth"|"layoutStyle">){if(action.icon)return <IconButton label={action.label} tone="ghost" {...(header?{size:"small" as const,hitSlop:0}:{...(small?{size:"small" as const}:{}),...(edge?{edge}:{})})} disabled={!!(action.disabled||action.pending)} onPress={action.onAction}>{action.icon}</IconButton>;return <Button {...placement} tone={emphasis??(secondary?"ghost":"primary")} {...(header?{size:"small" as const,hitSlop:0}:{...(small?{size:"small" as const}:{}),...(edge?{edge}:{})})} disabled={!!(action.disabled||action.pending)} loading={action.pending??false} onPress={action.onAction}>{action.label}</Button>;}
 type Base = Omit<ScreenLayoutProps,"children"|"footer">;
 // Stacked footer/sheet buttons use Stack gap "xs" (actionGroupRecipe.stackedGap 8); 12 read as split groups (button.md, 2026-10-17).
 
@@ -93,11 +98,11 @@ export type ProfileScreenProps = Base & {summary:ReactNode;
  /** Optional since 2026-10-25: when the profile photo itself is the edit (portfolio rule "tap my photo to change it"), a
   * separate edit button would duplicate it. Products still pass one for other edits or a guest sign-in action. */
  edit?:ScreenFlowAction;children?:ReactNode;accountActions?:ReactNode;
- /** `below-summary` (default): ghost button under the summary. `summary`: the edit action goes first in the action row
+ /** `below-summary` (default): a full-width outlined button under the summary; as bare text it read as a caption (2027-01-01). `summary`: the edit action goes first in the action row
   * of the ProfileSummary inside `summary` (2026-10-15 utilverse account decision: the edit action belongs inside the
   * profile card). With `summary`, the slot must contain a ProfileSummary, or the edit action is not drawn. */
  editPlacement?:"below-summary"|"summary"};
-export function ProfileScreen({summary,edit,children,accountActions,editPlacement="below-summary",...screen}:ProfileScreenProps){return <ScreenLayout {...screen}><Stack gap="xl">{editPlacement==="summary"?<ProfileEditContext.Provider value={edit}>{summary}</ProfileEditContext.Provider>:(edit?<CompositionLayout footer={<Action action={edit} secondary/>}>{summary}</CompositionLayout>:summary)}{children}{accountActions}</Stack></ScreenLayout>;}
+export function ProfileScreen({summary,edit,children,accountActions,editPlacement="below-summary",...screen}:ProfileScreenProps){return <ScreenLayout {...screen}><Stack gap="xl">{editPlacement==="summary"?<ProfileEditContext.Provider value={edit}>{summary}</ProfileEditContext.Provider>:(edit?<CompositionLayout footer={<Action action={edit} emphasis="secondary" fullWidth/>}>{summary}</CompositionLayout>:summary)}{children}{accountActions}</Stack></ScreenLayout>;}
 
 /** Operator decision on a report (dismiss, hide, uphold, overturn…). Labels are product copy; ids are product keys.
  * With `confirmation`, pressing opens that AlertDialog and only its `onConfirm` acts (same rule as `block`). */
@@ -122,7 +127,7 @@ function useModeration(fields:ModerationFields,ready:boolean,cancel?:ScreenFlowA
  const confirming=review&&!review.resolution?review.decisions.find(decision=>decision.id===confirmId&&decision.confirmation):undefined;
  // Same rule for a decision: its confirmation closes when the decision or its confirmation is withdrawn or resolved.
  useEffect(()=>{if(confirmId!==null&&!confirming)setConfirmId(null);},[confirmId,confirming]);
- const cancelAction=cancel?<Action action={cancel} secondary/>:null;
+ const cancelAction=cancel?<Action action={cancel} emphasis="secondary"/>:null;
  if(review){
   const busy=review.decisions.some(decision=>decision.pending);
   const reasonMissing=(review.decisionReason.required??true)&&!review.decisionReason.value.trim();
@@ -133,12 +138,13 @@ function useModeration(fields:ModerationFields,ready:boolean,cancel?:ScreenFlowA
   const decisions=review.resolution?[]:review.decisions.map(decision=>{const locked=!!decision.disabled||busy||!ready||reasonMissing;
    return <Button key={decision.id} tone={decision.tone??"secondary"} disabled={locked} loading={decision.pending??false} onPress={()=>{if(locked)return;if(decision.confirmation)setConfirmId(decision.id);else decision.onAction();}}>{decision.label}</Button>;});
   return {body:<Stack gap="lg">{review.children}{field}</Stack>,
-   actions:decisions.length||cancelAction?<Stack gap="xs">{decisions}{cancelAction}</Stack>:null,
+   // Beside one decision cancel leads the row; large text and more decisions stack with cancel last.
+   actions:decisions.length||cancelAction?cancelAction?<ActionRow confirmFirst>{cancelAction}{[...decisions].reverse()}</ActionRow>:<ActionRow>{decisions}</ActionRow>:null,
    dialogs:confirming?.confirmation?<AlertDialog open onOpenChange={open=>{if(!open)setConfirmId(null);}} request={confirming.confirmation}/>:null};
  }
  const r=report!;
  return {body:<Stack gap="lg">{r.reasonPicker??(r.reasons.length?<RadioGroup accessibilityLabel={r.reasonLabel} orientation="vertical" items={r.reasons} value={r.reason} onValueChange={value=>{if(value)r.onReasonChange(value);}}/>:null)}{r.children}</Stack>,
-  actions:<Stack gap="xs"><Action action={{...r.submit,disabled:r.submit.disabled||!ready||!r.reasons.some(item=>item.value===r.reason)}}/>{r.block?<Action action={{...r.block.action,onAction:()=>setConfirm(true)}} secondary/>:null}{cancelAction}</Stack>,
+  actions:<ActionRow confirmFirst>{cancelAction}{r.block?<Action action={{...r.block.action,onAction:()=>setConfirm(true)}} emphasis="secondary"/>:null}<Action action={{...r.submit,disabled:r.submit.disabled||!ready||!r.reasons.some(item=>item.value===r.reason)}}/></ActionRow>,
   dialogs:r.block?<AlertDialog open={confirm} onOpenChange={setConfirm} request={r.block.confirmation}/>:null};
 }
 // Every key of either variant, so the rest of the props reach ScreenLayout unchanged whichever variant is used.
@@ -369,7 +375,7 @@ function SearchResultsBody({ summary, applied, suggested, cause, onCommit, child
   if (cause === "none" || !summary?.empty) return <>{children}</>;
   // Centres in the height the results region has left; the applied filters above keep their place (Web twin).
   return <Stack gap="lg" layoutStyle={{ marginVertical: "auto" }}>
-    <EmptyState density="compact" announcement="polite" title={summary.empty.title} {...(summary.empty.description === undefined ? {} : { description: summary.empty.description })}
+    <EmptyState density="compact" announcement="polite" icon={mark => <LucideGlyph icon={cause === "filters" ? FunnelX : SearchX} {...mark} />} title={summary.empty.title} {...(summary.empty.description === undefined ? {} : { description: summary.empty.description })}
       {...(cause === "filters" && applied ? { action: <Button tone="secondary" onPress={applied.onClearAll}>{applied.clearAllLabel}</Button> } : {})} />
     {cause === "query" && suggested?.items.length ? <SearchSuggestedChips suggested={suggested} onCommit={onCommit} /> : null}
     {children}
@@ -510,18 +516,24 @@ export function SearchScreen<F = unknown>({embedded=false,query,queryLabel,query
   {filterSheet?<FilterSheet {...filterSheet}/>:null}</>;
 }
 
-export type PermissionScreenProps = Base & {status:PermissionScreenStatus;illustration?:ReactNode;explanation:ReactNode;request:ScreenFlowAction;settings:ScreenFlowAction;continueAction:ScreenFlowAction;
+export type PermissionScreenProps = Base & {status:PermissionScreenStatus;/** Product artwork at its own size; it replaces `icon`. */
+  illustration?:ReactNode;
+  /** One Lucide glyph that says what the permission is for, on HJM's large pale brand disc; HJM gives its size and colour. */
+  icon?:(glyph:Readonly<{size:number;color:string}>)=>ReactNode;explanation:ReactNode;request:ScreenFlowAction;settings:ScreenFlowAction;continueAction:ScreenFlowAction;
   /** Re-read the OS permission after returning from settings. Shown only while `denied`, under the settings action. */
   recheck?:ScreenFlowAction;
   /** A path that works without the permission (pick a photo, enter it by hand). Shown until `granted`, above skip. */
   alternative?:ScreenFlowAction;
   skip?:ScreenFlowAction};
 // Permission guidance occupies the current screen body; keep its default centered on both platforms.
-export function PermissionScreen({status,illustration,explanation,request,settings,continueAction,recheck,alternative,skip,...screen}:PermissionScreenProps){const kind=resolvePermissionAction(status);const primary=kind==="request"?request:kind==="settings"?settings:kind==="continue"?continueAction:null;
+/** The one picture of the screen, so larger than EmptyState's disc on the same ground and ink. */
+function PermissionMark({icon}:{icon:NonNullable<PermissionScreenProps["icon"]>}){const {palette}=useHjmNativeTheme();const size=glyph.xxxl*2;
+  return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{width:size,height:size,borderRadius:size/2,alignItems:"center",justifyContent:"center",backgroundColor:resolveColorReference(emptyStateRecipe.icon.plate.background,palette)}}>{icon({size:glyph.xxl,color:resolveColorReference(emptyStateRecipe.icon.color,palette)})}</View>;}
+export function PermissionScreen({status,illustration,icon,explanation,request,settings,continueAction,recheck,alternative,skip,...screen}:PermissionScreenProps){const kind=resolvePermissionAction(status);const primary=kind==="request"?request:kind==="settings"?settings:kind==="continue"?continueAction:null;
   // Order and emphasis come from the contract: primary → recheck (denied) → alternative → skip.
   const actions={primary,recheck,alternative,skip};
   const footer=resolvePermissionFooter(status,{recheck:!!recheck,alternative:!!alternative,skip:!!skip});
-  return <ScreenLayout {...screen} contentAlignment={screen.contentAlignment ?? "center"} {/* No action to offer: no bar, instead of an empty ruled one. */...(footer.length?{footer:<Stack gap="xs">{footer.map(({slot,emphasis})=><Action key={slot} action={actions[slot]!} emphasis={emphasis}/>)}</Stack>}:{})}><Stack gap="xl" align="center">{illustration}{explanation}</Stack></ScreenLayout>;}
+  return <ScreenLayout {...screen} contentAlignment={screen.contentAlignment ?? "center"} {/* No action to offer: no bar, instead of an empty ruled one. */...(footer.length?{footer:<Stack gap="xs">{footer.map(({slot,emphasis})=><Action key={slot} action={actions[slot]!} emphasis={emphasis}/>)}</Stack>}:{})}><Stack gap="xl" align="center">{illustration??(icon?<PermissionMark icon={icon}/>:null)}{explanation}</Stack></ScreenLayout>;}
 
 export type OnboardingStep = {id:string;title:string;description:string;content:ReactNode};
 export type OnboardingScreenProps = {steps:readonly OnboardingStep[];index:number;onIndexChange(index:number):void;nextLabel:string;backLabel:string;complete:ScreenFlowAction;skip?:ScreenFlowAction;progressLabel(index:number,total:number):string;exit?:ScreenLayoutProps["exit"];layoutStyle?:ScreenLayoutProps["layoutStyle"];
@@ -550,7 +562,7 @@ export function OnboardingScreen({steps,index,onIndexChange,nextLabel,backLabel,
  const skipAction=skip?{...skip,disabled:!!(skip.disabled||pending)}:null;
  const headerSkip=skipAction&&(backPlacement==="header"||!!exit);
  const title=<Text variant="titleLarge" accessibilityRole="header">{step.title}</Text>;
- return <ScreenLayout scrollRef={scrollRef} {...(headerSkip?{actions:<Action action={skipAction} secondary header/>}:{})} {...(layoutStyle===undefined?{}:{layoutStyle})} {...(safeAreaBottom===undefined?{}:{safeAreaBottom})} title={step.title} titleVisibility="hidden" {...(stepExit?{exit:{...stepExit,disabled:!!(stepExit.disabled||pending)}}:backPlacement==="header"?{hjmExitSlot:true}:{header:<></>})} footer={<Stack gap="xs"><Action action={position.last?{...complete,disabled:!!(complete.disabled||pending)}:{label:nextLabel,disabled:pending,onAction:()=>onIndexChange(index+1)}}/>{!position.first&&!headerBack?<Action action={{label:backLabel,disabled:pending,onAction:()=>onIndexChange(index-1)}} secondary/>:null}</Stack>}><Stack gap="md">{skipAction&&!headerSkip
+ return <ScreenLayout scrollRef={scrollRef} {...(headerSkip?{actions:<Action action={skipAction} secondary header/>}:{})} {...(layoutStyle===undefined?{}:{layoutStyle})} {...(safeAreaBottom===undefined?{}:{safeAreaBottom})} title={step.title} titleVisibility="hidden" {...(stepExit?{exit:{...stepExit,disabled:!!(stepExit.disabled||pending)}}:backPlacement==="header"?{hjmExitSlot:true}:{header:<></>})} footer={<ActionRow confirmFirst>{!position.first&&!headerBack?<Action action={{label:backLabel,disabled:pending,onAction:()=>onIndexChange(index-1)}} emphasis="secondary"/>:null}<Action action={position.last?{...complete,disabled:!!(complete.disabled||pending)}:{label:nextLabel,disabled:pending,onAction:()=>onIndexChange(index+1)}}/></ActionRow>}><Stack gap="md">{skipAction&&!headerSkip
   // The title wraps and skip keeps its place on the first line.
   ?<View style={{flexDirection:"row",alignItems:"flex-start",gap:spacing.sm}}><View style={{flex:1,minWidth:0,minHeight:control.buttonHeight.small,justifyContent:"center"}}>{title}</View><Action action={skipAction} secondary small edge="end"/></View>
   :title}<Text tone="muted">{step.description}</Text><Text variant="caption" tone="muted">{progressLabel(index+1,steps.length)}</Text>{step.content}</Stack></ScreenLayout>;}
@@ -783,7 +795,8 @@ export function ProfileSummary({ name, headingLevel = 2, avatar, badge, nameActi
   const actionLayout = profileSummaryRecipe.actionsLayouts[actionsLayout];
   const edit = useContext(ProfileEditContext);
   const { tone: editTone, size: editSize } = profileSummaryRecipe.editAction;
-  const editButton = edit ? <Button tone={editTone} size={editSize} disabled={!!(edit.disabled || edit.pending)} loading={edit.pending ?? false} onPress={edit.onAction}>{edit.label}</Button> : null;
+  // On its own in the row it takes the whole width; a lone small button at the start edge looked adrift in the card.
+  const editButton = edit ? <Button tone={editTone} size={editSize} fullWidth={!actions} disabled={!!(edit.disabled || edit.pending)} loading={edit.pending ?? false} onPress={edit.onAction}>{edit.label}</Button> : null;
   const nameEditButton = nameEdit ? <IconButton label={nameEdit.label} tone="ghost" size={profileSummaryRecipe.nameEdit.size} disabled={!!(nameEdit.disabled || nameEdit.pending)} onPress={nameEdit.onAction}>{nameEdit.icon ?? <NameEditGlyph />}</IconButton> : null;
   const avatarFrame = <View style={{ alignItems: "center", justifyContent: "center", width: profileSummaryRecipe.avatarSize, height: profileSummaryRecipe.avatarSize, flexShrink: 0, borderRadius: profileSummaryRecipe.avatarSize / 2, overflow: "hidden" }}>{avatar}</View>;
   return <CompositionLayout title={name} headingLevel={headingLevel} leading={avatarView ? <ImageViewerTrigger label={avatarView.label} onPress={avatarView.onPress} disabled={avatarView.disabled ?? false}>{avatarFrame}</ImageViewerTrigger> : avatarFrame} badge={badge} actions={nameEdit || nameActions ? <>{nameEditButton}{nameActions}</> : undefined} footer={children}>

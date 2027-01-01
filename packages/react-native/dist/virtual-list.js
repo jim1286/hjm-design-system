@@ -7,7 +7,7 @@ import { resolveVirtualListRowHeight, resolveVirtualWindow, validateListKeys } f
 import { listRowRecipe } from "@hjmds/design-contracts/recipes";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import { ScreenBodyInsetContext, ScreenBodyScrollContext } from "./internal/screen-body-inset.js";
-import { ContentBelowReporterContext, useContentBelowTracker } from "./internal/scroll-edge-fade.js";
+import { BodyOffsetReporterContext, ContentBelowReporterContext, useContentBelowTracker } from "./internal/scroll-edge-fade.js";
 import { SheetBodyContext, SheetScrollOwnershipContext } from "./internal/sheet-body-scroll.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
@@ -32,6 +32,7 @@ export function VirtualList({ items, keyExtractor, renderItem, rowHeight: rowHei
     // Only the list that fills the screen body says whether content continues under the footer; a fixed-height one is not
     // what the footer covers. The reporter is the nearest screen's, also inside a sheet: an overlay drops the covered one's.
     const reportBelow = useContext(ContentBelowReporterContext);
+    const reportOffset = useContext(BodyOffsetReporterContext);
     const reports = fill && reportBelow !== null;
     const below = useContentBelowTracker(reports ? reportBelow : null);
     // A screen-scrolled body wraps its children in an unbounded ScrollView: a filling list there gets no height and
@@ -72,7 +73,7 @@ export function VirtualList({ items, keyExtractor, renderItem, rowHeight: rowHei
         keyboardShouldPersistTaps: "handled", style: { ...frame, ...room.viewport }, getItemLayout: (_data, index) => ({ length: rowHeight, offset: index * rowHeight, index }), 
         // Empty guidance occupies the viewport, not a zero-height first row.
         contentContainerStyle: [room.content, items.length === 0 ? { flexGrow: 1, justifyContent: "center", alignItems: "center" } : undefined], initialNumToRender: Math.ceil(viewport / rowHeight) + overscan, ListEmptyComponent: _jsx(View, { children: empty }), ...(fill ? { onLayout: (event) => { if (measureSlot(event.nativeEvent.layout))
-                below.onViewport(event.nativeEvent.layout.height); } } : {}), ...(reports ? { onContentSizeChange: (_width, next) => below.onContent(next), onScroll: (event) => below.onOffset(event.nativeEvent.contentOffset.y), scrollEventThrottle: 16 } : {}), ...(onRefresh ? { refreshControl: _jsx(ListRefreshControl, { refreshing: refreshing, onRefresh: onRefresh, accessibilityLabel: refreshLabel }) } : {}), ...(holdsSheet ? { renderScrollComponent: props => _jsx(SheetScrollView, { ...props }) } : {}), renderItem: ({ item, index }) => _jsx(View, { style: { height: rowHeight }, children: renderItem(item, index) }) });
+                below.onViewport(event.nativeEvent.layout.height); } } : {}), ...(reports ? { onContentSizeChange: (_width, next) => below.onContent(next), onScroll: (event) => { const { y } = event.nativeEvent.contentOffset; below.onOffset(y); reportOffset?.(y); }, scrollEventThrottle: 16 } : {}), ...(onRefresh ? { refreshControl: _jsx(ListRefreshControl, { refreshing: refreshing, onRefresh: onRefresh, accessibilityLabel: refreshLabel }) } : {}), ...(holdsSheet ? { renderScrollComponent: props => _jsx(SheetScrollView, { ...props }) } : {}), renderItem: ({ item, index }) => _jsx(View, { style: { height: rowHeight }, children: renderItem(item, index) }) });
 }
 // The scroll view clones this element with `style` (and itself as `children` on Android); pass them on.
 function ListRefreshControl(props) {

@@ -61,7 +61,7 @@ export type ProfileScreenProps = Base & {
     edit?: ScreenFlowAction;
     children?: ReactNode;
     accountActions?: ReactNode;
-    /** `below-summary` (default): ghost button under the summary. `summary`: the edit action goes first in the action row
+    /** `below-summary` (default): a full-width outlined button under the summary; as bare text it read as a caption (2027-01-01). `summary`: the edit action goes first in the action row
      * of the ProfileSummary inside `summary` (2026-10-15 utilverse account decision: the edit action belongs inside the
      * profile card). With `summary`, the slot must contain a ProfileSummary, or the edit action is not drawn. */
     editPlacement?: "below-summary" | "summary";
@@ -370,8 +370,10 @@ export type SearchScreenProps<F = unknown> = Base & SearchInputSlot & SearchComm
 /** Abort is supplied to the host request; the host must ignore aborted responses before committing results. */
 export declare function SearchScreen<F = unknown>({ embedded, query, queryLabel, queryField, queryClearLabel, onQueryChange, onSearch, debounceMs, filters, recentSearches, children, onSubmit, committedQuery, filtersOverflow, filtersRole, hostGutter, queryLabelVisibility, searching, searchingLabel, recentQueries, suggestedQueries, suggestions, resultSummary, appliedFilters, filterSheet, initialFocus, ...screen }: SearchScreenProps<F>): import("react").JSX.Element;
 export type PermissionScreenProps = Base & {
-    status: PermissionScreenStatus;
+    status: PermissionScreenStatus; /** Product artwork at its own size; it replaces `icon`. */
     illustration?: ReactNode;
+    /** One Lucide glyph that says what the permission is for, on HJM's large pale brand disc. */
+    icon?: ReactNode;
     explanation: ReactNode;
     request: ScreenFlowAction;
     settings: ScreenFlowAction;
@@ -382,7 +384,7 @@ export type PermissionScreenProps = Base & {
     alternative?: ScreenFlowAction;
     skip?: ScreenFlowAction;
 };
-export declare function PermissionScreen({ status, illustration, explanation, request, settings, continueAction, recheck, alternative, skip, ...screen }: PermissionScreenProps): import("react").JSX.Element;
+export declare function PermissionScreen({ status, illustration, icon, explanation, request, settings, continueAction, recheck, alternative, skip, ...screen }: PermissionScreenProps): import("react").JSX.Element;
 export type OnboardingStep = {
     id: string;
     title: string;

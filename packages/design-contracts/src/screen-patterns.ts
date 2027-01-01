@@ -1,6 +1,7 @@
-import { control, glyph, layout, opacity, radius, spacing, stroke } from "./foundations.js";
+import { control, fontWeight, glyph, layout, opacity, radius, spacing, stroke } from "./foundations.js";
 import { avatarRecipe, emptyStateRecipe, spinnerRecipe, type CornerAccessoryPlacement } from "./component-recipes.js";
 import { semanticColors } from "./semantic-colors.js";
+import { themeColor } from "./color-references.js";
 import type { MenuItemDescriptor } from "./behaviors.js";
 
 /** Initial load replaces the body; refresh/save errors belong beside retained content. */
@@ -42,6 +43,31 @@ export const screenHeaderRecipe = {
    */
   titleLevel: "level3",
   centeredTitleLevel: "level5",
+  /** `bar-start`: the 24 title shares one row with the actions. */
+  startMinHeight: 56,
+  /**
+   * The centred title leaves with the content: over this much scrolling it rises by `rise` and fades out, and it comes back
+   * only at the top (2027-01-01 user decision: "중앙상단에 … 스크롤 내리면 … 안보이게"). Exit and actions stay.
+   */
+  titleAway: { distance: control.minTouchTarget, rise: spacing.md },
+} as const;
+
+/**
+ * The screen's lead (2027-01-01 user decision: every screen has one thing that is seen first): a photo, one large number, a
+ * profile or the product's own object, edge to edge at the top of the scrolling body. `brand` carries one pale tint from the
+ * bar down to the lead's end, so the region reads as the top of the page and not as a card on it; the bar returns to the
+ * page colour once the lead has scrolled away. `plain` leaves the ground to the product's picture.
+ */
+export type ScreenLeadTone = "plain" | "brand";
+export const screenLeadRecipe = {
+  defaults: { tone: "plain" as ScreenLeadTone },
+  background: semanticColors.selection.background,
+  /** Under the lead, before the first section. */
+  gap: spacing.lg,
+  /** `brand`: inside the tint, above and below the lead's content. */
+  paddingBlock: { top: spacing.xs, bottom: spacing.lg },
+  /** Pulling the page down shows this much more of the tint instead of the page colour. */
+  overscroll: 600,
 } as const;
 
 /**
@@ -76,6 +102,16 @@ export const screenExitRecipe = {
   defaultAppearance: "plain",
 } as const;
 export type ScreenExitAppearance = keyof typeof screenExitRecipe.appearances;
+/**
+ * How far a bare exit overhangs the header gutter so that its drawn mark, not its transparent frame, starts on it. Since
+ * titles start at the gutter (2027-01-01) a mark 14 further in read as a second margin above them; the frame alignment of
+ * 2026-10-21 stood over centred titles. `glyph` is the 24-grid icon's drawn size. A plate's frame is visible: 0.
+ */
+export function resolveScreenExitOverhang(kind: ScreenExitKind, appearance: ScreenExitAppearance, frame: number, glyph: number): number {
+  if (appearance === "plate") return 0;
+  const inkStart = kind === "back" ? 9 : 6;
+  return Math.max(0, (frame - glyph) / 2 + glyph * inkStart / 24);
+}
 export function validateScreenExit(exit: Readonly<{ kind: string; label: string }>, hasLeading: boolean) {
   if (exit.kind !== "back" && exit.kind !== "close") throw new TypeError("Screen exit kind must be back or close");
   if (!exit.label.trim()) throw new TypeError("Screen exit needs a localized accessible label");
@@ -931,6 +967,19 @@ const notificationRowGeometry = {
 } as const;
 export const notificationRowRecipe = {
   ...notificationRowGeometry,
+  /** An unread row is found by its ground, before its dot or weight is read (2027-01-01). Half the selected tint, so the two never look alike. */
+  unreadBackground: themeColor("surfaceSelected", 0.5),
+  /**
+   * 2027-01-01 user decision: who and what first. The actor is the one 600 run in the sentence, the time follows it in
+   * the quiet ink, and the kind sits on the portrait. Unread is the ground alone for the eye; the dot, the bold sentence
+   * and the visible "unread" said the same thing three more times. Assistive tech still hears `unreadLabel`, and
+   * forced-colors, which drops the ground, draws `forcedColorsMark`.
+   */
+  actorFontWeight: fontWeight.semibold,
+  timeTone: "subtle",
+  detailLines: 1,
+  badge: { size: 22, glyph: 12, ringWidth: 2, offset: -3 },
+  forcedColorsMark: { width: 3 },
   // Virtualized inboxes provide the section boundary; the shared row owns the text-aligned separator.
   separatorInsetStart: notificationRowGeometry.paddingInline + notificationRowGeometry.avatarSize + notificationRowGeometry.gap,
   interaction: { disabledOpacity: opacity.disabled, pressedOpacity: opacity.pressed },
@@ -959,8 +1008,8 @@ export const profileSummaryRecipe = Object.freeze({
   }),
   /**
    * ProfileScreen `editPlacement="summary"` draws the edit action first in the summary's action row. A framed small
-   * button reads as the card's own action; the below-summary placement keeps its ghost button (2026-10-15 utilverse
-   * account decision: the edit action belongs inside the profile card).
+   * button reads as the card's own action; the below-summary placement draws the same tone across the
+   * width (2027-01-01; as bare text it did not read as a button).
    */
   editAction: Object.freeze({ tone: "secondary", size: "small" } as const),
 });

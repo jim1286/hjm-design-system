@@ -1,7 +1,9 @@
-import { AvatarSlotContext } from "./internal/avatar-slot.js";
+import { notificationRowRecipe } from "@hjmds/design-contracts/screen-patterns";
+import { AvatarMaxSizeContext, AvatarSlotContext, PortraitSizeContext } from "./internal/avatar-slot.js";
 import { IdentityAction } from "./internal/identity-action.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
 import { FilledSlotContext } from "./internal/filled-slot.js";
+import { resolveNativeCardLift } from "./internal/card-lift.js";
 import { PressableSurface, resolvePressTarget, type PressMotion } from "./internal/pressable-surface.js";
 import { ListItemLeadingContext, ListItemMotionContext, type ListItemMotion } from "./internal/slot-contexts.js";
 import { FrameContentContext, noFrameEdges, resolveFrameContent, resolveFrameEdges, RowFrameEdgesContext, SurfaceFrameContext, type FrameEdges } from "./internal/surface-frame.js";
@@ -11,10 +13,9 @@ import { steadySize, useContainerWidth, useMeasureBeforePaint } from "./internal
 import { resolveCurrentLabelStyle, resolveCurrentRowStyle } from "./internal/selection-treatment.js";
 import { resolveDensityDefault } from "@hjmds/design-contracts/components/design-system-provider";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
-import { resolveAvatarInitials, type AvatarFallbackContext } from "@hjmds/design-contracts/avatar-fallback";
+import { resolveAvatarInitials, resolveAvatarTint, type AvatarFallbackContext } from "@hjmds/design-contracts/avatar-fallback";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { GlyphAppearanceProvider, IconInkProvider } from "./internal/glyph-appearance.js";
-import { notificationRowRecipe } from "@hjmds/design-contracts/screen-patterns";
 import { control, fontWeight, glyph, overlayMotion, opacity as opacityScale, radius, spacing, stroke, type TextVariant } from "@hjmds/design-contracts/foundations";
 import {
   resolveDescriptionListColumnCount,
@@ -38,7 +39,9 @@ import {
 } from "@hjmds/design-contracts/components/tag";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import type { ListRowPrivateProps } from "./internal/list-row-private.js";
-import { cardRecipe, type CardTextSize } from "@hjmds/design-contracts/components/card";
+import { NotificationGround, NotificationSentence } from "./internal/notification-parts.js";
+import { ScreenBodyInsetContext } from "./internal/screen-body-inset.js";
+import { cardRecipe, resolveCardRadius, type CardTextSize } from "@hjmds/design-contracts/components/card";
 import {
   imageRecipe,
   nativeResizeModes,
@@ -59,7 +62,7 @@ import {
   type ResolvedTimelineItemDescriptor,
   type TimelineItemDescriptor,
 } from "@hjmds/design-contracts/components/timeline";
-import { surfaceGeometry, surfaceRecipe } from "@hjmds/design-contracts/recipes/base";
+import { surfaceGeometry } from "@hjmds/design-contracts/recipes/base";
 import { avatarRecipe, resolveAvatarInitialsTextVariant, resolveAvatarSize, skeletonRecipe, validateAvatarPresentation, type AvatarFrame, type AvatarShape, type AvatarSize, type CornerAccessoryPlacement } from "@hjmds/design-contracts/recipes";
 import {
   accordionRecipe,
@@ -80,6 +83,7 @@ import {
   type CounterBadgeTone,
   type CounterBadgeVariant,
   resolveBadgeCategoryColor,
+  resolveStatusSurface,
   validateListRowTrailingAccessory,
   validateListRowCompletion,
   resolveListRowTextSteps,
@@ -136,6 +140,7 @@ import Equal from "lucide-react-native/icons/equal";
 import Quote from "lucide-react-native/icons/quote";
 import { ChevronGlyph, LucideGlyph } from "./internal/lucide-glyph.js";
 import { RaisedSurfaceContext } from "./internal/raised-surface.js";
+import { useGroundFill } from "./internal/surface-fill.js";
 import {
   Surface,
   Text,
@@ -192,7 +197,15 @@ export function Badge({
     variant,
     palette: theme.palette.theme,
   });
-  const contentColor = category?.content ?? resolveColorReference(outlined ? presentation.outlineContent : presentation.content, theme.palette);
+  const soft = variant === "soft";
+  // null: `strong` stays the solid plate in `soft` too (badgeRecipe.soft).
+  const softSurface = soft ? badgeRecipe.soft.surfaces[tone] : null;
+  const contentColor = category?.content ?? resolveColorReference(
+    softSurface !== null
+      ? (tone === "neutral" ? badgeRecipe.soft.neutralInk : presentation.outlineContent)
+      : outlined ? presentation.outlineContent : presentation.content,
+    theme.palette,
+  );
   const iconContext = { color: contentColor, size: metrics.iconSize, strokeWidth: badgeRecipe.iconStrokeWidth };
   const borderReference = variant === "outline" ? presentation.border ?? variantPresentation.borderFallback : null;
   const borderColor = category
@@ -210,7 +223,9 @@ export function Badge({
           alignItems: "center",
           backgroundColor: outlined
             ? "transparent"
-            : category?.background ?? resolveColorReference(presentation.background, theme.palette),
+            : category?.background ?? (softSurface !== null
+              ? resolveStatusSurface(softSurface, theme.environment.theme, theme.palette)
+              : resolveColorReference(presentation.background, theme.palette)),
           borderColor,
           borderRadius: theme.tokens.radius[badgeRecipe.radius],
           borderWidth: hasBorder ? badgeRecipe.borderWidth : 0,
@@ -225,13 +240,13 @@ export function Badge({
       ]}
     >
       {leading === undefined ? null : (
-        <IconInkProvider color={contentColor}><View
+        <GlyphAppearanceProvider color={contentColor} size={metrics.iconSize}><IconInkProvider color={contentColor}><View
           accessibilityElementsHidden
           accessible={false}
           importantForAccessibility="no-hide-descendants"
         >
           {typeof leading === "function" ? leading(iconContext) : leading}
-        </View></IconInkProvider>
+        </View></IconInkProvider></GlyphAppearanceProvider>
       )}
       <Text
         accessible={false}
@@ -241,7 +256,7 @@ export function Badge({
         // natural width the label plus the glyph overran the pill and its parent (2026-10-23 flex audit).
         style={[
           {
-            fontWeight: badgeRecipe.fontWeight,
+            fontWeight: soft ? badgeRecipe.soft.fontWeight : badgeRecipe.fontWeight,
             color: contentColor,
             flexShrink: 1,
           },
@@ -251,9 +266,9 @@ export function Badge({
         {label}
       </Text>
       {trailing === undefined ? null : (
-        <IconInkProvider color={contentColor}><View accessibilityElementsHidden accessible={false} importantForAccessibility="no-hide-descendants">
+        <GlyphAppearanceProvider color={contentColor} size={metrics.iconSize}><IconInkProvider color={contentColor}><View accessibilityElementsHidden accessible={false} importantForAccessibility="no-hide-descendants">
           {typeof trailing === "function" ? trailing(iconContext) : trailing}
-        </View></IconInkProvider>
+        </View></IconInkProvider></GlyphAppearanceProvider>
       )}
     </View>
   );
@@ -291,7 +306,7 @@ export function Tag({
     ...(tone === undefined ? {} : { tone }),
     ...(variant === undefined ? {} : { variant }),
   });
-  const presentation = resolveTagPresentation(descriptor.tone, theme.palette, descriptor.variant);
+  const presentation = resolveTagPresentation(descriptor.tone, theme.palette, descriptor.variant, theme.environment.theme);
   const outlined = descriptor.variant === "outline";
   // Strong shares the outline capsule geometry; only the border and text strength differ.
   const capsule = outlined || descriptor.variant === "strong";
@@ -409,8 +424,8 @@ export function Card({
   ...props
 }: CardProps) {
   const surfaceTone = selected ? cardRecipe.selectedTone : tone;
-  const cornerRadius = radiusProp ?? surfaceRecipe[surfaceTone].radius;
   const { environment, tokens, colors } = useHjmNativeTheme();
+  const cornerRadius = radiusProp === undefined ? resolveCardRadius(tokens.radius) : tokens.radius[radiusProp];
   if (onActivate && !accessibilityLabel?.trim()) {
     throw new TypeError("Interactive Card requires accessibilityLabel");
   }
@@ -467,7 +482,7 @@ export function Card({
       // The line is what says "selected", so `bordered={false}` does not take it away.
       {...(selected ? { bordered: true } : borderedProp === undefined ? {} : { bordered: borderedProp })}
       padding="none"
-      radius={cornerRadius}
+      {...(radiusProp === undefined ? {} : { radius: radiusProp })}
       {...(onActivate ? {} : { accessibilityLabel, accessibilityHint })}
       {...(onActivate && !split ? { layoutStyle: { flexGrow: 1 } } : layoutStyle === undefined ? {} : { layoutStyle })}
       tone={surfaceTone}
@@ -479,7 +494,7 @@ export function Card({
         style={{
           overflow: "hidden",
           flexGrow: 1,
-          borderRadius: tokens.radius[cornerRadius],
+          borderRadius: cornerRadius,
           ...(backgroundMedia ? { flex: 1, justifyContent: "flex-end" } as const : {}),
         }}
       >
@@ -801,7 +816,7 @@ export function ListRow({
   ...forwarded
 }: ListRowProps) {
   assertNoRemovedStyleProps("ListRow", forwarded, ["titleStyle","descriptionStyle"]);
-  const { hjmTitleEmphasis, hjmTitle, hjmMeta, hjmUnreadLabel, ...props } = forwarded as typeof forwarded & ListRowPrivateProps;
+  const { hjmSentence, hjmSpokenUnread, hjmSpokenMeta, hjmUnread, hjmPortrait, ...props } = forwarded as typeof forwarded & ListRowPrivateProps;
   const theme = useHjmNativeTheme();
   if (leadingIcon && leadingProp) throw new TypeError("ListRow takes either leading or leadingIcon, not both");
   const leading = leadingIcon ? <ListRowLeadingIconMark icon={leadingIcon} danger={tone === "danger"} /> : leadingProp;
@@ -840,7 +855,7 @@ export function ListRow({
   const metrics = listRowRecipe.density[density];
   // The first and last row of a list in a card overlap their own padding with the card's: the two added up to a gap
   // nearly three times the sides' (2026-12-23 iOS captures). The row keeps its height and target.
-  const frameEdges = useContext(RowFrameEdgesContext), inFrame = useContext(SurfaceFrameContext) !== null;
+  const frameEdges = useContext(RowFrameEdgesContext), inFrame = useContext(SurfaceFrameContext) !== null, screenGutter = useContext(ScreenBodyInsetContext);
   const frameOverlap = {
     ...(inFrame && frameEdges.top > 0 ? { marginTop: -Math.min(frameEdges.top, metrics.paddingVertical) } : {}),
     ...(inFrame && frameEdges.bottom > 0 ? { marginBottom: -Math.min(frameEdges.bottom, metrics.paddingVertical) } : {}),
@@ -862,19 +877,18 @@ export function ListRow({
   const selectionMark = selectedProp === undefined ? null : listRowRecipe.selectionMark;
   const resolvedMetadata = titleMetadata;
   const resolvedTrailingLabel = trailingLabel ?? trailingText;
-  // The NotificationItem status·time caption and unread mark are row content; a pressable row announces only this
-  // composed name, so omitting them hid the read state from screen readers (found 2026-10-23).
+  // A pressable row announces only this composed name, so the NotificationItem state has to be in it (found 2026-10-23).
   const composedLabel = accessibilityLabel ?? [
     title,
-    hjmUnreadLabel,
+    hjmSpokenUnread,
     metadataLabel,
     description,
-    hjmMeta,
+    hjmSpokenMeta,
     resolvedTrailingLabel,
   ].filter(Boolean).join(", ");
   const visualState = {
     direction: theme.environment.direction,
-    minHeight: description || hjmMeta ? metrics.twoLineMinHeight : metrics.oneLineMinHeight,
+    minHeight: description ? metrics.twoLineMinHeight : metrics.oneLineMinHeight,
     opacity: disabled ? listRowRecipe.states.disabledOpacity : 1,
   } as const;
   // `leadingSize` was declared by the recipe but unbound, so consumers rebuilt
@@ -886,12 +900,12 @@ export function ListRow({
   // trailing check replaced (listRowRecipe.selectionMark, 2026-12-08), so the full recipe padding is the inset again.
   const leadingRadius = listRowRecipe.leadingShapes[leadingShape];
   // Also the profile command's box, so the text starts where an indented separator does (40 + gap); its hitSlop keeps 44.
-  const leadingFrameSize = leadingSize === "large" ? avatarRecipe.sizes.large : listRowRecipe.leadingSize;
+  const leadingFrameSize = hjmPortrait ? notificationRowRecipe.avatarSize : leadingSize === "large" ? avatarRecipe.sizes.large : listRowRecipe.leadingSize;
   const leadingFrameStyle = {
     alignItems: "center",
     height: leadingFrameSize,
     justifyContent: "center",
-    overflow: "hidden",
+    overflow: hjmPortrait ? "visible" : "hidden",
     width: leadingFrameSize,
     ...(leadingRadius === null ? {} : { borderRadius: theme.tokens.radius[leadingRadius] }),
   } as const satisfies ViewStyle;
@@ -930,6 +944,12 @@ export function ListRow({
     </Animated.View>;
   }
   const titleFloor = trailingText ? resolveListRowTitleFloor(title) * theme.tokens.typography[textVariants.title].fontSize * theme.textScaling.scale : 0;
+  const titleText = {
+    color: resolveColorReference(completed ? listRowRecipe.completed.titleColor : listRowRecipe.tones[tone].titleColor, theme.palette),
+    flexShrink: 1,
+    fontWeight: listRowRecipe.title.fontWeight,
+    ...(completed ? { textDecorationLine: listRowRecipe.completed.titleDecoration } : {}),
+  } as const satisfies TextStyle;
   const rowContent = (
     <>
       {leading && !leadingAction ? (
@@ -941,7 +961,7 @@ export function ListRow({
           importantForAccessibility={interactive ? "no-hide-descendants" : "auto"}
           style={[leadingFrameStyle, leadingStyle]}
         >
-          {leading}
+          <AvatarMaxSizeContext.Provider value={leadingFrameSize}>{leading}</AvatarMaxSizeContext.Provider>
         </View>
         </GlyphAppearanceProvider>
       ) : null}
@@ -959,20 +979,16 @@ export function ListRow({
             titleRowStyle,
           ]}
         >
+          {hjmSentence ? <NotificationSentence sentence={hjmSentence.content} time={hjmSentence.time} lines={titleLines} variant={textVariants.title}
+            style={{ ...titleText, fontWeight: fontWeight.regular }} spoken={interactive ? undefined : [title, hjmSpokenUnread, hjmSpokenMeta].filter(Boolean).join(", ")} /> : (
           <Text
-            style={[
-              {
-                color: resolveColorReference(completed ? listRowRecipe.completed.titleColor : listRowRecipe.tones[tone].titleColor, theme.palette),
-                flexShrink: 1,
-                fontWeight: hjmTitleEmphasis === "regular" ? fontWeight.regular : listRowRecipe.title.fontWeight,
-                ...(completed ? { textDecorationLine: listRowRecipe.completed.titleDecoration } : {}),
-              },
-            ]}
+            style={titleText}
             variant={textVariants.title}
             {...(titleLines === undefined ? {} : { numberOfLines: titleLines })}
           >
-            {hjmTitle ?? title}
+            {title}
           </Text>
+          )}
           {resolvedMetadata === undefined ? null : (
             <View
               accessible={interactive ? false : undefined}
@@ -996,14 +1012,6 @@ export function ListRow({
             ))}
           </Text>
         ) : null}
-        {hjmMeta ? (hjmUnreadLabel ? (
-          <View style={{ alignItems: "center", flexDirection: "row", gap: notificationRowRecipe.contentGap }}>
-            <Text variant="caption" tone="muted">{hjmMeta}</Text>
-            <View accessible accessibilityRole="image" accessibilityLabel={hjmUnreadLabel} testID="hjm-unread-dot"
-              style={{ backgroundColor: theme.colors.contentBrand, borderRadius: notificationRowRecipe.unreadSize / 2, flexShrink: 0,
-                height: notificationRowRecipe.unreadSize, width: notificationRowRecipe.unreadSize }} />
-          </View>
-        ) : <Text variant="caption" tone="muted">{hjmMeta}</Text>) : null}
       </View>
       {trailingText || trailing ? (
         <View
@@ -1052,6 +1060,8 @@ export function ListRow({
       ) : null}
     </>
   );
+  // What is left of the screen gutter beyond the row. A card keeps the ground inside itself.
+  const unreadGround = hjmUnread ? <NotificationGround bleed={inFrame ? 0 : Math.max(0, screenGutter - metrics.paddingHorizontal)} /> : null;
   const rowStyle: StyleProp<ViewStyle> = [
     minimumTargetStyle,
     {
@@ -1090,6 +1100,7 @@ export function ListRow({
       style={rowStyle}
     >
       {({ pressed }) => <>
+        {separateActions ? null : unreadGround}
         {/* Inset from the row's bled edges with its own corner, so it reads as this row and not as a grey band. */}
         {pressed ? <View testID="hjm-list-row-pressed" pointerEvents="none" style={{
           position: "absolute", top: 0, bottom: 0,
@@ -1109,6 +1120,7 @@ export function ListRow({
       accessible={accessibilityLabel === undefined ? undefined : true}
       style={rowStyle}
     >
+      {separateActions ? null : unreadGround}
       {rowContent}
     </View>
   );
@@ -1132,7 +1144,8 @@ export function ListRow({
         layoutStyle,
       ]}
     >
-      {leadingAction && leading ? <GlyphAppearanceProvider color={leadingInk} size={listRowRecipe.leadingIcon.glyph.size}><View style={{ paddingStart: metrics.paddingHorizontal, flexShrink: 0 }}><View ref={leadingRef} onLayout={measureLeading}><IdentityAction action={leadingAction} visibleSize={leadingFrameSize}>{leading}</IdentityAction></View></View></GlyphAppearanceProvider> : null}
+      {unreadGround}
+      {leadingAction && leading ? <GlyphAppearanceProvider color={leadingInk} size={listRowRecipe.leadingIcon.glyph.size}><View style={{ paddingStart: metrics.paddingHorizontal, flexShrink: 0 }}><View ref={leadingRef} onLayout={measureLeading}><IdentityAction action={leadingAction} visibleSize={leadingFrameSize}><AvatarMaxSizeContext.Provider value={leadingFrameSize}>{leading}</AvatarMaxSizeContext.Provider></IdentityAction></View></View></GlyphAppearanceProvider> : null}
       {main}
       {trailingAction ? <View
         style={[
@@ -1165,6 +1178,8 @@ type AvatarBaseProps = Readonly<{
   /** Product image host (e.g. Expo disk caching), without changing the avatar frame. */
   renderImage?: (props: AvatarImageRenderProps) => ReactNode;
   initials?: string;
+  /** Stable public id that picks the plate colour of initials, so a renamed member keeps it. Omitted, the name picks. */
+  tintSeed?: string;
   renderFallback?: (context: AvatarFallbackContext) => ReactNode;
   /**
    * A step from avatarRecipe.sizes (`xxsmall` 22 … `xlarge` 64), or points for existing callers. Numbers below the
@@ -1198,6 +1213,7 @@ export function Avatar({
   renderImage,
   name,
   initials,
+  tintSeed,
   renderFallback,
   size: sizeProp = avatarRecipe.defaults.size,
   shape = avatarRecipe.defaults.shape,
@@ -1209,11 +1225,11 @@ export function Avatar({
   layoutStyle,
 }: AvatarProps) {
   const slot = useContext(AvatarSlotContext);
-  const size = slot ?? resolveAvatarSize(sizeProp);
+  const portrait = useContext(PortraitSizeContext);
+  const maxSize = useContext(AvatarMaxSizeContext);
+  const size = slot ?? portrait ?? Math.min(resolveAvatarSize(sizeProp), maxSize ?? Number.POSITIVE_INFINITY);
   validateAvatarPresentation({ shape, frame, accessoryPlacement });
-  const { palette, tokens } = useHjmNativeTheme();
-  // Same colors and initials step as Web (avatarRecipe); Native previously used brand 12pt initials.
-  const initialsColor = resolveColorReference(avatarRecipe.content, palette);
+  const { palette, tokens, environment } = useHjmNativeTheme();
   const initialsVariant = resolveAvatarInitialsTextVariant(size);
   const sourceKey = source === undefined ? "none" : resolveImageSourceKey(source);
   const [failedSource, setFailedSource] = useState<string | null>(null);
@@ -1237,6 +1253,9 @@ export function Avatar({
   };
   // Without a name or initials (decorative, or a member who has not set one) only the frame shows, or the product fallback.
   const fallback = !name?.trim() && !initials?.trim() ? null : resolveAvatarInitials(name ?? "", initials);
+  const tint = fallback === null || renderFallback ? null : resolveAvatarTint(environment.theme, tintSeed ?? name ?? initials ?? "");
+  // A photo covers the plate once it has loaded; artwork with transparent areas keeps the plain frame.
+  const tinted = tint !== null && frame !== "none" && slot === null && (source === undefined || failed);
   const mediaAccessibility = decorative
     ? { accessible: false as const }
     : { accessible: true as const, accessibilityLabel, accessibilityRole: "image" as const };
@@ -1245,7 +1264,7 @@ export function Avatar({
   // Rounded follows the nearest design profile like Asset; circle keeps its geometry.
   const cornerRadius = shape === "rounded" ? tokens.radius.md : radius.full;
   const fallbackNode = renderFallback?.({ size, decorative: true }) ?? (fallback === null ? null
-    : <Text align="center" style={{ color: initialsColor }} variant={initialsVariant} emphasis={avatarRecipe.initialsWeight}>{fallback}</Text>);
+    : <Text align="center" style={{ color: tinted ? tint.content : resolveColorReference(avatarRecipe.content, palette) }} variant={initialsVariant} emphasis={avatarRecipe.initialsWeight}>{fallback}</Text>);
   // Outward overhang, as Asset/IconTile; `0 -` keeps a zero offset positive.
   const offset = 0 - avatarRecipe.accessory.offset;
   const avatarNode = (
@@ -1256,8 +1275,8 @@ export function Avatar({
       <View
         style={{
           alignItems: "center",
-          backgroundColor: frameRecipe.background ? resolveColorReference(frameRecipe.background, palette) : "transparent",
-          borderColor: frameRecipe.border ? resolveColorReference(frameRecipe.border, palette) : "transparent",
+          backgroundColor: tinted ? tint.background : frameRecipe.background ? resolveColorReference(frameRecipe.background, palette) : "transparent",
+          borderColor: tinted ? "transparent" : frameRecipe.border ? resolveColorReference(frameRecipe.border, palette) : "transparent",
           borderWidth: frameRecipe.borderWidth,
           borderRadius: cornerRadius,
           height: size,
@@ -1949,7 +1968,7 @@ export function CounterBadge({
     throw new TypeError("CounterBadge dot requires an accessibilityLabel");
   }
   // A zero count hides the badge, but must not change its Hook call order.
-  const { colors } = useHjmNativeTheme();
+  const { colors } = useHjmNativeTheme(), ground = useGroundFill();
   const visibleLabel = formatCounterBadgeCount(count, max);
   if (visibleLabel === null) return null;
   const presentation = {
@@ -1974,7 +1993,7 @@ export function CounterBadge({
           {
             alignSelf: "flex-start",
             backgroundColor: presentation[tone].background,
-            borderColor: ring.border === null ? "transparent" : colors.bg,
+            borderColor: ring.border === null ? "transparent" : ground,
             borderRadius: radius.full,
             borderWidth: ring.borderWidth,
             height: edge,
@@ -1996,7 +2015,7 @@ export function CounterBadge({
           alignItems: "center",
           alignSelf: "flex-start",
           backgroundColor: presentation[tone].background,
-          borderColor: variant === "floating" ? colors.bg : "transparent",
+          borderColor: variant === "floating" ? ground : "transparent",
           borderRadius: radius.full,
           borderWidth: variant === "floating" ? 2 : 0,
           justifyContent: "center",
@@ -2043,7 +2062,8 @@ export function List(listProps: ListProps) {
     ...props
   } = listProps;
   assertNoRemovedStyleProps("List", props, ["style"]);
-  const { colors, environment, tokens } = useHjmNativeTheme();
+  const theme = useHjmNativeTheme();
+  const { colors, environment, tokens } = theme;
   const raised = useContext(RaisedSurfaceContext);
   const items = Children.toArray(children);
   const separatorContract = listRecipe.separators[separator];
@@ -2056,9 +2076,31 @@ export function List(listProps: ListProps) {
   const nested = frame !== null && appearance in listRecipe.nestedAppearance;
   const touching = frame !== null && appearance !== "grouped" ? resolveFrameEdges(frameContent, listProps) : noFrameEdges;
   const motion = useContext(ListItemMotionContext);
-  const edge = card && !nested
+  // A `filled` list is a card beside other cards, so it has their corner and lift; `grouped` lies on the canvas and only clips.
+  const lift = appearance === "filled" && !nested ? resolveNativeCardLift(theme, raised) : null;
+  const edge = card && !nested && !lift?.separates
     ? cardEdge(colors[raised ? card.raisedBackground : card.background], raised ? colors.surface : colors.bg, card.edge === null ? null : colors[card.edge])
     : null;
+  const rows = items.map((item, index) => (
+    <ListItem
+      key={isValidElement(item) && item.key !== null ? item.key : `hjm-list-${index}`}
+      borderColor={colors.border}
+      separator={index < items.length - 1 ? separatorContract : null}
+      // Items that are not the ListMotion's rows one for one have no place in its plan.
+      motion={motion && (motion.length === items.length ? motion[index]! : { raised: false, line: null })}
+      frameEdges={{ top: index === 0 ? touching.top : 0, bottom: index === items.length - 1 ? touching.bottom : 0 }}
+    >
+      {item}
+    </ListItem>
+  ));
+  // A card clips its rows to its corner, so it keeps at least the row surface bleed as inline padding
+  // (listRecipe.appearances); a plain list lets rows bleed into the host's inset (2026-10-17).
+  const clip = card && !nested ? {
+    borderRadius: resolveCardRadius(tokens.radius),
+    overflow: "hidden" as const,
+    paddingHorizontal: card.paddingInline,
+    paddingVertical: card.paddingBlock,
+  } : null;
   return (
     <View
       {...props}
@@ -2067,8 +2109,6 @@ export function List(listProps: ListProps) {
       style={[
         {
           direction: environment.direction,
-          // A grouped or filled list clips to its rounded card, so it keeps at least the row surface bleed as inline
-          // padding (listRecipe.appearances); a plain list lets rows bleed into the host's inset (2026-10-17).
           // Inside a card the list has no frame of its own; only a host without padding still needs its insets.
           ...(card && nested
             ? {
@@ -2077,32 +2117,20 @@ export function List(listProps: ListProps) {
               }
             : card
             ? {
-                // A card of its ground's colour (a raised overlay's `surface`, or a canvas equal to `surface`) draws the
-                // hairline edge instead of a grey fill (listRecipe.appearances rationale, cardEdge).
+                // Where the lift cannot be seen, a card of its ground's colour draws the hairline edge instead of a grey
+                // fill (listRecipe.appearances rationale, cardEdge).
                 backgroundColor: colors[raised ? card.raisedBackground : card.background],
                 ...(edge ? { borderColor: edge, borderWidth: stroke.subtle } : {}),
-                borderRadius: tokens.radius[card.radius],
-                overflow: "hidden" as const,
-                paddingHorizontal: card.paddingInline,
-                paddingVertical: card.paddingBlock,
+                ...(lift ? { borderRadius: resolveCardRadius(tokens.radius) } : clip),
               }
             : {}),
         },
+        lift?.style,
         layoutStyle,
       ]}
     >
-      {items.map((item, index) => (
-        <ListItem
-          key={isValidElement(item) && item.key !== null ? item.key : `hjm-list-${index}`}
-          borderColor={colors.border}
-          separator={index < items.length - 1 ? separatorContract : null}
-          // Items that are not the ListMotion's rows one for one have no place in its plan.
-          motion={motion && (motion.length === items.length ? motion[index]! : { raised: false, line: null })}
-          frameEdges={{ top: index === 0 ? touching.top : 0, bottom: index === items.length - 1 ? touching.bottom : 0 }}
-        >
-          {item}
-        </ListItem>
-      ))}
+      {/* Clipping cuts off a view's own shadow on iOS, so the lifted card clips one level in. */}
+      {lift ? <View style={clip}>{rows}</View> : rows}
     </View>
   );
 }

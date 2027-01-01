@@ -1,7 +1,7 @@
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
 import { withAlpha } from "@hjmds/design-contracts/colors";
 import { easing, motion, radius as radiusTokens } from "@hjmds/design-contracts/foundations";
-import { fieldRecipe, resolveFieldFrameState } from "@hjmds/design-contracts/recipes/base";
+import { fieldRecipe, resolveFieldFrameState, resolveFieldInsideLabelColor, resolveFieldInsideRadius } from "@hjmds/design-contracts/recipes/base";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Platform, View } from "react-native";
 import { FieldErrorRevealContext, FieldInvalidContext } from "./slot-contexts.js";
@@ -111,24 +111,43 @@ export function singleLineEditorLineHeight(lineHeight) {
  * height and inset, and the state ring. Nothing inside it adds a divider or a second border (2026-12-23). Put `ring`
  * last inside the element that takes `style`; that element must not clip.
  */
-export function useFieldControlFrame({ focused = false, invalid = false, minHeight = fieldRecipe.minHeight, radius = "md", background, paddingHorizontal = fieldRecipe.paddingHorizontal, } = {}) {
+export function useFieldControlFrame({ focused = false, invalid = false, minHeight = fieldRecipe.minHeight, radius = "md", background, paddingHorizontal = fieldRecipe.paddingHorizontal, inside = false, } = {}) {
     const { colors, environment, tokens } = useHjmNativeTheme();
     const fieldInvalid = useContext(FieldInvalidContext);
-    const state = resolveFieldFrameState({ focused, invalid: invalid || fieldInvalid });
+    const isInvalid = invalid || fieldInvalid;
+    const state = resolveFieldFrameState({ focused, invalid: isInvalid });
+    // A shape the caller chose keeps its corner, and a larger size its wider inset.
+    const corner = inside && radius === "md" ? resolveFieldInsideRadius(tokens.radius) : tokens.radius[radius];
     return {
         style: {
             alignItems: "center",
             backgroundColor: background ?? colors[fieldRecipe.variants.surface.background],
             borderColor: colors[fieldRecipe.states.idle.border],
-            borderRadius: tokens.radius[radius],
+            borderRadius: corner,
             borderWidth: fieldRecipe.borderWidth,
             direction: environment.direction,
             flexDirection: "row",
-            minHeight,
-            paddingHorizontal,
+            minHeight: inside ? Math.max(minHeight, fieldRecipe.inside.minHeight) : minHeight,
+            paddingHorizontal: inside && paddingHorizontal === fieldRecipe.paddingHorizontal ? fieldRecipe.inside.paddingHorizontal : paddingHorizontal,
+            ...(inside ? { paddingVertical: fieldRecipe.inside.paddingVertical } : {}),
         },
-        ring: _jsx(FieldStateRing, { color: colors[state.border], state: state, restWidth: fieldRecipe.borderWidth, radius: tokens.radius[radius], offset: -fieldRecipe.borderWidth }),
+        ring: _jsx(FieldStateRing, { color: colors[state.border], state: state, restWidth: fieldRecipe.borderWidth, radius: corner, offset: -fieldRecipe.borderWidth }),
+        labelColor: colors[resolveFieldInsideLabelColor({ focused, invalid: isInvalid })],
+        /** An affix's 44 target lies over the frame's border and padding; within them it drew a taller frame. */
+        affixMargin: -(fieldRecipe.borderWidth + (inside ? fieldRecipe.inside.paddingVertical : 0)),
     };
+}
+/**
+ * The label line over the value, between the affixes of a frame that took `inside`. The line is drawn only: the editor
+ * or the trigger already carries the label as its accessible name, and reading it here said it twice.
+ */
+export function FieldInsideColumn({ label, color, required = false, intrinsic = false, children }) {
+    const { textVariant, fontWeight } = fieldRecipe.inside.label;
+    return _jsxs(View, { style: { flexGrow: 1, flexShrink: 1, flexBasis: intrinsic ? "auto" : 0, minWidth: 0 }, children: [_jsxs(Text, { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", fontRole: "ui", variant: textVariant, style: { color, fontWeight }, children: [label, required ? " *" : ""] }), children] });
+}
+/** A press on the label, the padding or a decorative affix goes to the editor; buttons inside keep their own press. */
+export function fieldFramePress(enabled, editor) {
+    return enabled ? { onStartShouldSetResponder: () => true, onResponderRelease: () => editor.current?.focus() } : {};
 }
 /**
  * How far a trailing action's target passes the frame's inset. Its glyph sits in the middle of a 36–44 target, so a

@@ -18,12 +18,12 @@ it("guards pending presses and restores updated confirmed counts; entity changes
  act(() => tree!.update(view("a", 20))); expect(tree!.root.findByType(AnimatedStatistic).props.value).toBe(11); await act(async () => fail(new Error("failed"))); expect(tree!.root.findByType(AnimatedStatistic).props.value).toBe(20); expect(tree!.root.findByType(Button).props.selected).toBe(false);
  act(() => tree!.root.findByType(Button).props.onPress()); act(() => tree!.update(view("b", 2))); await act(async () => fail(new Error("old"))); expect(tree!.root.findAll(n => n.props.accessibilityRole === "alert")).toHaveLength(0);
 });
-it.each(["ripple", "ribbon", "burst"] as const)("starts %s host animation only for entering selection", effect => {
+it.each([["ripple", 0], ["ribbon", 0], ["burst", 1]] as const)("starts %s host animation only for entering selection", (effect, plays) => {
  const view = (selected: boolean, reduced = false, active = true) => <HjmNativeProvider reducedMotion={reduced}><ToggleFeedbackButton entityId="a" state={{ selected, count: selected ? 11 : 10 }} effect={effect} active={active} locale="ko-KR" labels={labels} onSelectedChange={() => undefined} /></HjmNativeProvider>;
  const started = () => startedAnimatedTimings.filter(item => item.duration === toggleFeedbackRecipe.duration).length;
- const before = started(); act(() => { tree = create(view(false)); }); expect(started()).toBe(before); act(() => tree!.update(view(true))); expect(started()).toBe(before + 1); act(() => tree!.update(view(false))); expect(started()).toBe(before + 1);
- act(() => tree!.update(view(true, true))); expect(started()).toBe(before + 1); act(() => tree!.update(view(true, false))); expect(started()).toBe(before + 1);
- act(() => tree!.update(view(false, false, false))); act(() => tree!.update(view(true, false, false))); expect(started()).toBe(before + 1);
+ const before = started(); act(() => { tree = create(view(false)); }); expect(started()).toBe(before); act(() => tree!.update(view(true))); expect(started()).toBe(before + plays); act(() => tree!.update(view(false))); expect(started()).toBe(before + plays);
+ act(() => tree!.update(view(true, true))); expect(started()).toBe(before + plays); act(() => tree!.update(view(true, false))); expect(started()).toBe(before + plays);
+ act(() => tree!.update(view(false, false, false))); act(() => tree!.update(view(true, false, false))); expect(started()).toBe(before + plays);
 });
 it("clears SVG host transients on background and does not replay on foreground", () => {
  const listeners: ((state: string) => void)[] = [], setNativeProps = vi.fn();

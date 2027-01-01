@@ -14,10 +14,12 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import GripVertical from "lucide-react-native/icons/grip-vertical";
 import { control, glyph } from "@hjmds/design-contracts/foundations";
 import { reorderIntent, validateItems } from "@hjmds/design-contracts/components/interaction-adapters";
+import { sortableRecipe } from "@hjmds/design-contracts/components/sortable";
 import { IconButton } from "./actions.js";
 import { ChevronGlyph, LucideGlyph } from "./internal/lucide-glyph.js";
 import { useHjmNativeTheme } from "./provider.js";
-/** What ./sortable gets from react-native-sortables 1.11: what it passes to it, and that library's own defaults. */
+import { useHaptics } from "./internal/haptics.js";
+/** The shared reorder recipe, and for the rest react-native-sortables 1.11's own defaults, which ./sortable keeps. */
 const engine = {
     /** Held this long, within `slop` of where it went down, a press picks the row up; an earlier move stays the list's scroll. */
     holdMs: 200,
@@ -26,12 +28,12 @@ const engine = {
     dragDistance: 5,
     /** How far past the middle a row must go to change places, at most half the row it passes. */
     swapSlack: 5,
-    liftMs: 120,
-    settleMs: 200,
-    shiftMs: 300,
+    liftMs: sortableRecipe.pickUp,
+    settleMs: sortableRecipe.drop,
+    shiftMs: sortableRecipe.shift,
     easing: Easing.inOut(Easing.quad),
-    liftedScale: 1.1,
-    othersOpacity: 0.5,
+    liftedScale: sortableRecipe.liftedScale,
+    othersOpacity: sortableRecipe.othersOpacity,
     shadow: { color: "black", opacity: 0.2, radius: 5 },
     /** Above what follows the list while a row is dragged over it. */
     layer: 2,
@@ -158,15 +160,16 @@ function createRowDrag(ids) {
     };
     const place = () => {
         if (!drag)
-            return;
+            return false;
         const { id } = drag;
         const at = order.indexOf(id);
         const to = resolvePlace(drag.tops, at, heightOf(id), drag.middle + drag.dy);
         if (to === at)
-            return;
+            return false;
         order.splice(at, 1);
         order.splice(to, 0, id);
         slide(id);
+        return true;
     };
     // Layout moves the row along when one above it changes its height; the finger has not moved.
     const follow = () => { if (drag)
@@ -211,6 +214,7 @@ function createRowDrag(ids) {
             snapX.setValue(handle.width / 2 - from.x);
             snapY.setValue(-touchY);
             Animated.timing(lift, { toValue: 1, duration: engine.liftMs, easing: engine.easing, useNativeDriver: true }).start();
+            host?.feel();
         },
         move(id, finger) {
             if (drag?.id !== id)
@@ -225,7 +229,8 @@ function createRowDrag(ids) {
             drag.dy = dy;
             fingerX.setValue(dx);
             follow();
-            place();
+            if (place())
+                host?.feel();
         },
         /** The finger left or the system took the touch: the library drops the row where it is in both cases. */
         release(id, finger) {
@@ -297,7 +302,8 @@ function Rows({ items, onCancel, onRedraw, ...list }) {
     const { sortable, onMove } = list;
     const [dragged, setDragged] = useState(null);
     const [drag] = useState(() => createRowDrag(items.map(item => item.id)));
-    useLayoutEffect(() => { drag.setHost({ move: setDragged, drop: (id, to) => onMove(id, to, "drag") }); }, [drag, onMove]);
+    const haptics = useHaptics();
+    useLayoutEffect(() => { drag.setHost({ feel: () => haptics("selection"), move: setDragged, drop: (id, to) => onMove(id, to, "drag") }); }, [drag, haptics, onMove]);
     useLayoutEffect(() => () => { if (drag.abandon() === "moved")
         onCancel(); }, [drag, onCancel]);
     const putBack = useCallback(() => {

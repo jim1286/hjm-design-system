@@ -1,7 +1,8 @@
 import { useId, useRef, useState } from "react";
 import { HjmProvider } from "@hjmds/react/provider";
-import { hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
-import { profileOptions, profileCopy } from "../../../shared/design-profile";
+import { profileCopy } from "../../../shared/design-profile";
+import { productDesignOptions } from "../../../shared/product-design";
+import { previewProfiles } from "./preview-profiles";
 import { Tabs, TabPanel } from "@hjmds/react/navigation";
 import { SegmentedControl } from "@hjmds/react/selection";
 import { CodeBlock } from "@hjmds/react/code-block";
@@ -20,11 +21,11 @@ export function CommandRecordsPreview(props: CommandRecordsProps) {
   const [phase, setPhase] = useState(props.initialStatus ?? "idle");
   const [failNext, setFailNext] = useState(false);
   const [copyError, setCopyError] = useState(!!props.copyFailed);
-  const profile = profileOptions[themeIndex]!, current = commandRecords.find(item => item.id === selected)!;
+  const profile = productDesignOptions[themeIndex]!, current = commandRecords.find(item => item.id === selected)!;
   const busy = phase === "pending";
   const refreshRef = useRef<HTMLButtonElement>(null);
   const copyRef = useRef<HTMLButtonElement>(null);
-  return <HjmProvider designProfile={hjmDesignPresets[profile.id]} style={{ paddingBlock: "var(--hjm-space-lg)" }}><Container size="reading" gutter="compact"><Section title={copy.title} description={copy.description}><Stack gap="md">
+  return <HjmProvider designProfile={previewProfiles[profile.id]} style={{ paddingBlock: "var(--hjm-space-lg)" }}><Container size="reading" gutter="compact"><Section title={copy.title} description={copy.description}><Stack gap="md">
     <SegmentedControl label={copy.display} presentation="pills" value={display} onValueChange={setDisplay} items={[{ value: "wrap", label: copy.wrap }, { value: "scroll", label: copy.scroll }]} />
     <Tabs id={id} label={copy.panels} items={commandRecords} value={selected} onValueChange={value => { setSelected(value); setCopyError(false); }} renderPanels={false} panelMode="dynamic" activationMode="manual" />
     {/* Keep the source/copy action mounted across tab changes: a transition key
@@ -37,8 +38,8 @@ export function CommandRecordsPreview(props: CommandRecordsProps) {
     <Button ref={refreshRef} loading={busy} onClick={() => setPhase("pending")}>{phase === "failed" ? copy.retry : copy.refresh}</Button>
     <Text tone="muted">{copy.fixture}</Text>
     <PreviewTools>
-      <SegmentedControl label={profileCopy.choose} presentation="pills" size="small" value={profile.id} onValueChange={value => setThemeIndex(profileOptions.findIndex(option => option.id === value))}
-        items={profileOptions.map(option => ({ value: option.id, label: option.label }))} />
+      <SegmentedControl label={profileCopy.choose} presentation="pills" size="small" value={profile.id} onValueChange={value => setThemeIndex(productDesignOptions.findIndex(option => option.id === value))}
+        items={productDesignOptions.map(option => ({ value: option.id, label: option.label }))} />
       <PreviewToolButton disabled={!busy} onClick={event => {
         // Move only focus owned by the response button, before disabling it.
         // loading already guards refresh activation while keeping that target focusable.

@@ -13,7 +13,7 @@
 ## 언제 쓰나
 
 구독·북마크·좋아요에서 선택 요청과 실제 인원 수의 실패 복구, 국소 모션이 함께 필요할 때 쓴다.
-단순 선택은 Button.selected, 프로필 카드가 필요하면 FollowProfileCard, 전체 축하는 Celebration을 고른다.
+하트 하나만 필요하면 [LikeButton](../components/like-button.md), 단순 선택은 Button.selected, 프로필 카드가 필요하면 FollowProfileCard, 전체 축하는 Celebration을 고른다.
 Web의 counter는 기존 AnimatedStatistic과 같은 `@number-flow/react`, Native의 도형은 기존 `react-native-svg`를 사용한다.
 
 ## 구성 요소
@@ -22,7 +22,7 @@ Web의 counter는 기존 AnimatedStatistic과 같은 `@number-flow/react`, Nativ
 | --- | --- | --- |
 | ToggleFeedbackButton | counted selection·실제 mutation·실패 복구 | [Button](../components/button.md) |
 | AnimatedStatistic | 확인된 수 또는 pending 제안 수의 전환 | [Statistic](../components/statistic.md) |
-| SVG/제품 아이콘 슬롯 | ripple/ribbon/burst의 국소 시각 반응 | [선택 반응 계약](../../toggle-feedback.md) |
+| 하트/제품 아이콘 슬롯 | burst의 국소 시각 반응, 그 밖에는 상태만 | [선택 반응 계약](../../toggle-feedback.md) |
 
 ## 배치
 
@@ -36,7 +36,7 @@ Web의 counter는 기존 AnimatedStatistic과 같은 `@number-flow/react`, Nativ
 | --- | --- | --- | --- |
 | 바깥 틀 | Stack | 카드·상세 본문 안 | gap=sm (`spacing.sm`, 12px) |
 | 행동·수치 | Button · AnimatedStatistic | inline 행, 부족하면 wrap | gap=md (`spacing.md`, 16px), 수치 compact |
-| 아이콘 | 기본 Lucide(ripple `bell`·ribbon `bookmark`·burst `heart`, `toggleFeedbackLucideNames`) / icon / renderIcon | 버튼 leading | glyph=24px, effect=40px, 중심 유지 |
+| 아이콘 | burst의 Lucide `heart`(`dangerFill` 빨강) / icon / renderIcon | 버튼 leading | glyph=24px, effect=40px, 중심 유지 |
 | 오류 | Text | 안내 영역 가로·세로 중앙 | 임의 상단 여백 없음 |
 
 ## 흐름과 상태
@@ -49,9 +49,9 @@ Web의 counter는 기존 AnimatedStatistic과 같은 `@number-flow/react`, Nativ
 | 상태 | 모습 | 포커스·알림 |
 | --- | --- | --- |
 | 기본 | 실제 selected와 인원, 초기 선택에는 장식 없음 | 기존 Button 선택/키보드 계약 |
-| 진행 중 | 제안 선택·수치, 버튼 내부 로딩·중복 잠금 | 선택 시만 국소 모션 |
+| 진행 중 | 제안 선택·수치, 스피너 없이 중복 누름만 차단 | 보조 기술에 진행 중 이름과 busy 전달 |
 | 실패 | confirmed 상태·중앙 오류 | Web alert / Native assertive, 같은 행동으로 재시도 |
-| 해제 | selected 해제·인원 감소 | burst/ripple/ribbon 재생 없음 |
+| 해제 | selected 해제·인원 감소 | burst 재생 없음 |
 | 환경 정지 | 최종 아이콘과 실제 수치 | reducedMotion·active=false·백그라운드에서 장식 제거 |
 
 모션은 `motion.slow` 320ms이며 Web/Native 모두 React 프레임 state를 만들지 않는다.
@@ -62,7 +62,7 @@ Web의 counter는 기존 AnimatedStatistic과 같은 `@number-flow/react`, Nativ
 ```tsx
 // Web
 import { ToggleFeedbackButton } from "@hjmds/react/toggle-feedback";
-<ToggleFeedbackButton entityId={channel.id} state={confirmedSubscription} effect="ripple"
+<ToggleFeedbackButton entityId={channel.id} state={confirmedSubscription}
   locale={locale} labels={subscriptionLabels} renderIcon={renderBrandBell}
   onSelectedChange={async selected => {
     const confirmed = await api.setSubscription(channel.id, selected);
@@ -81,6 +81,6 @@ import { ToggleFeedbackButton } from "@hjmds/react-native/toggle-feedback";
   }} />;
 ```
 
-북마크는 같은 API에 `effect="ribbon"`을 준다. 실제 실행 예제는
+구독·북마크는 `effect` 없이 제품 아이콘을 준다(`ripple`·`ribbon`은 폐기 예정). 실제 실행 예제는
 Web `showcase/web/src/patterns/toggle-feedback-preview.tsx`, Native `showcase/native/src/toggle-feedback-preview.tsx`다.
 예시 callback은 명시적 fixture이며 제품 서버나 기기 성능 검증이 아니다. 예제의 "다음 요청 실패시키기"는 구성 아래 "미리보기 도구" 묶음의 예제 전용 도구이며 제품 화면 요소가 아니다.

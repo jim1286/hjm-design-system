@@ -15,6 +15,9 @@ export const ContentBelowContext = createContext<boolean | undefined>(undefined)
 /** Set by a `scroll="content"` screen, whose scroller belongs to its body, so that scroller can answer instead. */
 export const ContentBelowReporterContext = createContext<((below: boolean) => void) | null>(null);
 
+/** Same owner: how far that scroller has moved, for the screen's title (`screenHeaderRecipe.titleAway`). */
+export const BodyOffsetReporterContext = createContext<((y: number) => void) | null>(null);
+
 export type ContentBelowTracker = Readonly<{
   onViewport: (height: number) => void;
   onContent: (height: number) => void;
@@ -51,12 +54,12 @@ export function useContentBelowTracker(report: ((below: boolean) => void) | null
 }
 
 /**
- * The scrolling content dissolving into the ground just above a pinned bar. A sibling of the bar's content, placed
+ * The scrolling content dissolving into the ground just above a pinned bar, or (`edge="top"`) just under the header. A sibling of the bar's content, placed
  * outside its top edge by `gap`, the blank distance between the scroller's lower edge and the bar. Drawn with
  * react-native-svg, the one gradient every consumer already installs (required peer): expo-linear-gradient is
  * declared by one app only and Reanimated is missing in another.
  */
-export function ScrollEdgeFade({ visible, color, gap = 0, testID }: Readonly<{ visible: boolean; color: string; gap?: number; testID?: string }>) {
+export function ScrollEdgeFade({ visible, color, gap = 0, edge = "bottom", testID }: Readonly<{ edge?: "top" | "bottom"; visible: boolean; color: string; gap?: number; testID?: string }>) {
   const { environment } = useHjmNativeTheme();
   const id = `hjm-edge-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const [opacity] = useState(() => new Animated.Value(visible ? 1 : 0));
@@ -70,9 +73,9 @@ export function ScrollEdgeFade({ visible, color, gap = 0, testID }: Readonly<{ v
   const { height } = bottomCtaRecipe.fade;
   return (
     <Animated.View testID={testID} pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={{ position: "absolute", top: -(height + gap), left: 0, right: 0, height, opacity }}>
+      style={{ position: "absolute", top: edge === "top" ? 0 : -(height + gap), left: 0, right: 0, height, opacity }}>
       <Svg width="100%" height={height}>
-        <Defs><LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+        <Defs><LinearGradient id={id} x1="0" y1={edge === "top" ? "1" : "0"} x2="0" y2={edge === "top" ? "0" : "1"}>
           <Stop offset="0" stopColor={color} stopOpacity={0} />
           <Stop offset="1" stopColor={color} stopOpacity={1} />
         </LinearGradient></Defs>

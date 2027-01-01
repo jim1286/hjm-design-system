@@ -15,6 +15,32 @@ export declare function resolveContentTransition(preset?: ContentTransitionPrese
     translateY: number;
     scale: number;
 };
+/**
+ * ContentTransition `preset="stamp"`: the content comes down on its place and stops dead, as a postmark or a seal does. It
+ * is not a `ContentTransitionPreset`: a design profile must not choose it for every content change, only the product for a
+ * moment it confirms. Numbers from Diairy's stampThump (1.35, -12deg, 320 ms); Unairplane's stamp falls from 2 after 120 ms.
+ * It is solid at 62.5% of the way down, before it lands.
+ */
+export declare const stampTransition: {
+    readonly fromScale: 1.35;
+    readonly tiltDeg: -12;
+    readonly duration: 320;
+    readonly easing: "exit";
+    readonly solidAt: 0.625;
+};
+export type StampTransitionOptions = Readonly<{
+    /** Size it comes down from, above 1. Default 1.35. */
+    fromScale?: number;
+    /** Turn it comes down with, in degrees. Default -12. */
+    tiltDeg?: number;
+    /** Wait before it comes down, out of sight (a page still opening). Default 0. */
+    delayMs?: number;
+}>;
+export declare function resolveStampTransition(options?: StampTransitionOptions): Readonly<{
+    fromScale: number;
+    tiltDeg: number;
+    delayMs: number;
+}>;
 /** Both rectangles must be measured in the same physical viewport coordinates.
  * Router shared-element IDs are not a substitute for a local overlay's geometry. */
 export type TransitionRect = Readonly<{

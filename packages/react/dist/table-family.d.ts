@@ -2,8 +2,8 @@ import { type CSSProperties, type ReactNode } from "react";
 import type { ColorReference } from "@hjmds/design-contracts/color-references";
 import { type ComparisonRow, type DataTableCellHeat, type DataTableCellTone, type LineScoreTeam, type MatrixCell } from "@hjmds/design-contracts/components/data-table";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
-/** Recipe colors resolve through the provider's CSS variables so a theme switch repaints without re-rendering (same as Chart). */
-export declare function tableCssColor(reference: ColorReference): string;
+/** The shared recipe colour mapping, kept under its published name. */
+export declare const tableCssColor: (reference: ColorReference) => string;
 export type TableHeatColors = Readonly<{
     high: string;
     low: string;

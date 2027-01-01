@@ -32,7 +32,15 @@ export type EmptyStateAlign = "center" | "upper";
 export type EmptyStateProps = Omit<ViewProps, "children" | "style"> & Readonly<{
     title?: string;
     description?: string;
+    /** Product artwork at its own size. For a Lucide glyph pass `icon` instead. */
     illustration?: ReactNode;
+    /** One glyph on the shared pale brand disc; gets its size and colour from HJM (`<Icon>` or a Lucide component). */
+    icon?: (glyph: Readonly<{
+        size: number;
+        color: string;
+    }>) => ReactNode;
+    /** First use only: one or two example rows showing what will stand here. Hidden from assistive tech and input. */
+    preview?: ReactNode;
     action?: ReactNode;
     density?: keyof typeof emptyStateRecipe.density;
     align?: EmptyStateAlign;
@@ -42,7 +50,7 @@ export type EmptyStateProps = Omit<ViewProps, "children" | "style"> & Readonly<{
     /** Canonical layout-only placement. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-export declare function EmptyState({ title, description, illustration, action, density, align, announcement, accessibilityLabel, titleRole, layoutStyle, ...props }: EmptyStateProps): import("react").JSX.Element;
+export declare function EmptyState({ title, description, illustration, icon, preview, action, density, align, announcement, accessibilityLabel, titleRole, layoutStyle, ...props }: EmptyStateProps): import("react").JSX.Element;
 export type ResultIconRenderProps = Readonly<{
     status: ResultStatus;
     color: string;
@@ -160,7 +168,10 @@ export type ToastSafeAreaInsets = Readonly<{
     end?: number;
 }>;
 export type ToastRegionProps = Readonly<{
-    /** Optional renderer from the toast-liquid subpath. Requires top placement and one visible slot. */
+    /**
+     * Optional renderer from the toast-liquid subpath. Requires top placement and one visible slot.
+     * @deprecated Leave it out (2027-01-01): the standard Toast replaces the liquid one.
+     */
     presentationAdapter?: ToastPresentationAdapter;
     /** Host modal ownership: hide and pause announcements without creating a second queue. */
     occluded?: boolean;

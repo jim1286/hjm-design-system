@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it } from "vitest";
-import { defineHjmDesignProfile, hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
+import { defineHjmDesignProfile } from "@hjmds/design-contracts/design-profile";
 import { HjmProvider } from "../src/provider.js";
 import { Heading } from "../src/heading.js";
 import { Text } from "../src/layout.js";
@@ -21,7 +21,7 @@ it("translates family roles through titles, card bodies, controls and the portal
       <Text fontRole="code" data-testid="code">const value = 1;</Text><Text fontRole="ui" data-testid="ui">Action hint</Text>
       <Text as="div" fontRole="reading"><Card title="Card title" description="Card body"><TextField label="Draft" defaultValue="retained" /><Button>Action</Button></Card></Text>
       <Dialog open onOpenChange={() => {}} title="Dialog title" closeLabel="Close"><Text>Dialog body</Text></Dialog>
-      <HjmProvider designProfile={hjmDesignPresets.neutral}><Text data-testid="reset">Reset</Text></HjmProvider>
+      <HjmProvider designProfile={defineHjmDesignProfile()}><Text data-testid="reset">Reset</Text></HjmProvider>
     </HjmProvider>));
     const family = (selector: string) => getComputedStyle(document.querySelector(selector)!).fontFamily;
     expect(host.querySelector(".hjm-heading")!.tagName).toBe("H4");
@@ -36,7 +36,7 @@ it("translates family roles through titles, card bodies, controls and the portal
     expect(family(".hjm-button")).toBe("Arial");
     expect(family(".hjm-dialog__title")).toBe("Georgia");
     expect(family(".hjm-dialog .hjm-text")).toBe("Palatino");
-    // The neutral preset restores the default UI stack, bundled Pretendard since 2026-10-17 (Inter was never loaded).
+    // An empty profile restores the default UI stack, bundled Pretendard since 2026-10-17 (Inter was never loaded).
     expect(family('[data-testid="reset"]')).toContain("Pretendard");
   } finally { await act(() => root.unmount()); host.remove(); }
 });

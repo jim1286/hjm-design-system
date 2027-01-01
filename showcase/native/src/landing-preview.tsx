@@ -7,7 +7,6 @@ import { Button } from "@hjmds/react-native/actions";
 import { TextField } from "@hjmds/react-native/inputs";
 import { Sheet } from "@hjmds/react-native/overlays";
 import { Collapsible } from "@hjmds/react-native/collapsible";
-import { EffectSurface } from "@hjmds/react-native/effect-surface";
 import { List, ListRow } from "@hjmds/react-native/data-display";
 import { landingCopy as copy, normalizeLandingNote } from "../../shared/landing-pattern";
 import { ScrollView, type TextInput, type View } from "react-native";
@@ -27,7 +26,7 @@ export function LandingPreview(){
   catch{setError(true);input.current?.focus();}
  };
  // Hero 24 → sections 20 → features 18: the display sizes (40/32) were removed on 2026-10-17 ("글자 너무 커").
- return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingVertical:spacing.lg}}><Container><Stack gap="xxl"><EffectSurface descriptor={{layers:["mesh","grain"],seed:"landing",active:false}}><Surface padding="xl"><Stack gap="lg"><Text tone="muted">{copy.eyebrow}</Text><Heading level="level3" semanticLevel={1}>{copy.title}</Heading><Text>{copy.intro}</Text><Button ref={topTrigger} onPress={()=>start(topTrigger.current)}>{copy.cta}</Button></Stack></Surface></EffectSurface>
+ return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingVertical:spacing.lg}}><Container><Stack gap="xxl"><Surface padding="xl"><Stack gap="lg"><Text tone="muted">{copy.eyebrow}</Text><Heading level="level3" semanticLevel={1}>{copy.title}</Heading><Text>{copy.intro}</Text><Button ref={topTrigger} onPress={()=>start(topTrigger.current)}>{copy.cta}</Button></Stack></Surface>
  <Stack gap="md"><Heading level="level4" semanticLevel={2}>{copy.preview}</Heading>{saved?<PatternStatus announceOnMount>{copy.saved}</PatternStatus>:null}<List label={copy.preview}>{notes.map(note=><ListRow key={note.id} title={note.text}/>)}</List></Stack>
  <Stack gap="lg"><Heading level="level4" semanticLevel={2}>{copy.featureTitle}</Heading><Grid columns={{compact:1,medium:3}} gap={{compact:"lg"}}>{copy.features.map(feature=><Stack key={feature.title} gap="xs"><Heading level="level5" semanticLevel={3}>{feature.title}</Heading><Text>{feature.body}</Text></Stack>)}</Grid></Stack>
  <Stack gap="sm"><Heading level="level4" semanticLevel={2}>{copy.faqTitle}</Heading>{copy.faqs.map(item=><Collapsible key={item.id} trigger={item.question}><Text>{item.answer}</Text></Collapsible>)}</Stack>

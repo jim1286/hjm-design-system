@@ -37,7 +37,7 @@ export declare const timerRecipe: {
         /** Same track and tones as circular Progress; the timer's arc ends are round (Progress keeps butt ends). */
         readonly track: Readonly<{
             source: "theme";
-            key: "surfaceAlt";
+            key: "surfaceSelected";
             alpha?: number;
         }>;
         readonly tones: {

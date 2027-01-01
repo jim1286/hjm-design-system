@@ -11,8 +11,7 @@
 ## 언제 쓰나
 
 원본 크기를 아는 사진·차트 이미지를 로드 전에 자리를 잡아 두고, 실패해도 의미를 잃지 않게 보여 줄 때 쓴다.
-로드 완료 순간 격자 마스크로 드러내려면 `GridReveal`로 감싸고, Native에서 사진을 크게 넘겨 보며
-확대하려면 `ImageViewer`를 연다.
+Native에서 사진을 크게 넘겨 보며 확대하려면 `ImageViewer`를 연다.
 
 ## 쓰지 않을 때
 
@@ -30,7 +29,7 @@
 | 이름 | 역할 | Web | Native |
 | --- | --- | --- | --- |
 | `Image` | 기본 | `@hjmds/react`, `/display` | `@hjmds/react-native`, `/data-display` |
-| `GridReveal` | 확장 — 로드 완료 시 4×4 마스크 연출(optional) | `/grid-reveal` | `/grid-reveal` |
+| `GridReveal` | 지원 중단 예정(4×4 마스크 연출). 새로 쓰지 않고 `Image`만 쓴다 | `/grid-reveal` | `/grid-reveal` |
 | `ImageViewer` | 확장 — 전체 화면 넘겨 보기·확대 | `/image-viewer` (개발 소스) | `/image-viewer` (optional) |
 | `ImageViewerCore` | 워클릿을 실을 수 없는 호스트용 `ImageViewer` | 없음 | `/image-viewer-core` (optional) |
 | `ImageViewerTrigger` | 확장 — 사진을 눌러 `ImageViewer` 열기 | `/image-viewer` | `/image-viewer` (optional) |

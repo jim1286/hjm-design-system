@@ -1,8 +1,8 @@
 "use client";
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
 import { ButtonSizeContext } from "./internal/button-size.js";
-import { buttonRecipe, resolveButtonDepth, } from "@hjmds/design-contracts/recipes/base";
-import { iconButtonRecipe, linkRecipe, validateIconButtonElevation, } from "@hjmds/design-contracts/recipes";
+import { buttonRecipe, resolveButtonDepth, resolveDefaultButtonShape, } from "@hjmds/design-contracts/recipes/base";
+import { iconButtonRecipe, linkRecipe, resolveDefaultIconButtonShape, validateIconButtonElevation, } from "@hjmds/design-contracts/recipes";
 import { Children, useContext, forwardRef, } from "react";
 import { Check } from "lucide";
 import { DesignProfileContext, classNames } from "./internal.js";
@@ -15,7 +15,7 @@ function useButtonSize(size) {
 }
 function useButtonPaint(tone, size, suppliedShape, suppliedAppearance) {
     const profile = useContext(DesignProfileContext);
-    const shape = suppliedShape ?? profile?.controls?.button?.shape ?? buttonRecipe.defaults.shape;
+    const shape = suppliedShape ?? profile?.controls?.button?.shape ?? resolveDefaultButtonShape(profile?.tokens.radius);
     const appearance = suppliedAppearance ?? profile?.controls?.button?.appearance ?? buttonRecipe.defaults.appearance;
     const depth = resolveButtonDepth(appearance, tone, size);
     const side = tone === "secondary" ? "var(--hjm-color-border-control)" : tone === "outline" ? "var(--hjm-color-border)" : tone === "danger" ? "var(--hjm-color-danger-fill)" : "var(--hjm-color-primary)";
@@ -54,7 +54,7 @@ export const Button = forwardRef(function Button({ tone = buttonRecipe.defaults.
     const content = _jsxs(_Fragment, { children: [_jsxs("span", { className: "hjm-button__content", children: [leading, completion ? _jsxs("span", { style: { display: "inline-grid", minWidth: 0 }, children: [_jsx("span", { "aria-hidden": "true", className: "hjm-button__label", style: { gridArea: "1 / 1", visibility: "hidden" }, children: idleLabel }), _jsx("span", { "aria-hidden": "true", className: "hjm-button__label", style: { gridArea: "1 / 1", visibility: "hidden" }, children: doneLabel }), _jsx("span", { className: "hjm-button__label", "data-progress": showDone ? "done" : undefined, style: { gridArea: "1 / 1", alignSelf: "center" }, children: showDone ? doneLabel : idleLabel }, showDone ? "done" : "idle")] }) : _jsx("span", { className: "hjm-button__label", children: children }), trailing] }), loading ? _jsx("span", { className: "hjm-button__loading-indicator", "aria-hidden": "true", children: _jsx("span", { className: "hjm-button__spinner" }) }) : null] });
     return (_jsx("button", { ...props, 
         // The cap lives in the recipe, not in the stylesheet: one number, one place.
-        style: { ...paintStyle, ...(hitSlop === undefined ? {} : { "--hjm-button-hit-slop": `${hitSlop}px` }), ...style, ...layoutStyle }, ref: ref, type: type, className: classNames("hjm-button", className), "data-tone": tone, "data-size": size, "data-shape": shape, "data-appearance": appearance, "data-raised": depth > 0 || undefined, "data-full-width": fullWidth || undefined, "data-align": align, "data-press-motion": pressMotion === "none" ? "none" : undefined, "data-edge": edge, ...(selected === undefined ? {} : { "data-selected": selected, "aria-pressed": selected }), "data-state": loading ? "loading" : unavailable ? "disabled" : "idle", "aria-busy": loading || undefined, "aria-disabled": unavailable || undefined, disabled: disabled && !loading, onClick: handleClick, children: depth > 0 ? _jsx("span", { className: "hjm-button__face", children: content }) : content }));
+        style: { ...paintStyle, ...(hitSlop === undefined ? {} : { "--hjm-button-hit-slop": `${hitSlop}px` }), ...style, ...layoutStyle }, ref: ref, type: type, className: classNames("hjm-button", className), "data-tone": tone, "data-size": size, "data-shape": shape, "data-appearance": appearance, "data-raised": depth > 0 || undefined, "data-full-width": fullWidth || undefined, "data-align": align, "data-press-motion": pressMotion === "none" ? "none" : undefined, "data-edge": edge, ...(selected === undefined ? {} : { "data-selected": selected, "aria-pressed": selected }), "data-state": loading ? "loading" : unavailable ? "disabled" : "idle", "aria-busy": loading || props["aria-busy"], "aria-disabled": unavailable || undefined, disabled: disabled && !loading, onClick: handleClick, children: depth > 0 ? _jsx("span", { className: "hjm-button__face", children: content }) : content }));
 });
 export const ButtonLink = forwardRef(function ButtonLink({ href, disabled = false, tone = buttonRecipe.defaults.tone, size: sizeProp, shape: suppliedShape, appearance: suppliedAppearance, fullWidth = false, align = buttonRecipe.defaults.align, leading, trailing, edge, pressMotion = buttonRecipe.defaults.pressMotion, layoutStyle, children, className, style, onClick, onAuxClick, tabIndex, renderAnchor, ...props }, ref) {
     const size = useButtonSize(sizeProp);
@@ -95,8 +95,13 @@ export const ButtonLink = forwardRef(function ButtonLink({ href, disabled = fals
     };
     return renderAnchor ? renderAnchor(anchorProps) : _jsx("a", { ...anchorProps });
 });
-export const IconButton = forwardRef(function IconButton({ label, tone = iconButtonRecipe.defaults.tone, size = iconButtonRecipe.defaults.size, hitSlop, shape = iconButtonRecipe.defaults.shape, selected, loading = false, edge, elevation = iconButtonRecipe.elevation.default, pressMotion = buttonRecipe.defaults.pressMotion, disabled, onClick, type = "button", className, children, layoutStyle, style, ...props }, ref) {
+function useIconButtonShape(supplied) {
+    const profile = useContext(DesignProfileContext);
+    return supplied ?? resolveDefaultIconButtonShape(profile?.tokens.radius);
+}
+export const IconButton = forwardRef(function IconButton({ label, tone = iconButtonRecipe.defaults.tone, size = iconButtonRecipe.defaults.size, hitSlop, shape: suppliedShape, selected, loading = false, edge, elevation = iconButtonRecipe.elevation.default, pressMotion = buttonRecipe.defaults.pressMotion, disabled, onClick, type = "button", className, children, layoutStyle, style, ...props }, ref) {
     validateIconButtonElevation(elevation, tone);
+    const shape = useIconButtonShape(suppliedShape);
     // Preserve a focusable disabled action (e.g. a Carousel boundary).
     const ariaDisabled = props["aria-disabled"] === true || props["aria-disabled"] === "true";
     const unavailable = disabled === true || loading || ariaDisabled;
@@ -110,9 +115,10 @@ export const IconButton = forwardRef(function IconButton({ label, tone = iconBut
     };
     return (_jsx("button", { ...props, style: { ...(hitSlop === undefined ? {} : { "--hjm-button-hit-slop": `${hitSlop}px` }), ...style, ...layoutStyle }, ref: ref, type: type, className: classNames("hjm-icon-button", className), "data-tone": tone, "data-size": size, "data-shape": shape, "data-edge": edge, "data-press-motion": pressMotion === "none" ? "none" : undefined, "data-elevation": elevation === "none" ? undefined : elevation, ...(selected === undefined ? {} : { "data-selected": selected, "aria-pressed": selected }), "data-state": loading ? "loading" : unavailable ? "disabled" : "idle", "aria-label": label, "aria-busy": loading || undefined, "aria-disabled": unavailable || undefined, disabled: disabled, onClick: handleClick, children: loading ? _jsx("span", { className: "hjm-button__spinner", "aria-hidden": "true" }) : children }));
 });
-export const IconButtonLink = forwardRef(function IconButtonLink({ href, label, tone = iconButtonRecipe.defaults.tone, size = iconButtonRecipe.defaults.size, hitSlop, shape = iconButtonRecipe.defaults.shape, edge, pressMotion = buttonRecipe.defaults.pressMotion, current = false, disabled = false, layoutStyle, children, className, style, onClick, onAuxClick, tabIndex, renderAnchor, ...props }, ref) {
+export const IconButtonLink = forwardRef(function IconButtonLink({ href, label, tone = iconButtonRecipe.defaults.tone, size = iconButtonRecipe.defaults.size, hitSlop, shape: suppliedShape, edge, pressMotion = buttonRecipe.defaults.pressMotion, current = false, disabled = false, layoutStyle, children, className, style, onClick, onAuxClick, tabIndex, renderAnchor, ...props }, ref) {
     if (!label.trim())
         throw new TypeError("IconButtonLink label must not be empty");
+    const shape = useIconButtonShape(suppliedShape);
     const unavailable = disabled || props["aria-disabled"] === true || props["aria-disabled"] === "true";
     const activate = (callback) => (event) => {
         if (unavailable) {

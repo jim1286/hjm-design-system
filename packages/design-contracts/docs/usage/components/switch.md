@@ -96,6 +96,7 @@ presentation="row"                    큰 글자(≥1.6)
 
 ## 꼭 지킬 것
 
+- Native는 사용자가 켜고 끌 때 [Provider `haptics`](design-system-provider.md#진동-연결-native)로 `selection`을 울린다. `onCheckedChange`에서 또 울리지 않는다.
 - `label`·`description`은 i18n 키로 넣는다. 설정 항목과 문구는 제품 소유, 행 구조·색·접근성은 HJM 소유다.
 - `row`인 Switch를 다른 Pressable·button·ListRow `onPress`로 감싸지 않는다. 행 전체가 이미 하나의 switch다.
 - 기존 [ListRow](list-row.md)의 trailing control로만 둘 때는 `labelVisibility="hidden"`과 같은 `label`을 주고,

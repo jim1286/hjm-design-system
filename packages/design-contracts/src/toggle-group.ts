@@ -80,20 +80,19 @@ export const toggleGroupRecipe = {
     small: { minHeight: control.minTouchTarget, paddingHorizontal: spacing.sm, textVariant: "label" as const },
     medium: { minHeight: 44, paddingHorizontal: spacing.md, textVariant: "body" as const },
   },
-  radius: radius.md,
-  gap: spacing.xxs,
-  // chipRecipe's rule (2026-12-23): only the pressed item wears the strong outline and the heavier label. With the control
-  // outline on every item, a light gray plate was the only sign of what is on.
+  radius: radius.full,
+  gap: spacing.xs,
+  // The Chip's two plates (2027-01-01): pale brand tint at rest, solid brand when on, no lines.
   idle: {
-    background: semanticColors.canvas,
-    color: semanticColors.content.body,
-    border: semanticColors.border.default,
+    background: semanticColors.selection.background,
+    color: semanticColors.content.secondary,
+    border: semanticColors.border.none,
     fontWeight: fontWeight.medium,
   },
   pressed: {
-    background: semanticColors.selection.background,
-    color: semanticColors.selection.content,
-    border: semanticColors.selection.border,
+    background: semanticColors.action.brand.background,
+    color: semanticColors.action.brand.content,
+    border: semanticColors.border.none,
     fontWeight: fontWeight.semibold,
   },
   states: { focus: focusIndicatorContract },

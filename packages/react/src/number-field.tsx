@@ -39,6 +39,7 @@ import {
 import { classNames, composeRefs, isAriaInvalid, useControllableState } from "./internal.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { FieldError } from "./internal/field-error.js";
+import { FieldInsideStack, fieldInsideClass, isVisibleFieldLabel, pressFieldFrame } from "./internal/field-inside.js";
 import { Minus, Plus } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 
@@ -339,6 +340,43 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
     // Assistive technology hears that the given value is outside the range; the red frame and words wait for `error`.
     const outOfRange = !draftValid && isNumberFieldValueOutOfRange(descriptor);
 
+    // Between two steppers the value is centred, and a label over it would not stand on any edge of the frame.
+    const labelInside = !steppers && isVisibleFieldLabel(label);
+    const editor = (
+      <input
+        {...inputProps}
+        ref={composeRefs(inputRef, forwardedRef)}
+        id={controlId}
+        type="text"
+        role="spinbutton"
+        className={classNames(
+          "hjm-field__input",
+          "hjm-number-field__input",
+          inputClassName,
+        )}
+        value={shown}
+        inputMode={inputMode ?? defaultInputMode(min, descriptor.step)}
+        required={required}
+        disabled={disabled}
+        readOnly={readOnly}
+        aria-invalid={error || (outOfRange && !isAriaInvalid(ariaInvalid)) ? true : ariaInvalid}
+        aria-describedby={describedBy}
+        {...(error ? { "aria-errormessage": errorId } : {})}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        {...(announcedValue === null ? {} : { "aria-valuenow": announcedValue })}
+        {...(valueText === undefined ? {} : { "aria-valuetext": valueText })}
+        onChange={(event) => typeDraft(
+          event.currentTarget.value,
+          event.currentTarget.selectionStart,
+          (event.nativeEvent as InputEvent).inputType === "deleteContentForward" ? "forward" : "backward",
+        )}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+        onKeyDown={handleKeyDown}
+      />
+    );
+
     return (
       <div
         className={classNames("hjm-field", "hjm-number-field", className)}
@@ -354,11 +392,11 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
         data-invalid={hasInvalidState || undefined}
         data-value={currentValue === null ? "empty" : "filled"}
       >
-        <label className="hjm-field__label" htmlFor={controlId}>
+        {labelInside ? null : <label className="hjm-field__label" htmlFor={controlId}>
           {label}
           {required ? <span aria-hidden="true"> *</span> : null}
-        </label>
-        <div className="hjm-field__control hjm-number-field__control">
+        </label>}
+        <div className={classNames("hjm-field__control hjm-number-field__control", labelInside && fieldInsideClass)} {...(labelInside ? { onMouseDown: pressFieldFrame } : {})}>
           {steppers ? <button
             type="button"
             aria-controls={controlId}
@@ -372,38 +410,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
           >
             <LucideGlyph node={Minus} size={fieldGlyphSize} />
           </button> : null}
-          <input
-            {...inputProps}
-            ref={composeRefs(inputRef, forwardedRef)}
-            id={controlId}
-            type="text"
-            role="spinbutton"
-            className={classNames(
-              "hjm-field__input",
-              "hjm-number-field__input",
-              inputClassName,
-            )}
-            value={shown}
-            inputMode={inputMode ?? defaultInputMode(min, descriptor.step)}
-            required={required}
-            disabled={disabled}
-            readOnly={readOnly}
-            aria-invalid={error || (outOfRange && !isAriaInvalid(ariaInvalid)) ? true : ariaInvalid}
-            aria-describedby={describedBy}
-            {...(error ? { "aria-errormessage": errorId } : {})}
-            aria-valuemin={min}
-            aria-valuemax={max}
-            {...(announcedValue === null ? {} : { "aria-valuenow": announcedValue })}
-            {...(valueText === undefined ? {} : { "aria-valuetext": valueText })}
-            onChange={(event) => typeDraft(
-              event.currentTarget.value,
-              event.currentTarget.selectionStart,
-              (event.nativeEvent as InputEvent).inputType === "deleteContentForward" ? "forward" : "backward",
-            )}
-            onFocus={handleFocus}
-            onBlur={handleBlur}
-            onKeyDown={handleKeyDown}
-          />
+          {labelInside ? <FieldInsideStack label={label} required={required} htmlFor={controlId}>{editor}</FieldInsideStack> : editor}
           {steppers ? <button
             type="button"
             aria-controls={controlId}

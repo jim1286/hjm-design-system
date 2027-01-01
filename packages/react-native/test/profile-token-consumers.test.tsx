@@ -3,9 +3,10 @@ import { type ReactNode } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Pressable, TextInput, Text as NativeText, View } from "react-native";
 import { expect, it } from "vitest";
-import { defineHjmDesignProfile, hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
+import { defineHjmDesignProfile } from "@hjmds/design-contracts/design-profile";
 import { radius } from "@hjmds/design-contracts/foundations";
 import { tagDefaults, tagRecipe } from "@hjmds/design-contracts/components/tag";
+import { flatProduct } from "./fixtures/product-profile.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import { Agreement } from "../src/agreement.js";
 import { TagsInput } from "../src/tags-input.js";
@@ -22,7 +23,7 @@ import { ActivityHeatmap } from "../src/activity-heatmap.js";
 import { SavedItemsScreen } from "../src/saved-items.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-const custom = defineHjmDesignProfile({ extends: "paper", tokens: {
+const custom = defineHjmDesignProfile({ tokens: {
   radius: { sm: 3, md: 27, lg: 39, xl: 51 },
   typography: { body: { fontSize: 19, lineHeight: 30 }, bodyLarge: { fontSize: 23, lineHeight: 40 }, label: { fontSize: 17, lineHeight: 28 } },
   fontFamily: { code: ["ProductMono", "monospace"] },
@@ -31,7 +32,7 @@ const flatten = (style: unknown): Record<string, unknown> => typeof style === "f
   : Array.isArray(style) ? Object.assign({}, ...style.map(flatten)) : (style ?? {}) as Record<string, unknown>;
 const grid = { cells: Array.from({ length: 7 }, (_, index) => ({ date: `2026-10-0${index + 1}` })), todayDate: "2026-10-07", weekdayLabels: ["일", "월", "화", "수", "목", "금", "토"] as const };
 
-it("retains consent, tags and edited drafts while inherited form corners follow every theme and reset", () => {
+it("retains consent, tags and edited drafts while inherited form corners follow each product profile and reset", () => {
   let tree!: ReactTestRenderer;
   const ui = (profile: typeof custom | undefined) => <HjmNativeProvider reducedMotion textScale={1.3} direction="rtl" {...(profile ? { designProfile: profile } : {})}>
     <HjmNativeProvider>
@@ -46,7 +47,7 @@ it("retains consent, tags and edited drafts while inherited form corners follow 
     const tags = () => tree.root.findByType(TagsInput);
     act(() => tags().findByType(TextInput).props.onChangeText("입력 중인 초안"));
     act(() => tree.root.findByType(Agreement).findAllByType(Pressable)[0]!.props.onPress());
-    for (const profile of [...Object.values(hjmDesignPresets), custom, undefined]) {
+    for (const profile of [flatProduct, custom, undefined]) {
       act(() => tree.update(ui(profile)));
       const corners = profile?.tokens.radius ?? radius;
       const tagFrame = tags().findAllByType(View).find(node => flatten(node.props.style).flexWrap === "wrap")!;
@@ -80,7 +81,7 @@ it("updates actual display, collection and navigation hosts using a product prof
   for (const entry of cases) {
     let tree!: ReactTestRenderer;
     try {
-      for (const profile of [custom, hjmDesignPresets.retro, undefined]) {
+      for (const profile of [custom, flatProduct, undefined]) {
         const ui = <HjmNativeProvider reducedMotion theme="dark" textScale={1.3} direction="rtl" {...(profile ? { designProfile: profile } : {})}>{entry.node}</HjmNativeProvider>;
         act(() => { if (tree) tree.update(ui); else tree = create(ui); });
         const style = entry.select?.(tree) ?? flatten(tree.root.findAllByType(View)[0]!.props.style);
@@ -98,7 +99,7 @@ it("preserves menu selection and load actions while a product profile reaches na
     <LoadMore mode="manual" descriptor={{ state: { status: "ready", requestKey: "next" }, labels: { loadMore: "더 보기", loading: "불러오는 중", retry: "다시", complete: "끝" } }} onLoadMore={async () => {}} />
   </HjmNativeProvider>;
   try {
-    for (const profile of [custom, hjmDesignPresets.retro, undefined]) {
+    for (const profile of [custom, flatProduct, undefined]) {
       act(() => { if (tree) tree.update(ui(profile)); else tree = create(ui(profile)); });
       const corners = profile?.tokens.radius ?? radius;
       expect(tree.root.findByType(Menu).findAll(node => typeof node.type === "string").some(node => flatten(node.props.style).borderRadius === corners.lg)).toBe(true);

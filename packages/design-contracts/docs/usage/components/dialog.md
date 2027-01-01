@@ -19,7 +19,7 @@
 | --- | --- |
 | 알림 한 줄 또는 "할까요?" 확인만 받는다(삭제·나가기 확인 포함) | [AlertDialog](alert-dialog.md) — `request`로 문구·`mode`(`alert`/`confirm`)·`tone`만 넘기고 중복 확인·busy·오류를 계약이 처리 |
 | 제목·설명 아래 제품 본문(입력·선택)이 있는 짧은 작업 | **Dialog** |
-| 목록·선택지가 길거나 높이를 단계로 바꾸거나 화면 아래/옆에서 올라와야 한다 | [Sheet](sheet.md) — `placement`·`size`·`detents` |
+| 목록·선택지가 길거나 화면 아래/옆에서 올라와야 한다 | [Sheet](sheet.md) — `placement`·`size` |
 
 확인 문구와 버튼 두 개를 Dialog로 직접 조립하지 않는다. 그것은 AlertDialog다.
 
@@ -153,9 +153,9 @@ await handle.closed; // portal 제거·초점 복구 뒤. 다음 오버레이는
 | --- | --- | --- |
 | 크기 | 모서리 `radius.xl`, 테두리는 어두운 테마에서만(`dialogRecipe.content`). 폭(렌더 값): Native는 recipe 최대 폭 `small` 320 · `medium` 420 · `large` 640. Web은 `small` 28rem · `medium` 36rem · `large` 48rem이며 뷰포트 폭 − 32를 넘지 않는다. 닫기 버튼 44×44(`control.minTouchTarget`) | `src/component-recipes.ts`(`dialogRecipe`), `packages/react/src/styles.css` `.hjm-dialog*` |
 | 간격 | 화면 가장자리와 최소 `spacing.md` 16. Web: 머리 위·좌우 `spacing.lg` 20, 본문 사방 `spacing.lg` 20, footer 좌우·아래 `spacing.lg` 20, footer 버튼 간격 `spacing.xs` 8. Native: 안쪽 `small` `spacing.lg` 20 · `medium`/`large` `spacing.xl` 24, 영역 사이 `spacing.md` 16, 제목–설명 `spacing.xs` 8, 머리–닫기 `spacing.sm` 12, 버튼 간격 `spacing.xs` 8 | `packages/react/src/styles.css` `.hjm-overlay`, `packages/react-native/src/overlays.tsx`(`Dialog`, `OverlayActions`) |
-| 순서·정렬 | 화면 가운데에 뜨고 뒤는 scrim이 덮는다. 위에서 머리(제목·설명 \| 닫기) → 본문 → 행동 영역. 닫기 버튼은 머리 끝. 행동 순서는 **보조 → 주**. Web footer는 끝 정렬. Native는 두 버튼을 같은 폭으로 나란히 둔다. 버튼은 둘까지 둔다(Native `primaryAction`·`secondaryAction`). 파괴 행동은 `tone: "danger"`이지만 확인만 받는다면 [AlertDialog](alert-dialog.md)다 | 같은 파일 |
+| 순서·정렬 | 화면 가운데에 뜨고 뒤는 scrim이 덮는다. 위에서 머리(제목·설명 \| 닫기) → 본문 → 행동 영역. 닫기 버튼은 머리 끝. 행동 순서는 **보조 → 주**이고 두 버튼은 같은 폭으로 나란하다. 하나면 줄을 채운다. Web footer에 버튼이 아닌 것이 있으면 제품 배치를 둔다. 버튼은 둘까지 둔다(Native `primaryAction`·`secondaryAction`). 파괴 행동은 `tone: "danger"`이지만 확인만 받는다면 [AlertDialog](alert-dialog.md)다 | 같은 파일 |
 | 고정·스크롤 | Web은 대화상자 전체 높이가 뷰포트 − 32이고 넘치면 대화상자 안에서 스크롤한다. Native는 safe area 안의 가용 높이를 제한하고 머리 줄(제목·닫기)을 스크롤 밖에 고정한다. 설명과 본문은 함께 내부 ScrollView(`DialogFrame`)에서 전체 폭으로 스크롤하고, 행동도 스크롤 밖에 유지한다. 그래서 긴 본문을 스크롤해도 닫기에 닿는다. 본문에 남는 높이가 너무 작을 때만 카드 전체가 스크롤한다(위 키보드 설명). 목록 탐색처럼 긴 작업은 [Sheet](sheet.md)를 선택한다 | `packages/react-native/src/internal/dialog-frame.tsx` |
-| 좁은 폭·큰 글자 | Web footer는 넘치면 줄바꿈한다. Native는 `textScale ≥ 1.6`이거나 창 폭 < 480이면 버튼을 세로로 쌓고, 이때 보조가 위·주 행동이 아래다 | `packages/react-native/src/overlays.tsx` |
+| 좁은 폭·큰 글자 | 휴대폰에서도 두 버튼은 나란하다. `textScale ≥ 1.6`이거나 두 최소 폭(96)이 들어가지 않으면 세로로 쌓고 **주 행동이 위**다(2027-01-01, AlertDialog와 같은 순서) | `actionGroupRecipe.sideBySide` |
 
 ```text
 ┌ scrim ──────────────────────────────────────┐
@@ -165,11 +165,11 @@ await handle.closed; // portal 제거·초점 복구 뒤. 다음 오버레이는
 │   │ 설명 문구                          │ ┐
 │   │ ┌ 본문(제품): TextField ─────────┐ │ │ Native 스크롤 영역
 │   │ └────────────────────────────────┘ │ ┘
-│   │                    [취소] [저장]   │ ← 보조 → 주, 끝 정렬(Web), 스크롤 밖 고정
+│   │ [      취소      ][      저장     ]│ ← 보조 → 주, 같은 폭, 스크롤 밖 고정
 │   └────────────────────────────────────┘    │
 └─────────────────────────────────────────────┘
-Native, 큰 글자 또는 폭 < 480:   [      취소      ]
-                                 [      저장      ]  ← 주 행동이 아래
+큰 글자:   [      저장      ]  ← 주 행동이 위
+           [      취소      ]
 ```
 
 ## 꼭 지킬 것

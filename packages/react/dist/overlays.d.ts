@@ -71,6 +71,10 @@ export type AlertDialogProps = ModalOpenState<Readonly<{
     request: AlertDialogRequest;
     /** Product eligibility (for example a retry cooldown); cancel remains available. */
     confirmDisabled?: boolean;
+    /**
+     * The action's own glyph (trash, log out) in the tinted circle above the title. Decorative: the title says it. Left
+     * out, `danger` shows an alert mark; `null` shows none.
+     */
     icon?: ReactNode;
     size?: DialogSize;
     returnFocusRef?: React.RefObject<HTMLElement | null>;
@@ -107,11 +111,17 @@ export type SheetProps = ModalOpenState<SheetOpenChangeDetails> & Readonly<{
      * Heights the user may step between while the sheet is open, smallest
      * first. `sheetRecipe.sizes` is what the *product* opens at; this is what
      * the *user* can change afterwards.
+     * @deprecated Use `size` (2027-01-01): a Web-only step between heights that no product used. Kept until the next major.
      */
     detents?: readonly SheetDetent[];
+    /** @deprecated Use `size` (2027-01-01). */
     activeDetent?: SheetDetent;
+    /** @deprecated See `detents` (2027-01-01). */
     onDetentChange?: (detent: SheetDetent) => void;
-    /** Localized names for the handle in each direction; required with detents. */
+    /**
+     * Localized names for the handle in each direction; required with detents.
+     * @deprecated See `detents` (2027-01-01).
+     */
     detentLabels?: Readonly<{
         expand: string;
         collapse: string;
@@ -150,6 +160,8 @@ export type SheetProps = ModalOpenState<SheetOpenChangeDetails> & Readonly<{
      * start-aligned muted line under the handle (sheetRecipe.visibleTitle), the action-sheet title, as on Native.
      */
     titleVisibility?: "hidden" | "visible";
+    /** The product's own material (glass, paper) behind the content, replacing the fill, edge and shadow. The product owns contrast, as on Native. */
+    renderSurface?: () => ReactNode;
 }>;
 export declare const Sheet: import("react").ForwardRefExoticComponent<SheetProps & import("react").RefAttributes<HTMLDivElement>>;
 export type TooltipProps = OpenState<TooltipOpenChangeDetails> & Readonly<{

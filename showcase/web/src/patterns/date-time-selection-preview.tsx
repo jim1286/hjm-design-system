@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { HjmProvider } from "@hjmds/react/provider";
-import { hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
-import { profileOptions, profileCopy } from "../../../shared/design-profile";
+import { profileCopy } from "../../../shared/design-profile";
+import { productDesignOptions } from "../../../shared/product-design";
+import { previewProfiles } from "./preview-profiles";
 import { PreviewToolButton, PreviewTools } from "./preview-tools";
 import { DatePicker } from "@hjmds/react/date-picker";
 import { Select } from "@hjmds/react/forms";
@@ -14,7 +15,7 @@ import { dateTimeCopy as copy, dateTimeSelectionReducer, dateTimeSelectionDispla
 
 export function DateTimeSelectionPreview(props: DateTimeSelectionProps) {
   const [themeIndex, setThemeIndex] = useState(0);
-  const profile = profileOptions[themeIndex]!;
+  const profile = productDesignOptions[themeIndex]!;
   const [model, setModel] = useState(() => initialDateTimeSelection(props.initialStatus));
   const send = (action: DateTimeSelectionAction) => setModel(current => dateTimeSelectionReducer(current, action, props.disabled));
   const busy = model.status === "pending", locked = !!props.disabled || busy;
@@ -48,7 +49,7 @@ export function DateTimeSelectionPreview(props: DateTimeSelectionProps) {
     {model.status === "saved" ? <Notice tone="success" title={copy.saved} description={dateTimeSelectionDisplay(model.saved!)} /> : null}
     {/* Theme cycling and the deterministic service response are demo-only; they stay after the composition (SELECTION.md 조립 규칙). */}
     <PreviewTools>
-      <PreviewToolButton onClick={() => setThemeIndex(current => (current + 1) % profileOptions.length)}>{profileCopy.nextTheme}</PreviewToolButton>
+      <PreviewToolButton onClick={() => setThemeIndex(current => (current + 1) % productDesignOptions.length)}>{profileCopy.nextTheme}</PreviewToolButton>
       <PreviewToolButton disabled={!busy} onClick={event => {
         // Safari pointer activation need not focus the clicked button.
         restoreResponseFocus.current = !!event && (document.activeElement === event.currentTarget || event.detail > 0);
@@ -58,5 +59,5 @@ export function DateTimeSelectionPreview(props: DateTimeSelectionProps) {
     </PreviewTools>
   </Stack></Section></Container>;
   // The selected profile paints the whole story canvas (edge-to-edge story); block padding matches the Native host's spacing.lg.
-  return <HjmProvider designProfile={hjmDesignPresets[profile.id]} style={{ minBlockSize: "100vh", paddingBlock: "var(--hjm-space-lg)" }}>{contents}</HjmProvider>;
+  return <HjmProvider designProfile={previewProfiles[profile.id]} style={{ minBlockSize: "100vh", paddingBlock: "var(--hjm-space-lg)" }}>{contents}</HjmProvider>;
 }

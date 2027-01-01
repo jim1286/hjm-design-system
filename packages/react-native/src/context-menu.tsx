@@ -1,6 +1,6 @@
 import { cloneElement, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Animated, Pressable, View, useWindowDimensions, type AccessibilityActionEvent, type GestureResponderEvent } from "react-native";
-import { overlayMotion, resolveScrim } from "@hjmds/design-contracts/foundations";
+import { glyph, overlayMotion, resolveScrim } from "@hjmds/design-contracts/foundations";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { menuRecipe } from "@hjmds/design-contracts/recipes";
 import { screenPatternRecipe } from "@hjmds/design-contracts/screen-patterns";
@@ -11,6 +11,8 @@ import { resolveOverlayEdgeWidth, usePresentedPopup } from "./internal/overlay-m
 import { OverlayGround } from "./internal/overlay-ground.js";
 import { WindowModal } from "./internal/overlay-containment.js";
 import { useOverlayGate } from "./internal/overlay-gate.js";
+import { useHaptics } from "./internal/haptics.js";
+import { GlyphAppearanceProvider, IconInkProvider } from "./internal/glyph-appearance.js";
 
 export type NativeCanonicalContextMenuItem = Pick<ContextMenuItemDescriptor, "id" | "label" | "disabled" | "tone"> & Readonly<{ icon?: ReactNode }>;
 type HostProps = Readonly<{
@@ -63,6 +65,7 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
   const { colors, palette, tokens, environment } = useHjmNativeTheme();
   const insets = useHjmNativeSafeAreaInsets();
   const { width, height } = useWindowDimensions();
+  const haptics = useHaptics();
   const controlled = controlledOpen !== undefined;
   const [ownAnchor, setAnchor] = useState<number>();
   const anchor = controlled ? (controlledOpen ? anchorY ?? height / 2 : undefined) : ownAnchor;
@@ -83,6 +86,8 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
   useEffect(() => { if (open) { queued.current = null; stillHere.current = capture(); } }, [capture, open]);
   useEffect(() => { if (disabled) setAnchor(undefined); }, [disabled]);
   const rowHeight = 48;
+  // An empty slot keeps the labels on one line when only some rows have a glyph.
+  const hasIcons = items.some(item => Boolean(item.icon));
   const heading = title?.trim() ? title : null;
   // The title's one line, so the menu still fits on screen when it opens near the bottom.
   const titleHeight = heading ? tokens.typography[menuRecipe.title.textVariant].lineHeight + menuRecipe.title.paddingVertical * 2 : 0;
@@ -101,7 +106,7 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
   const trigger = cloneElement(children, {
     ...(controlled ? {} : {
       delayLongPress: host.delayLongPress ?? screenPatternRecipe.reactionHoldMs,
-      onLongPress: (event: GestureResponderEvent) => { host.onLongPress?.(event); if (!disabled) show(event.nativeEvent.pageY); },
+      onLongPress: (event: GestureResponderEvent) => { host.onLongPress?.(event); if (!disabled) { haptics("selection"); show(event.nativeEvent.pageY); } },
     }),
     accessibilityActions: [...(host.accessibilityActions ?? []), { name: "contextMenu", label: accessibilityLabel }],
     onAccessibilityAction: (event: AccessibilityActionEvent) => {
@@ -126,7 +131,11 @@ export function ContextMenu({ children, items, onAction, accessibilityLabel, tit
           {items.map(item => <Pressable key={item.id} accessibilityRole="menuitem" accessibilityLabel={item.label} accessibilityState={{ disabled: item.disabled ?? false }} disabled={item.disabled ?? false}
             onPress={() => { if (departedRef.current) return; queued.current = item.id; close(); }}
             style={({ pressed }) => ({ minHeight: rowHeight, flexDirection: "row", alignItems: "center", gap: tokens.spacing.sm, paddingHorizontal: tokens.spacing.md, opacity: item.disabled ? 0.5 : 1, backgroundColor: pressed ? colors.surface : "transparent" })}>
-            {item.icon ? <View style={{ width: 24, alignItems: "center" }}>{item.icon}</View> : null}
+            {hasIcons ? <View style={{ width: glyph.md, alignItems: "center" }}>
+              {item.icon && item.tone === "danger"
+                ? <GlyphAppearanceProvider color={colors.danger} size={glyph.md}><IconInkProvider color={colors.danger}>{item.icon}</IconInkProvider></GlyphAppearanceProvider>
+                : item.icon}
+            </View> : null}
             <Text tone={item.tone === "danger" ? "danger" : "body"}>{item.label}</Text>
           </Pressable>)}
         </Animated.View>

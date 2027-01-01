@@ -1,7 +1,7 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { resolveTaskChoice, resolvePasswordRules, resolvePriceOption } from "@hjmds/design-contracts/task-controls";
-import { Button, IconButton } from "./actions.js";
+import { Button } from "./actions.js";
 import { Icon } from "./supplemental-display.js";
 import { Menu } from "./overlays.js";
 import { PasswordField } from "./forms.js";
@@ -12,12 +12,12 @@ import { Stack, Text } from "./layout.js";
 import { useCompositionAction } from "./internal/use-composition-action.js";
 function ChoiceMenu(props) {
     const available = props.choices.some(choice => !choice.disabled);
-    if (props.trigger === "icon" && !available)
-        return _jsx(IconButton, { label: props.label, tone: "secondary", disabled: true, children: _jsx(Icon, { name: "chevronDown" }) });
+    const split = props.trigger === "split";
+    const disclosure = _jsx(Button, { "aria-label": props.label, className: "hjm-split-action__disclosure", pressMotion: "none", disabled: !available, children: _jsx(Icon, { name: "chevronDown", size: "sm" }) });
     if (!available)
-        return _jsx(Button, { disabled: true, children: props.label });
-    const trigger = props.trigger === "icon" ? _jsx(IconButton, { label: props.label, tone: "secondary", children: _jsx(Icon, { name: "chevronDown" }) }) : _jsx(Button, { tone: "secondary", loading: props.pending === true, children: props.label });
-    return _jsx(Menu, { presentation: "anchored", label: props.label, trigger: trigger, disabled: props.disabled, items: props.choices, selectionMode: "single", value: props.selectedId, onValueChange: () => undefined, onActionAfterDismiss: props.onChoose });
+        return split ? disclosure : _jsx(Button, { disabled: true, children: props.label });
+    const trigger = split ? disclosure : _jsx(Button, { tone: "secondary", loading: props.pending === true, children: props.label });
+    return _jsx(Menu, { presentation: "anchored", align: split ? "end" : "start", label: props.label, trigger: trigger, disabled: props.disabled, items: props.choices, selectionMode: "single", value: props.selectedId, onValueChange: () => undefined, onActionAfterDismiss: props.onChoose });
 }
 function Failure({ failed, label }) {
     return failed ? _jsx(Text, { role: "alert", tone: "danger", style: { textAlign: "center" }, children: label }) : null;
@@ -25,17 +25,18 @@ function Failure({ failed, label }) {
 export function SplitAction(props) {
     const mode = resolveTaskChoice(props.modes, props.modeId), action = useCompositionAction(props.disabled);
     const locked = props.disabled === true || action.pending;
-    // The mode menu is a chevron tool at the action's end, shared inline gap 8 (button.md); a second text button read as an unrelated action (2026-10-17 review).
-    return _jsxs(Stack, { gap: "sm", children: [_jsxs(Stack, { axis: "inline", gap: "xs", align: "center", children: [_jsx(Button, { loading: action.pending, disabled: props.disabled === true || mode.disabled === true, onClick: () => { if (!mode.disabled)
-                            void action.run(mode.id, () => props.onExecute(mode.id)); }, children: props.executeLabel(mode) }), _jsx(ChoiceMenu, { trigger: "icon", choices: props.modes, selectedId: mode.id, label: props.menuLabel, dismissLabel: props.dismissLabel, disabled: locked, onChoose: id => { if (!locked && !resolveTaskChoice(props.modes, id).disabled)
+    // One capsule in two halves (2027-01-01): an outlined chevron beside the capsule read as an unrelated tool. A press
+    // answers by colour, because a shrinking half would open the joint.
+    return _jsxs(Stack, { gap: "sm", children: [_jsxs("div", { className: "hjm-split-action", children: [_jsx(Button, { className: "hjm-split-action__main", pressMotion: "none", loading: action.pending, disabled: props.disabled === true || mode.disabled === true, onClick: () => { if (!mode.disabled)
+                            void action.run(mode.id, () => props.onExecute(mode.id)); }, children: props.executeLabel(mode) }), _jsx(ChoiceMenu, { trigger: "split", choices: props.modes, selectedId: mode.id, label: props.menuLabel, dismissLabel: props.dismissLabel, disabled: locked, onChoose: id => { if (!locked && !resolveTaskChoice(props.modes, id).disabled)
                             props.onModeChange(id); } })] }), _jsx(Failure, { failed: action.failed, label: props.errorLabel })] });
 }
 export function AccountSwitcher(props) {
     const account = resolveTaskChoice(props.accounts, props.accountId), action = useCompositionAction(props.disabled);
     const locked = props.disabled === true || action.pending;
     // The controlled account stays confirmed until the product completes the session change.
-    return _jsxs(Stack, { gap: "sm", children: [_jsx(Text, { emphasis: "strong", children: account.label }), _jsx(ChoiceMenu, { choices: props.accounts, selectedId: account.id, label: props.label, dismissLabel: props.dismissLabel, disabled: locked, pending: action.pending, onChoose: id => { if (id !== account.id && !resolveTaskChoice(props.accounts, id).disabled)
-                    void action.run(id, () => props.onSwitch(id)); } }), _jsx(Failure, { failed: action.failed, label: props.errorLabel })] });
+    return _jsxs(Stack, { gap: "sm", children: [_jsxs(Stack, { axis: "inline", justify: "between", align: "center", gap: "sm", wrap: true, children: [_jsx(Text, { emphasis: "strong", children: account.label }), _jsx(ChoiceMenu, { choices: props.accounts, selectedId: account.id, label: props.label, dismissLabel: props.dismissLabel, disabled: locked, pending: action.pending, onChoose: id => { if (id !== account.id && !resolveTaskChoice(props.accounts, id).disabled)
+                            void action.run(id, () => props.onSwitch(id)); } })] }), _jsx(Failure, { failed: action.failed, label: props.errorLabel })] });
 }
 export function PasswordRulesField({ rules, progressLabel, summaryLabel, ruleLabel, ...field }) {
     const state = resolvePasswordRules(field.value, rules);

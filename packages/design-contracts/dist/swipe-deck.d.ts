@@ -101,7 +101,7 @@ export declare const swipeDeckRecipe: {
     /** The flat pill in the card's top corner opposite the drag: the direction's icon and label (Tag recipe size). */
     readonly hint: {
         readonly inset: 16;
-        readonly minHeight: 20;
+        readonly minHeight: 24;
         readonly paddingHorizontal: 8;
         readonly gap: 4;
         readonly borderWidth: 1;
@@ -153,8 +153,8 @@ export declare const swipeDeckRecipe: {
             readonly button: "danger";
             readonly hint: {
                 readonly background: Readonly<{
-                    source: "theme";
-                    key: "danger";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
                 readonly content: Readonly<{

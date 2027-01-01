@@ -414,7 +414,7 @@ export declare const dataTableFamilyRecipe: {
         }>;
         readonly color: Readonly<{
             source: "theme";
-            key: "text";
+            key: "contentBrand";
             alpha?: number;
         }>;
     };

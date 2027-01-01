@@ -4,11 +4,14 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-13
+- 검토일: 2027-01-01
 - 근거: `AlertDialogRequest`·`createAlertDialogSession`(`src/alert-dialog.ts`), recipe `alertDialogRecipe`, Popover와의 경계 [ConfirmPopover 결정](../../confirm-popover.md), Native 긴 문구 처리 [Dialog](../../dialog.md)
 - 스토리북: `배포/컴포넌트/오버레이/확인 대화상자`
 
 ## 언제 쓰나
+
+먼저 되돌릴 수 있는지 본다. 되돌릴 수 있으면 묻지 않고 바로 실행하고 [Toast](toast.md)에서 `실행 취소`를 준다.
+되돌릴 수 없는 행동만 이 대화상자로 확인한다.
 
 삭제·결제·탈퇴처럼 되돌릴 수 없는 행동 직전의 확인(`mode="confirm"`)과, 사용자가 반드시 읽고
 닫아야 하는 짧은 알림(`mode="alert"`)에 쓴다. 비동기 확인 중 중복 누름·닫힘 차단·실패 문구를 세션이 소유한다.
@@ -17,8 +20,9 @@
 
 | 상황 | 대신 쓸 것 |
 | --- | --- |
+| 되돌릴 수 있는 삭제·보관·해제 | 바로 실행 + `실행 취소`가 있는 [Toast](toast.md) |
 | 폼·자유 콘텐츠가 들어가는 모달 | [Dialog](dialog.md) |
-| 되돌릴 수 있는 가벼운 확인 | [Popover](popover.md), `InlineConfirm`([Button](button.md) 확장) |
+| 바로 실행하면 놀랄 수 있지만 되돌릴 수 있는 확인 | [Popover](popover.md), `InlineConfirm`([Button](button.md) 확장) |
 | 화면을 막지 않는 결과 알림 | [Toast](toast.md) |
 | 화면 안에 남는 안내 | [Notice](notice.md) |
 | 아래에서 올라오는 선택지 | [Sheet](sheet.md) |
@@ -88,7 +92,8 @@ import { AlertDialog } from "@hjmds/react-native/overlays";
 | `request.onConfirm` 실패 | — | — | 열린 채로 `resolveErrorMessage` 또는 `fallbackErrorMessage`를 보여 준다 |
 | Web `trigger` | `ReactNode` | — | 비제어면 필수 |
 | `confirmDisabled` | boolean | false | checkout·미게시. 제품의 확인 불가 조건만 잠그며 외부 잠금만으로 취소·실패 세션을 초기화하지 않는다 |
-| `size` | `small` · `medium` · `large` | Web `medium` · Native `small` | 각 플랫폼 recipe의 최대 폭·안쪽 여백을 선택한다 |
+| `icon` | Web `ReactNode` · Native `ReactNode \| ((glyph: { size, color }) => ReactNode)` · `null` | `danger`는 경고 표시, 나머지는 없음 | 제목 위 원 안의 표시. 제품의 행동 아이콘(휴지통·나가기)으로 바꾸고 `null`이면 없앤다. 장식이라 화면 읽기에서 빠지므로 뜻은 제목이 말한다. Native에서 Lucide 컴포넌트를 그대로 넘길 때는 함수형으로 `size`·`color`를 받는다 |
+| `size` | `small` · `medium` · `large` | `small` | `alertDialogRecipe.sizes`의 최대 폭·안쪽 여백 |
 | Web `modalPriority` | `number` | `0` | 높은 우선순위 모달이 뒤에 열린 낮은 모달 위에서 동작한다 |
 | Native `contentStyle` | 배치 key(margin·width·flex·`alignSelf`)만 | — | `HjmCompositionStyleProp` 배치 전용 타입. 색·radius·padding은 받지 않으며 크기는 `size`로 지정한다 |
 
@@ -105,22 +110,24 @@ import { AlertDialog } from "@hjmds/react-native/overlays";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 모서리 `radius.xl`, 테두리는 어두운 테마에서만(`alertDialogRecipe.content`). Web `size` `medium` `min(36rem, 100%)` · `small` 28rem · `large` 48rem, 최대 높이 `100dvh − 32`. Native는 폭 100%, 최대 폭은 `small` 320 · `medium` 420 · `large` 640이며 기본은 `small`이다. Web 아이콘 원 44(`control.minTouchTarget`), Native는 아이콘이 없다. Native 행동 버튼 최소 폭 96 | `.hjm-alert-dialog`, `alertDialogRecipe`·`dialogRecipe.sizes`, `react-native/src/overlays.tsx` |
-| 간격 | 화면 가장자리와 최소 `spacing.md` 16. 안쪽 여백은 Native `small` `spacing.lg` 20, `medium`·`large` `spacing.xl` 24이다. 요소 사이 Web `spacing.sm` 12 · Native `dialogRecipe.content.gap` `spacing.md` 16. 행동 사이 `spacing.xs` 8, 세로로 쌓이면 `spacing.xs` 8. 버튼 안쪽 여백은 Button `medium`을 따른다 | `.hjm-overlay`, `.hjm-alert-dialog__actions`, `alertDialogRecipe.actions` |
-| 순서·정렬 | 화면 가운데. 위→아래 [아이콘(Web)] → 제목 → 설명 → 오류 문구 → 행동. 행동은 끝 정렬 한 줄 [취소][확인]. 버튼 수는 `mode`가 정한다(alert 1 · confirm 2) | `.hjm-overlay`, `alertDialogRecipe.slots` |
+| 크기 | 모서리 `radius.xl`, 테두리는 어두운 테마에서만(`alertDialogRecipe.content`). 두 플랫폼 모두 폭 100%, 최대 폭 `small` 320 · `medium` 420 · `large` 640. Web 최대 높이 `100dvh − 32`. 아이콘 원 52, 그림 24. 행동 버튼 최소 폭 96 | `.hjm-alert-dialog`, `alertDialogRecipe`·`dialogRecipe.sizes`, `react-native/src/overlays.tsx` |
+| 간격 | 화면 가장자리와 최소 `spacing.md` 16. 안쪽 여백은 `small` `spacing.lg` 20, `medium`·`large` `spacing.xl` 24이다. 아이콘–제목 `spacing.sm` 12, 제목–설명 `spacing.xs` 8, 문구–행동 `spacing.md` 16. 행동 사이 `spacing.xs` 8, 세로로 쌓이면 `spacing.xs` 8. 버튼 안쪽 여백은 Button `medium`을 따른다 | `.hjm-overlay`, `.hjm-alert-dialog__actions`, `alertDialogRecipe.actions` |
+| 순서·정렬 | 화면 가운데. 위→아래 [아이콘] → 제목 → 설명 → 오류 문구 → 행동이고 아이콘과 문구는 가운데 정렬이다. 아이콘 바탕은 tone의 옅은 상태색(`resolveStatusSurface`)이다. 행동은 같은 폭의 한 줄 [취소][확인], `alert`는 하나가 줄을 채운다. 버튼 수는 `mode`가 정한다(alert 1 · confirm 2) | `.hjm-overlay`, `alertDialogRecipe.slots` |
 | 고정·스크롤 | 배경막(`backdrop.modal`)이 화면 전체를 덮고 하단 고정 바보다 위에 쌓인다(Web z-index `layer.modal` 900). 내용이 길면 대화상자 안에서 스크롤한다. Native는 버튼을 스크롤 밖에 두되 문구에 남는 높이가 너무 작으면 버튼까지 함께 스크롤한다([Dialog](dialog.md), 개발 소스·미게시) | `.hjm-overlay`, `.hjm-alert-dialog` |
-| 좁은 폭·큰 글자 | 폭 < 600(`breakpoint.medium`)이면 행동을 세로로 쌓고 **확인이 위**에 온다(Web DOM은 [취소][확인] 유지). Native는 글자 배율 1.6 이상(`largeTextThreshold`)에서도 쌓는다 | `alertDialogRecipe.actions.stackBelow`·`stackedOrder`, `react-native/src/overlays.tsx` |
+| 좁은 폭·큰 글자 | 휴대폰에서도 나란하다. 글자 배율 1.6 이상(`largeTextThreshold`)이거나 두 최소 폭이 들어가지 않으면 세로로 쌓고 **확인이 위**에 온다 | `actionGroupRecipe.sideBySide`, `alertDialogRecipe.actions.stackedOrder` |
 
 ```text
-넓은 폭                                  폭 < 600 또는 Native 큰 글자
+기본                                     큰 글자
 ┌────────────────────────────┐           ┌──────────────────────┐
-│ (!)                        │           │ (!)                  │
-│ 제목                        │           │ 제목                  │
-│ 설명                        │           │ 설명                  │
-│ 오류 문구(실패 시)          │           │ [       삭제       ] │ ← confirm(위)
-│               [취소] [삭제]│           │ [       취소       ] │
+│            (!)             │           │         (!)          │
+│            제목             │           │         제목          │
+│            설명             │           │         설명          │
+│      오류 문구(실패 시)     │           │ [       삭제       ] │ ← confirm(위)
+│ [   취소   ][    삭제    ] │           │ [       취소       ] │
 └────────────────────────────┘           └──────────────────────┘
 ```
+
+2027-01-01 사용자 지시("기록 삭제처럼 버튼 나열하는 곳은 너비 동일, 취소도 경계 보이게")로 휴대폰의 세로 쌓기와 Web의 넓은 왼쪽 정렬 창을 이 배치로 바꿨다.
 
 ## 꼭 지킬 것
 
@@ -139,7 +146,7 @@ import { AlertDialog } from "@hjmds/react-native/overlays";
 | --- | --- | --- |
 | 여는 요소 | `trigger`(선택, 비제어면 필수) | 없음. `open`/`defaultOpen`으로만 연다 |
 | 결과 콜백 | 없음(`onOpenChange` 사유 `confirm`/`cancel-action`/`escape`) | `onResult({ outcome }, { left? })` |
-| 아이콘 | `icon` | 없음 |
+| 아이콘 | `icon` 노드(크기·색은 원이 정한다) | `icon` 노드 또는 `{ size, color }`를 받는 함수 |
 | 크기·우선순위·portal | `size`, `modalPriority`, `portalContainer` | `size`와 RN `Modal` props 일부. `modalPriority`·`portalContainer`는 없다 |
 | 초점 복귀 | `returnFocusRef`(없으면 trigger) | `returnFocusRef` |
 | 배치 prop | 없음(`layoutStyle` 제외 대상) | `contentStyle` 배치 key만 |
@@ -186,7 +193,7 @@ if (result.outcome === "confirmed") showDone();
 | 항목 | 값 | 설명 |
 | --- | --- | --- |
 | `open(request, options?)` | `Promise<AlertDialogResult>` | 앞선 질문이 끝난 뒤 순서대로 뜬다. `{ outcome: "confirmed" }` 또는 `{ outcome: "cancelled", reason }`(`cancel-action`·`escape`·`back`·`programmatic`·`interrupted`) |
-| `options` | Web `{ icon?, size? }`, Native `{ size?, returnFocusRef? }` | 요청별 표현. 문구·행동은 `request` |
+| `options` | Web `{ icon?, size? }`, Native `{ icon?, size?, returnFocusRef? }` | 요청별 표현. 문구·행동은 `request` |
 | 공급자 `scope` | string | 질문의 주인(보통 route). 바뀌면 다른 scope 질문이 화면에서 내려가고 `interrupted` |
 | 공급자 `modalPriority`·`portalContainer`(Web) | number · HTMLElement | 대기열 대화상자의 층(기본 0)과 portal. 필수 gate는 더 높은 우선순위 모달로 둔다 |
 

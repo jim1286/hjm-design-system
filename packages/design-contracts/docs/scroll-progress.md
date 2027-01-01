@@ -1,5 +1,7 @@
 # Scroll progress
 
+Deprecated 2027-01-01: do not use it in new code; the scroll bar shows position and `Progress` shows work done.
+
 Reviewed: 2026-10-01. Both renderers expose `ScrollProgress` through `/scroll-progress`.
 This extension composes canonical Progress; it does not introduce another range,
 accessibility or drawing implementation. Use plain Progress for task completion.

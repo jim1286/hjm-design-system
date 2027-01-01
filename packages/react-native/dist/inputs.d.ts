@@ -304,7 +304,7 @@ export type SegmentedControlProps<Value extends string = string> = SegmentedCont
     onValueChange?: (value: Value) => void;
     size?: SegmentedControlSize;
     presentation?: "connected" | "pills" | "text";
-    /** Opaque primary/onPrimary selection, independent of presentation geometry. */
+    /** Ink of the chosen connected label: `brand` (default) or the text colour. Pills wear the chosen Chip's plate in both. */
     selectionTone?: "neutral" | "brand";
     textEmphasis?: "regular" | "strong";
     /** `slide` (default) moves one selection mark between the options, never labels or hit targets; `none` swaps it in place. */
@@ -348,7 +348,7 @@ type ActionChipProps = Readonly<{
 }>;
 type SelectionChipProps = Readonly<{
     selectionMode: "single" | "multiple";
-    /** `brand` paints the selected chip with the opaque primary plate; `neutral` (default) uses the shared selection gray. */
+    /** Kept for compatibility: a selected chip is the solid primary plate in both values. */
     selectionTone?: "neutral" | "brand";
     /** Product-owned controlled selection. */
     selected: boolean;

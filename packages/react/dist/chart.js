@@ -8,6 +8,7 @@ import { resolveChartSummary, resolveChartCategoryLabels, prepareChartLineMorph,
 import { glyph, spacing, typography } from "@hjmds/design-contracts/foundations";
 import { useOptionalHjmTheme } from "./provider.js";
 import { classNames } from "./internal.js";
+import { colorReferenceCss } from "./internal/color-reference-css.js";
 import { ArrowRight, ArrowUp } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { isolateValue } from "./internal/isolate-value.js";
@@ -23,33 +24,18 @@ import { isolateValue } from "./internal/isolate-value.js";
 // ---------------------------------------------------------------------------------------------
 // Shared helpers
 // ---------------------------------------------------------------------------------------------
-function kebab(value) {
-    return value.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-}
-/**
- * Chrome colors stay recipe references resolved through the provider's CSS variables, so a theme
- * switch repaints without re-rendering and the recipe (not styles.css) owns the choice.
- */
-function cssColor(reference) {
-    const name = reference.source === "theme"
-        ? `--hjm-color-${kebab(reference.key)}`
-        : reference.source === "accent" ? `--hjm-accent-${kebab(reference.key)}` : `--hjm-accent-fill-${kebab(reference.key)}`;
-    return reference.alpha === undefined || reference.alpha === 1
-        ? `var(${name})`
-        : `color-mix(in srgb, var(${name}) ${Math.round(reference.alpha * 100)}%, transparent)`;
-}
 const chrome = chartRecipe.chrome;
 const chromeStyle = {
-    "--hjm-chart-axis-line": cssColor(chrome.axisLine),
-    "--hjm-chart-axis-label": cssColor(chrome.axisLabel),
-    "--hjm-chart-grid-line": cssColor(chrome.gridLine),
+    "--hjm-chart-axis-line": colorReferenceCss(chrome.axisLine),
+    "--hjm-chart-axis-label": colorReferenceCss(chrome.axisLabel),
+    "--hjm-chart-grid-line": colorReferenceCss(chrome.gridLine),
     "--hjm-chart-grid-width": `${chrome.gridWidth}px`,
-    "--hjm-chart-legend-label": cssColor(chrome.legendLabel),
-    "--hjm-chart-tooltip-surface": cssColor(chrome.tooltipSurface),
-    "--hjm-chart-tooltip-border": cssColor(chrome.tooltipBorder),
-    "--hjm-chart-tooltip-content": cssColor(chrome.tooltipContent),
-    "--hjm-chart-label-surface": cssColor(chrome.labelSurface),
-    "--hjm-chart-label-content": cssColor(chrome.labelContent),
+    "--hjm-chart-legend-label": colorReferenceCss(chrome.legendLabel),
+    "--hjm-chart-tooltip-surface": colorReferenceCss(chrome.tooltipSurface),
+    "--hjm-chart-tooltip-border": colorReferenceCss(chrome.tooltipBorder),
+    "--hjm-chart-tooltip-content": colorReferenceCss(chrome.tooltipContent),
+    "--hjm-chart-label-surface": colorReferenceCss(chrome.labelSurface),
+    "--hjm-chart-label-content": colorReferenceCss(chrome.labelContent),
 };
 /**
  * `tone` and the series count decide whether the one series takes the brand ink (`usesChartBrandSeries`). The brand ink
@@ -57,7 +43,7 @@ const chromeStyle = {
  */
 function useSeriesColor(tone = chartRecipe.defaults.tone, seriesCount = 0) {
     const theme = useOptionalHjmTheme()?.environment.theme ?? "light";
-    const brand = usesChartBrandSeries(tone, seriesCount) ? cssColor(chartRecipe.brandSeries) : null;
+    const brand = usesChartBrandSeries(tone, seriesCount) ? colorReferenceCss(chartRecipe.brandSeries) : null;
     return useCallback((series, index) => series.color ?? brand ?? resolveDatavizSeriesColor(theme, index), [theme, brand]);
 }
 function useSvgId() {

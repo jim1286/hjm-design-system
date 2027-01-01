@@ -681,10 +681,11 @@ export const screenShellExample = {
   ],
 } as const;
 
-/** One chosen card in a set, also under a profile whose every card line is the brand colour (`brutalist`). */
+/** One chosen card in a set, also under a product profile whose every card line is its brand colour. */
 export const cardChoiceExample = {
   label: "가는 길",
-  sameLineLabel: "보통 선과 브랜드색이 같은 테마",
+  sameLineLabel: "보통 선과 브랜드색이 같은 제품",
+  sameLineProfile: { id: "brand-line", palette: { light: { contentBrand: "#23512d", border: "#23512d" }, dark: { contentBrand: "#a8d994", border: "#a8d994" } } },
   options: [
     { id: "bus", title: "32분", description: "환승 1회 · 1,500원" },
     { id: "subway", title: "38분", description: "환승 없음 · 1,500원" },

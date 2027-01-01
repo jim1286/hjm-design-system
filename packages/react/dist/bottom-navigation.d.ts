@@ -1,5 +1,6 @@
 import { type BottomNavigationActivation, type BottomNavigationConfiguration, type BottomNavigationDescriptor, type ResolvedBottomNavigationItemDescriptor } from "@hjmds/design-contracts/components/bottom-navigation";
 import { type AnchorHTMLAttributes, type HTMLAttributes, type MouseEvent, type ReactElement, type ReactNode, type RefAttributes } from "react";
+export { useBottomNavigationReselect } from "./internal/navigation-reselect.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 export type BottomNavigationInsetProviderProps = Readonly<{
     children: ReactNode;
@@ -42,6 +43,11 @@ export type BottomNavigationProps<Key extends string = string, IconName extends 
      * frame in the capsule's paint and height; pass an icon-only `IconButton` or link (it carries the accessible name).
      */
     leadingAction?: ReactNode;
+    /**
+     * Capsule only: the material the capsule is made of, drawn behind its destinations in place of the opaque surface, its
+     * line and its shadow (a blurred backdrop, for example). It fills the capsule and owns its own edge. Unreleased, as Native.
+     */
+    renderSurface?: () => ReactNode;
     onActivate?: (activation: BottomNavigationActivation<Key>) => void;
     /** Canonical layout-only placement on the root element. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;

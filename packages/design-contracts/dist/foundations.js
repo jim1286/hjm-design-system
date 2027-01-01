@@ -119,15 +119,18 @@ export const typography = {
     body: { fontSize: 14, lineHeight: 20, fontWeight: fontWeight.regular, letterSpacing: letterSpacing.normal },
     bodyLarge: { fontSize: 16, lineHeight: 24, fontWeight: fontWeight.regular, letterSpacing: letterSpacing.normal },
     // The -0.2 tracking token existed without a user; larger steps read loose without it (2026-12-23).
-    // Title steps are medium (2026-10-17 user review: 800, then 700, then 600 still read too heavy —
-    // "굵기 좀더 줄여").
-    title: { fontSize: 18, lineHeight: 26, fontWeight: fontWeight.medium, letterSpacing: letterSpacing.tight },
-    titleLarge: { fontSize: 20, lineHeight: 28, fontWeight: fontWeight.medium, letterSpacing: letterSpacing.tight },
+    // Title steps are semibold again (2027-01-01 user decision, replacing the 2026-10-17 "굵기 좀더 줄여" 500): with
+    // every title, row and label at 500 no line led the screen. What read heavy then was rows at the title weight, so
+    // rows, notices and toasts take `rowTitleWeight` and only screen, section and key names are 600.
+    title: { fontSize: 18, lineHeight: 26, fontWeight: fontWeight.semibold, letterSpacing: letterSpacing.tight },
+    titleLarge: { fontSize: 20, lineHeight: 28, fontWeight: fontWeight.semibold, letterSpacing: letterSpacing.tight },
     // `heading` is the largest text HJM draws. 2026-10-17 user decision ("글자 너무 커", "큰 글자 정책은 없애"):
     // the 40/32 display tier looked far too big on the service-intro screen and was removed; design profiles
     // reject any type step above this size (design-profile.ts `merge`).
-    heading: { fontSize: 24, lineHeight: 32, fontWeight: fontWeight.medium, letterSpacing: letterSpacing.tight },
+    heading: { fontSize: 24, lineHeight: 32, fontWeight: fontWeight.semibold, letterSpacing: letterSpacing.tight },
 };
+/** Weight of a name that repeats down a screen (list row, accordion, notice, toast, conversation): one step under the titles. */
+export const rowTitleWeight = fontWeight.medium;
 /**
  * The one exception to the `heading` 24 cap: a screen's single result number (a split-bill amount, a converted
  * value). 2026-12-07 user approval for the Utilverse mini-app UI (Toss-style result screens drew ~48pt): a 24pt
@@ -190,8 +193,8 @@ export const spring = {
     responsive: { stiffness: 760, damping: 52, mass: 1 },
     expressive: { stiffness: 520, damping: 38, mass: 1 },
     press: { stiffness: 900, damping: 60, mass: 1 },
-    release: { stiffness: 600, damping: 46, mass: 1 },
-    move: { stiffness: 420, damping: 40, mass: 1 },
+    release: { stiffness: 520, damping: 27, mass: 1 },
+    move: { stiffness: 420, damping: 32, mass: 1 },
     settle: { stiffness: 300, damping: 33, mass: 1 },
     sheet: { stiffness: 380, damping: 38, mass: 1 },
 };

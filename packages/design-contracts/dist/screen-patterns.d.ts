@@ -12,7 +12,7 @@ export declare function resolveScreenContentState(state?: ScreenContentState): {
     readonly kind: "error" | "empty" | "ready" | "loading" | "restricted";
     readonly replacesContent: boolean;
     readonly busy: boolean;
-    readonly titleVariant: "body" | "title";
+    readonly titleVariant: "bodyLarge" | "title";
     readonly announcement: "assertive" | "polite";
 };
 /**
@@ -32,6 +32,42 @@ export declare const screenHeaderRecipe: {
      */
     readonly titleLevel: "level3";
     readonly centeredTitleLevel: "level5";
+    /** `bar-start`: the 24 title shares one row with the actions. */
+    readonly startMinHeight: 56;
+    /**
+     * The centred title leaves with the content: over this much scrolling it rises by `rise` and fades out, and it comes back
+     * only at the top (2027-01-01 user decision: "중앙상단에 … 스크롤 내리면 … 안보이게"). Exit and actions stay.
+     */
+    readonly titleAway: {
+        readonly distance: 44;
+        readonly rise: 16;
+    };
+};
+/**
+ * The screen's lead (2027-01-01 user decision: every screen has one thing that is seen first): a photo, one large number, a
+ * profile or the product's own object, edge to edge at the top of the scrolling body. `brand` carries one pale tint from the
+ * bar down to the lead's end, so the region reads as the top of the page and not as a card on it; the bar returns to the
+ * page colour once the lead has scrolled away. `plain` leaves the ground to the product's picture.
+ */
+export type ScreenLeadTone = "plain" | "brand";
+export declare const screenLeadRecipe: {
+    readonly defaults: {
+        readonly tone: ScreenLeadTone;
+    };
+    readonly background: Readonly<{
+        source: "theme";
+        key: "surfaceSelected";
+        alpha?: number;
+    }>;
+    /** Under the lead, before the first section. */
+    readonly gap: 20;
+    /** `brand`: inside the tint, above and below the lead's content. */
+    readonly paddingBlock: {
+        readonly top: 8;
+        readonly bottom: 20;
+    };
+    /** Pulling the page down shows this much more of the tint instead of the page colour. */
+    readonly overscroll: 600;
 };
 /**
  * Outer height of the standard route header row (`minHeight` + `paddingVertical` above and below). Products that start
@@ -70,6 +106,12 @@ export declare const screenExitRecipe: {
     readonly defaultAppearance: "plain";
 };
 export type ScreenExitAppearance = keyof typeof screenExitRecipe.appearances;
+/**
+ * How far a bare exit overhangs the header gutter so that its drawn mark, not its transparent frame, starts on it. Since
+ * titles start at the gutter (2027-01-01) a mark 14 further in read as a second margin above them; the frame alignment of
+ * 2026-10-21 stood over centred titles. `glyph` is the 24-grid icon's drawn size. A plate's frame is visible: 0.
+ */
+export declare function resolveScreenExitOverhang(kind: ScreenExitKind, appearance: ScreenExitAppearance, frame: number, glyph: number): number;
 export declare function validateScreenExit(exit: Readonly<{
     kind: string;
     label: string;
@@ -447,7 +489,7 @@ export declare function resolveChatMediaColumns(count: number): 1 | 2 | 3;
 /** How ChatMessage lays out several `media` photos: every photo in a grid, or overlapping cards turned sideways. */
 export type ChatMediaLayout = "grid" | "stack";
 /** The front card's size and how far it travels when it is turned away. The cards behind fill the rest of `mediaWidth`. */
-export declare function resolveChatMediaStackFrame(count: number): Readonly<{
+export declare function resolveChatMediaStackFrame(count: number, aspectRatios?: readonly (number | undefined)[]): Readonly<{
     width: number;
     height: number;
     travel: number;
@@ -548,7 +590,7 @@ export declare function resolveChatMessageGroupDisplay(position?: ChatMessageGro
     readonly showAvatar: boolean;
     readonly showTail: boolean;
     readonly showTimestamp: boolean;
-    readonly spacingBefore: 12 | 6;
+    readonly spacingBefore: 6 | 12;
 };
 /** Bubble alignment expresses authorship, not delivery; delivery text always comes from the product receipt. */
 export type ChatMessageDescriptor = Readonly<{
@@ -778,6 +820,30 @@ export declare function resolveSearchDebounceMs(value?: number): number;
 /** Horizontal intent preserves vertical scrolling and uses one reveal distance across renderers. */
 export declare function timestampRevealOffset(dx: number, dy: number): number;
 export declare const notificationRowRecipe: {
+    /** An unread row is found by its ground, before its dot or weight is read (2027-01-01). Half the selected tint, so the two never look alike. */
+    readonly unreadBackground: Readonly<{
+        source: "theme";
+        key: "surfaceSelected";
+        alpha?: number;
+    }>;
+    /**
+     * 2027-01-01 user decision: who and what first. The actor is the one 600 run in the sentence, the time follows it in
+     * the quiet ink, and the kind sits on the portrait. Unread is the ground alone for the eye; the dot, the bold sentence
+     * and the visible "unread" said the same thing three more times. Assistive tech still hears `unreadLabel`, and
+     * forced-colors, which drops the ground, draws `forcedColorsMark`.
+     */
+    readonly actorFontWeight: "600";
+    readonly timeTone: "subtle";
+    readonly detailLines: 1;
+    readonly badge: {
+        readonly size: 22;
+        readonly glyph: 12;
+        readonly ringWidth: 2;
+        readonly offset: -3;
+    };
+    readonly forcedColorsMark: {
+        readonly width: 3;
+    };
     readonly separatorInsetStart: number;
     readonly interaction: {
         readonly disabledOpacity: 0.5;
@@ -829,8 +895,8 @@ export declare const profileSummaryRecipe: Readonly<{
     }>;
     /**
      * ProfileScreen `editPlacement="summary"` draws the edit action first in the summary's action row. A framed small
-     * button reads as the card's own action; the below-summary placement keeps its ghost button (2026-10-15 utilverse
-     * account decision: the edit action belongs inside the profile card).
+     * button reads as the card's own action; the below-summary placement draws the same tone across the
+     * width (2027-01-01; as bare text it did not read as a button).
      */
     editAction: Readonly<{
         readonly tone: "secondary";

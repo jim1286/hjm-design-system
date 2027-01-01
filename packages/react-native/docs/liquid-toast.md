@@ -1,4 +1,6 @@
-# Liquid Toast (stable, optional Native presentation)
+# Liquid Toast (optional Native presentation)
+
+Deprecated 2027-01-01: do not use it in new code; use the standard `Toast`.
 
 Promoted 2026-09-30 after fixing three device-visible defects and checking the installed iPhone 17 / iOS 27 simulator
 (island anchor) and Android 16 emulator (capsule anchor): the Skia shadow ignored the token opacity and was clipped by a
@@ -160,10 +162,10 @@ It keeps the circular origin and clamps the changing corner to half the measured
 The existing store, action, dismissal, FIFO and accessibility/reduced-motion fallback remain the
 same contracts. Web continues the ordinary Toast fallback; no Web liquid renderer was added.
 
-The existing Native `실험/구성/비교와 검증/테마 조합` includes a collapsed liquid comparison.
-Open a notification and use the next-theme control to keep that same visible entry while changing
+The Native `배포/구성/비교와 검증/제품 프로필 넣기` story includes a collapsed liquid comparison.
+Open a notification and use the next-profile control to keep that same visible entry while changing
 the nearest profile. Ordinary Toast previews retain their timeout. Light/dark mock regression
-covers no profile, all 11 presets (including neutral), and a custom upward shadow; these checks do
+covers no profile, two product profiles, and a custom upward shadow; these checks do
 not establish Native rasterization, touch, spoken accessibility or frame performance. See the
 [current QA record](../../../docs/qa/2026-10-07-design-profile-research.md).
 

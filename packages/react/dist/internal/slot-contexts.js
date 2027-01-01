@@ -8,6 +8,11 @@ export const AuthScreenHeroContext = createContext({});
 export const AuthScreenTitledContext = createContext(false);
 /** Hands ProfileScreen's edit action to the ProfileSummary inside its summary slot, wherever the product nests it. */
 export const ProfileEditContext = createContext(undefined);
+/**
+ * Diameter a notification row gives its member picture. An Avatar inside is drawn at it whatever size the product passed
+ * (2027-01-01: small portraits left their initials under the kind badge).
+ */
+export const PortraitSizeContext = createContext(null);
 /** Lets a page's status tell its media album frame that the page is not an image yet. */
 export const MediaAlbumPageContext = createContext(null);
 /**
@@ -16,6 +21,12 @@ export const MediaAlbumPageContext = createContext(null);
  * recipe value down this context instead of widening TextField's public props.
  */
 export const FieldDisabledOpacityContext = createContext(undefined);
+/**
+ * Where the field frame puts a visible label when it is not the frame's own default. SearchField renders through the
+ * public TextField and keeps its label above; Combobox and NativeSelect render through the public Field and draw the
+ * label inside their own frame (fieldRecipe.inside). `undefined` leaves each to its default.
+ */
+export const FieldLabelPlacementContext = createContext(undefined);
 /**
  * Height of the viewport bottom covered by the fixed bar (safe area and a raised center circle included); 0 when
  * there is no bar or it is hidden for the keyboard. The provider also exposes it as `--hjm-bottom-navigation-inset`,

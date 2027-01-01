@@ -268,6 +268,9 @@ export const publicExportEntries = {
     EmptyState: [
         "./feedback"
     ],
+    EnterStagger: [
+        "./content-transition"
+    ],
     EntryFocusBoundary: [
         "./screens"
     ],
@@ -292,6 +295,9 @@ export const publicExportEntries = {
     ],
     FilterSheet: [
         "./screen-flows"
+    ],
+    FlapText: [
+        "./flap-text"
     ],
     FloatingActionButton: [
         "./floating-action-button"
@@ -380,6 +386,9 @@ export const publicExportEntries = {
     ],
     Layout: [
         "./layout"
+    ],
+    LikeButton: [
+        "./like-button"
     ],
     LineChart: [
         "./chart"
@@ -498,6 +507,9 @@ export const publicExportEntries = {
         "./pagination",
         "./navigation"
     ],
+    PaperPiece: [
+        "./paper-piece"
+    ],
     PasswordField: [
         "./password-field",
         "./forms"
@@ -589,8 +601,14 @@ export const publicExportEntries = {
     ScatterChart: [
         "./chart"
     ],
+    SceneBackdrop: [
+        "./scene-backdrop"
+    ],
     ScreenLayout: [
         "./screens"
+    ],
+    ScriptedScene: [
+        "./scripted-scene"
     ],
     ScrollProgress: [
         "./scroll-progress"

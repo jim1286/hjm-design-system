@@ -12,6 +12,8 @@ export type MarqueeTextProps = Pick<TextProps, "tone" | "emphasis"> & Readonly<{
   variant?: TextVariant;
   /** dp a second. */
   speed?: number;
+  /** Passes again and again. By default the line passes once and then stands with an ellipsis. */
+  loop?: boolean;
   /** True holds the line still with an ellipsis: a pause button, a screen or row nobody sees. */
   paused?: boolean;
   /** Spoken instead of the text. */
@@ -21,10 +23,11 @@ export type MarqueeTextProps = Pick<TextProps, "tone" | "emphasis"> & Readonly<{
 }>;
 
 /**
- * MarqueeText (beta): a line that does not fit passes slowly; one that fits stands. With reduced motion it stands with
- * an ellipsis. A screen reader hears it once, whole.
+ * MarqueeText (beta): a line that does not fit passes slowly, once unless `loop` (2027-01-01: text that never stops pulls
+ * the eye from the rest of the screen); one that fits stands. With reduced motion it stands with an ellipsis. A screen
+ * reader hears it once, whole.
  */
-export function MarqueeText({ children, variant = "body", tone, emphasis, speed = marqueeTextRecipe.speed, paused = false, accessibilityLabel, layoutStyle, testID }: MarqueeTextProps) {
+export function MarqueeText({ children, variant = "body", tone, emphasis, speed = marqueeTextRecipe.speed, loop = false, paused = false, accessibilityLabel, layoutStyle, testID }: MarqueeTextProps) {
   const { environment } = useHjmNativeTheme();
   const line = children.replace(/\s*[\r\n]+\s*/g, " ");
   const [box, setBox] = useState(0);
@@ -36,7 +39,8 @@ export function MarqueeText({ children, variant = "body", tone, emphasis, speed 
     return () => subscription.remove();
   }, []);
   const pass = resolveMarqueePass(text, box, speed);
-  const moving = pass !== null && !paused && !environment.reducedMotion && foreground;
+  const [passed, setPassed] = useState<string | null>(null);
+  const moving = pass !== null && !paused && !environment.reducedMotion && foreground && (loop || passed !== line);
   const rtl = environment.direction === "rtl";
   const distance = pass?.distance ?? 0;
   const duration = pass?.duration ?? 0;
@@ -44,13 +48,14 @@ export function MarqueeText({ children, variant = "body", tone, emphasis, speed 
     offset.setValue(0);
     if (!moving) return undefined;
     // The second copy stands where the first began, so jumping back to 0 is not seen.
-    const loop = Animated.loop(Animated.sequence([
+    const once = Animated.sequence([
       Animated.delay(marqueeTextRecipe.pause),
       Animated.timing(offset, { toValue: rtl ? distance : -distance, duration, easing: Easing.linear, useNativeDriver: true, isInteraction: false }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [moving, distance, duration, rtl, offset, line]);
+    ]);
+    const motion = loop ? Animated.loop(once) : once;
+    motion.start(({ finished }) => { if (finished && !loop) setPassed(line); });
+    return () => motion.stop();
+  }, [moving, distance, duration, rtl, offset, line, loop]);
   const style = { ...(tone === undefined ? {} : { tone }), ...(emphasis === undefined ? {} : { emphasis }), variant };
   return (
     <View testID={testID} accessible accessibilityRole="text" accessibilityLabel={accessibilityLabel ?? line}

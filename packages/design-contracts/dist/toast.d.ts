@@ -2,6 +2,7 @@ import type { ToastTone } from "./component-recipes.js";
 export { liquidToastRecipe, resolveLiquidToastLayout, buildLiquidToastGeometry, validateLiquidToastAnchor } from "./toast-liquid.js";
 export type { LiquidToastAnchor, LiquidToastLayout } from "./toast-liquid.js";
 export type ToastId = string;
+/** `liquid` is deprecated (2027-01-01): use `standard`. */
 export type ToastPresentation = "standard" | "liquid";
 export type ToastAnnouncementPriority = "normal" | "high";
 export type ToastPauseReason = "pointer" | "focus" | "window" | "gesture" | "programmatic" | "presentation" | "occlusion";
@@ -38,13 +39,19 @@ export type ToastDescriptor = Readonly<{
     title?: string;
     description: string;
     tone?: ToastTone;
-    /** Optional Native presentation; unsupported renderers retain the standard surface. */
+    /**
+     * Optional Native presentation; unsupported renderers retain the standard surface.
+     * @deprecated Leave it out (2027-01-01): every toast uses `standard`.
+     */
     presentation?: ToastPresentation;
     /** High priority interrupts; normal priority waits for a graceful announcement. */
     priority?: ToastAnnouncementPriority;
     /** Optional localized announcement when visible copy needs extra context. */
     announcement?: string;
-    /** `null` persists; short durations clamp to the configured floor. */
+    /**
+     * Omitted: `toastBehaviorDefaults.durationMs`, or `actionDurationMs` with an `action` or `press`. `null` stays until
+     * closed, but gives way to a waiting toast unless it shows `progress`. Short durations clamp to the configured floor.
+     */
     durationMs?: number | null;
     action?: ToastActionDescriptor;
     /** Whole-card activation; sibling action/close controls remain independent. */
@@ -88,6 +95,7 @@ export type ToastAnnouncement = Readonly<{
 }>;
 export declare const toastBehaviorDefaults: {
     readonly durationMs: 3000;
+    readonly actionDurationMs: 10000;
     readonly minimumDurationMs: 3000;
     readonly priority: "normal";
     readonly dismissOnAction: true;
@@ -99,7 +107,7 @@ export declare const toastBehaviorDefaults: {
 };
 /** Rejects ambiguous identity and inaccessible copy before anything is queued. */
 export declare function validateToastDescriptor(descriptor: ToastDescriptor): void;
-/** Actions persist by default; timed notices follow the shared 3-second floor. */
+/** Only an explicit `null` stays; timed notices follow the shared 3-second floor. */
 export declare function resolveToastDuration(descriptor: ToastDescriptor): number | null;
 export declare function resolveToastDescriptor(descriptor: ToastDescriptor): ResolvedToastDescriptor;
 export declare function resolveToastAnnouncement(descriptor: ToastDescriptor): ToastAnnouncement;
@@ -109,6 +117,11 @@ export type ToastTimerSnapshot = Readonly<{
     status: ToastTimerStatus;
     durationMs: number | null;
     remainingMs: number | null;
+    /**
+     * While a persistent toast still has to stand before it may give way to a waiting one: the ms left, which the renderer
+     * advances like `remainingMs`. `null` once it has stood, while paused, and for timed and progress toasts.
+     */
+    standRemainingMs: number | null;
     pausedBy: readonly ToastPauseReason[];
 }>;
 export type ToastSessionSnapshot = Readonly<{
@@ -195,7 +208,9 @@ export type ToastStore = Readonly<{
 }>;
 /**
  * Bounded FIFO coordinator. Visible items keep their slot through exit motion;
- * queued items begin timing only after promotion into a vacated slot.
+ * queued items begin timing only after promotion into a vacated slot. A persistent
+ * item without progress leaves (reason `timeout`) for a queued one once it has stood
+ * `minimumDurationMs`: it used to hold the queue until someone closed it (2027-01-01).
  */
 export declare function createToastStore(options?: ToastStoreOptions): ToastStore;
 //# sourceMappingURL=toast.d.ts.map

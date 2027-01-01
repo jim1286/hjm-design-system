@@ -123,7 +123,6 @@ export const Text = forwardRef(function Text({ as = "span", variant = textRecipe
 });
 export const Surface = forwardRef(function Surface({ as = "div", tone = surfaceDefaults.tone, bordered, padding = surfaceDefaults.padding, radius: radiusProp, elevation, className, layoutStyle, style, children, ...props }, ref) {
     const contract = surfaceRecipe[tone];
-    // The tone owns its corner when the caller omits one: `filled` is a grouped card at `xl`, the rest `lg`.
     const radius = radiusProp ?? contract.radius;
     if (elevation !== undefined)
         validateElevationStep(elevation, "Surface");
@@ -152,7 +151,9 @@ export const Surface = forwardRef(function Surface({ as = "div", tone = surfaceD
         style: {
             padding: surfaceGeometry.paddings[padding],
             "--hjm-frame-inset": `${surfaceGeometry.paddings[padding]}px`,
-            borderRadius: `var(--hjm-radius-${radius})`,
+            // Without a chosen radius every surface takes the card corner (cardRecipe.corner), so neighbouring cards line up
+            // whatever their tone and choosing one does not change its shape.
+            borderRadius: `var(--hjm-radius-${radiusProp ?? "card"})`,
             ...style,
             ...layoutStyle,
         },

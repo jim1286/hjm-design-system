@@ -1,7 +1,7 @@
 import { SheetScrollView } from "./internal/sheet-scroll-view.js";
 import type { ComponentRef } from "react";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
-import { fieldActionOverhang, FieldLabel, FieldMessage, NativeFieldFrame, fieldCaretProps, singleLineEditorLineHeight, useFieldControlFrame, webEditorReset } from "./internal/field-frame.js";
+import { fieldActionOverhang, fieldFramePress, FieldInsideColumn, FieldMessage, NativeFieldFrame, fieldCaretProps, singleLineEditorLineHeight, useFieldControlFrame, webEditorReset } from "./internal/field-frame.js";
 import { focusAccessibleHost } from "./internal/accessible-focus.js";
 import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import {
@@ -552,7 +552,7 @@ export function Select<
       focusInitialOption();
     });
   };
-  const triggerFrame = useFieldControlFrame({ invalid: Boolean(error), minHeight: sizeContract.minHeight, paddingHorizontal: sizeContract.paddingHorizontal });
+  const triggerFrame = useFieldControlFrame({ invalid: Boolean(error), minHeight: sizeContract.minHeight, paddingHorizontal: sizeContract.paddingHorizontal, inside: Boolean(label) });
   const leadingColor = resolveColorReference(selectRecipe.leading.color, theme.palette);
   const triggerLeading = renderLeading?.(resolvedSelectedItem, {
     placement: "trigger",
@@ -661,11 +661,15 @@ export function Select<
     </View>
   )) : collectionItems.map(renderOption);
   const blockingState = asyncState.status === "loading" || asyncState.status === "error" || asyncState.status === "empty";
+  const triggerValue = <Text fontRole="ui" numberOfLines={multiple ? 1 : undefined}
+    style={{ ...(label ? {} : { flexGrow: 1, flexShrink: 1 }), opacity: busy ? 0 : 1 }}
+    tone={triggerText ? "body" : "muted"} variant={label ? fieldRecipe.inside.textVariant : sizeContract.textVariant}>
+    {triggerText ?? placeholder}
+  </Text>;
 
   return (
     <View style={[{ gap: spacing.xs }, layoutStyle]}>
-      {/* fieldRecipe.disabledScope: the label fades with the trigger, the support text does not. */}
-      {label ? <FieldLabel required={required} {...(disabled ? { disabledOpacity: selectRecipe.states.disabledOpacity } : {})}>{label}</FieldLabel> : null}
+      {/* fieldRecipe.disabledScope: the trigger fades with the label in it, the support text does not. */}
       <Pressable
         ref={triggerRef}
         accessibilityLabel={accessibleName}
@@ -697,10 +701,7 @@ export function Select<
         ) : null}
         {/* Grow and shrink from the content width, not a zero basis: with `flex: 1` an intrinsically sized trigger (a Select
             beside a value in an inline row) measured its value text as 0 wide and showed only the chevron (2026-11-06). */}
-        <Text
-              fontRole="ui" numberOfLines={multiple ? 1 : undefined} style={{ flexGrow: 1, flexShrink: 1, opacity: busy ? 0 : 1 }} tone={triggerText ? "body" : "muted"} variant={sizeContract.textVariant}>
-          {triggerText ?? placeholder}
-        </Text>
+        {label ? <FieldInsideColumn label={label} color={triggerFrame.labelColor} required={required} intrinsic>{triggerValue}</FieldInsideColumn> : triggerValue}
         <View accessible={false} style={{ opacity: busy ? 0 : 1 }}><ChevronGlyph direction="down" size={glyph.sm} color={theme.colors.textMuted} /></View>
         {busy ? <View pointerEvents="none" style={{ alignItems: "center", bottom: 0, justifyContent: "center", left: 0, position: "absolute", right: 0, top: 0 }}><ActivityIndicator size={glyph[selectRecipe.busyIndicator.glyph]} /></View> : null}
         {triggerFrame.ring}
@@ -1023,6 +1024,8 @@ export function Combobox<
     ...singleLineEditorLineHeight(inputTypography.lineHeight),
     // The frame owns the height; the editor fills what its border leaves (a full minHeight here made the frame 46).
     minHeight: sizeContract.minHeight - 2 * fieldRecipe.borderWidth,
+    // The frame owns the inset; Android adds its own to an editor that states none.
+    paddingHorizontal: 0,
     textAlign: logicalTextAlign(environment.direction),
     ...webEditorReset,
   });
@@ -1030,7 +1033,21 @@ export function Combobox<
   // DatePicker triggers on Native are touch targets and show none.
   const [sheetInputFocused, setSheetInputFocused] = useState(false);
   const sheetFrame = useFieldControlFrame({ focused: sheetInputFocused, minHeight: sizeContract.minHeight, paddingHorizontal: sizeContract.paddingHorizontal });
-  const frame = useFieldControlFrame({ focused: inputFocused && !disabled, invalid: Boolean(error), minHeight: sizeContract.minHeight, paddingHorizontal: sizeContract.paddingHorizontal });
+  const frame = useFieldControlFrame({ focused: inputFocused && !disabled, invalid: Boolean(error), minHeight: sizeContract.minHeight, paddingHorizontal: sizeContract.paddingHorizontal, inside: Boolean(label) });
+  // Under its label the field's own editor is one line of the value. The sheet's editor has no label and keeps its size.
+  const insideTypography = theme.tokens.typography[fieldRecipe.inside.textVariant];
+  const frameTextScaleProps = label ? resolveNativeTextScaleProps(theme.textScaling, {
+    ...resolveNativeFontStyle(theme.tokens.fontFamily.ui),
+    color: colors.text,
+    fontSize: insideTypography.fontSize,
+    fontWeight: insideTypography.fontWeight,
+    ...singleLineEditorLineHeight(insideTypography.lineHeight),
+    minHeight: Math.ceil(insideTypography.lineHeight * theme.textScaling.scale),
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    textAlign: logicalTextAlign(environment.direction),
+    ...webEditorReset,
+  }) : inputTextScaleProps;
   // The options stand under the sheet's own field, so their text starts where its text does: inside its stroke and inset.
   // Select has no field in its sheet and keeps the collection inset.
   const optionInset = sizeContract.paddingHorizontal + fieldRecipe.borderWidth;
@@ -1227,14 +1244,14 @@ export function Combobox<
       if (active) commit(active);
     }
   };
-  const clearAction = query.length > 0 && !readOnly ? (
+  // `affixMargin` of the frame it stands in: the 44 target lies over the border and the padding.
+  const clearAction = (marginVertical: number) => query.length > 0 && !readOnly ? (
     <Pressable
       accessibilityLabel={clearLabel}
       accessibilityRole="button"
       disabled={disabled || busy || viewStatus === "loading"}
       onPress={clear}
-      hitSlop={{ top: fieldRecipe.borderWidth, bottom: fieldRecipe.borderWidth }}
-      style={[minimumTargetStyle, { alignItems: "center", justifyContent: "center", minHeight: sizeContract.minHeight - 2 * fieldRecipe.borderWidth, marginEnd: -fieldActionOverhang(minimumTargetStyle.minWidth, glyph.sm) }]}
+      style={[minimumTargetStyle, { alignItems: "center", justifyContent: "center", marginVertical, marginEnd: -fieldActionOverhang(minimumTargetStyle.minWidth, glyph.sm) }]}
     >
       <LucideGlyph icon={X} size={glyph.sm} color={theme.colors.textMuted} />
     </Pressable>
@@ -1265,12 +1282,50 @@ export function Combobox<
     );
   }) : filteredItems.map(renderOption);
 
+  const editor = (
+    <TextInput
+      keyboardAppearance={theme.environment.theme}
+      {...fieldCaretProps(colors)}
+      {...frameTextScaleProps}
+      ref={inputRef}
+      accessibilityHint={readOnly
+        ? readOnlyLabel
+        : [error ?? description, openHint].filter(Boolean).join(". ") || undefined}
+      accessibilityLabel={accessibleName}
+      accessibilityRole="combobox"
+      accessibilityState={{
+        busy: busy || viewStatus === "loading" || viewStatus === "loadingMore",
+        disabled: disabled || readOnly || busy,
+        expanded: visible,
+      }}
+      editable={!disabled && !readOnly && !busy}
+      onChangeText={(next) => {
+        setQuery(next);
+        setTyped(true);
+        setActiveIndex(-1);
+        if (!visible && !readOnly) requestOpen(true, "keyboard");
+      }}
+      onFocus={() => {
+        if (refocusGuardRef.current) {
+          inputRef.current?.blur?.();
+          return;
+        }
+        setInputFocused(true);
+        if (openOnFocus && !disabled && !readOnly && !busy) requestOpen(true, "trigger");
+      }}
+      onBlur={() => setInputFocused(false)}
+      onKeyPress={handleKeyPress}
+      placeholder={placeholder}
+      placeholderTextColor={colors.textWeak}
+      value={query}
+    />
+  );
   return (
     <View style={[{ gap: spacing.xs }, layoutStyle]}>
-      {/* fieldRecipe.disabledScope: label and input frame fade, the support text does not. comboboxRecipe has no
-          amount, so the field default applies; before 2026-10-06 a disabled Native Combobox did not dim at all. */}
-      {label ? <FieldLabel required={required} {...(disabled ? { disabledOpacity: fieldRecipe.disabledOpacity } : {})}>{label}</FieldLabel> : null}
+      {/* fieldRecipe.disabledScope: the input frame fades with the label in it, the support text does not. comboboxRecipe
+          has no amount, so the field default applies; before 2026-10-06 a disabled Native Combobox did not dim at all. */}
       <View
+        {...fieldFramePress(Boolean(label) && !disabled && !readOnly && !busy, inputRef)}
         style={{
           ...frame.style,
           opacity: disabled ? fieldRecipe.disabledOpacity : 1,
@@ -1281,48 +1336,13 @@ export function Combobox<
             {leading}
           </View>
         ) : null}
-        <TextInput
-          keyboardAppearance={theme.environment.theme}
-          {...fieldCaretProps(colors)}
-          {...inputTextScaleProps}
-          ref={inputRef}
-          accessibilityHint={readOnly
-            ? readOnlyLabel
-            : [error ?? description, openHint].filter(Boolean).join(". ") || undefined}
-          accessibilityLabel={accessibleName}
-          accessibilityRole="combobox"
-          accessibilityState={{
-            busy: busy || viewStatus === "loading" || viewStatus === "loadingMore",
-            disabled: disabled || readOnly || busy,
-            expanded: visible,
-          }}
-          editable={!disabled && !readOnly && !busy}
-          onChangeText={(next) => {
-            setQuery(next);
-            setTyped(true);
-            setActiveIndex(-1);
-            if (!visible && !readOnly) requestOpen(true, "keyboard");
-          }}
-          onFocus={() => {
-            if (refocusGuardRef.current) {
-              inputRef.current?.blur?.();
-              return;
-            }
-            setInputFocused(true);
-            if (openOnFocus && !disabled && !readOnly && !busy) requestOpen(true, "trigger");
-          }}
-          onBlur={() => setInputFocused(false)}
-          onKeyPress={handleKeyPress}
-          placeholder={placeholder}
-          placeholderTextColor={colors.textWeak}
-          value={query}
-        />
-        {clearAction ?? (
+        {label ? <FieldInsideColumn label={label} color={frame.labelColor} required={required}>{editor}</FieldInsideColumn> : editor}
+        {clearAction(frame.affixMargin) ?? (
           // An empty field looked like one to type in, though touching it opens the sheet; the arrow says so, as on Select
           // and Web. The editor beside it already carries the name and the action.
           <Pressable accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
             disabled={disabled || readOnly || busy} onPress={() => requestOpen(true, "trigger")}
-            style={[minimumTargetStyle, { alignItems: "center", justifyContent: "center", marginEnd: -fieldActionOverhang(minimumTargetStyle.minWidth, glyph.sm) }]}>
+            style={[minimumTargetStyle, { alignItems: "center", justifyContent: "center", marginVertical: frame.affixMargin, marginEnd: -fieldActionOverhang(minimumTargetStyle.minWidth, glyph.sm) }]}>
             <ChevronGlyph direction="down" size={glyph.sm} color={theme.colors.textMuted} />
           </Pressable>
         )}
@@ -1356,7 +1376,7 @@ export function Combobox<
               placeholderTextColor={colors.textWeak}
               value={query}
             />
-            {clearAction}
+            {clearAction(sheetFrame.affixMargin)}
             {sheetFrame.ring}
           </View>
           <View accessibilityLabel={resultsAccessibilityLabel ?? accessibleName} accessibilityRole="radiogroup" style={{ flexShrink: 1 }}>

@@ -3,6 +3,8 @@ import {
   type AccentTone,
   type ThemeColors,
 } from "./colors.js";
+import { resolvePaletteTheme } from "./palette-contrast.js";
+import { resolveStatusSurface, type StatusSurfaceTone } from "./status-surface.js";
 
 /**
  * Recipes point at semantic colors instead of copying a palette value.
@@ -36,7 +38,15 @@ export type FixedColorReference = Readonly<{
   alpha?: number;
 }>;
 
+/** Pale ground behind a status (`resolveStatusSurface`): an owned hue on light, a mix of the bright ink on dark. */
+export type StatusSurfaceReference = Readonly<{
+  source: "statusSurface";
+  key: StatusSurfaceTone;
+  alpha?: number;
+}>;
+
 export type ColorReference =
+  | StatusSurfaceReference
   | FixedColorReference
   | ThemeColorReference
   | AccentColorReference
@@ -89,6 +99,10 @@ export function fixedColor(key: `#${string}`, alpha?: number): FixedColorReferen
   return { source: "fixed", key, alpha };
 }
 
+export function statusSurface(key: StatusSurfaceTone): StatusSurfaceReference {
+  return { source: "statusSurface", key };
+}
+
 /** Resolve a recipe color without coupling the recipe to CSS or React Native. */
 export function resolveColorReference(
   reference: ColorReference,
@@ -96,6 +110,8 @@ export function resolveColorReference(
 ): string {
   const value = reference.source === "fixed"
     ? reference.key
+    : reference.source === "statusSurface"
+    ? resolveStatusSurface(reference.key, resolvePaletteTheme(palette.theme), palette)
     : reference.source === "theme"
       ? palette.theme[reference.key]
       : reference.source === "accent"

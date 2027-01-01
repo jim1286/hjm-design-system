@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Badge, Button, Card, Icon, IconButton, Section, Stack, Text } from "@hjmds/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ContractStory } from "./preview-registry";
-import { hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
+import { defineHjmDesignProfile } from "@hjmds/design-contracts/design-profile";
 import { HjmProvider } from "@hjmds/react/provider";
 import { cardChoiceExample, cardTitleLinesExample } from "../../../shared/component-examples.js";
 
@@ -40,12 +40,13 @@ export const CornerBadge: Story = { name: "우상단 NEW 배지 · 미게시", r
 export const TitleLines: Story = { name: "제목 줄 수와 글자 단계", render: () => <div style={{ maxWidth: 360 }}><Stack gap="md">
   {cardTitleLinesExample.cards.map(card => <Card key={card.description} title={cardTitleLinesExample.title} {...card} />)}
 </Stack></div> };
+const sameLineProfile = defineHjmDesignProfile(cardChoiceExample.sameLineProfile);
 function ChoicePreview() {
   const [chosen, setChosen] = useState<string>("subway");
   const cards = cardChoiceExample.options.map(option => <Card key={option.id} aria-label={`${option.title}, ${option.description}`} title={option.title} description={option.description} selected={chosen === option.id} onActivate={() => setChosen(option.id)} />);
   return <Stack gap="xl">
     <Section title={cardChoiceExample.label}><Stack gap="sm">{cards}</Stack></Section>
-    <HjmProvider designProfile={hjmDesignPresets.brutalist}><Section title={cardChoiceExample.sameLineLabel}><Stack gap="sm">{cards}</Stack></Section></HjmProvider>
+    <HjmProvider designProfile={sameLineProfile}><Section title={cardChoiceExample.sameLineLabel}><Stack gap="sm">{cards}</Stack></Section></HjmProvider>
   </Stack>;
 }
 export const Choice: Story = { name: "여러 카드 중 하나 고르기", render: () => <ChoicePreview /> };

@@ -1,9 +1,9 @@
 import type { ComponentRef } from "react";
 import { withAlpha, type ThemeColors } from "@hjmds/design-contracts/colors";
 import { easing, motion, radius as radiusTokens } from "@hjmds/design-contracts/foundations";
-import { fieldRecipe, resolveFieldFrameState, type FieldFrameState } from "@hjmds/design-contracts/recipes/base";
+import { fieldRecipe, resolveFieldFrameState, resolveFieldInsideLabelColor, resolveFieldInsideRadius, type FieldFrameState } from "@hjmds/design-contracts/recipes/base";
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { AccessibilityInfo, Animated, Easing, Platform, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Platform, View, type StyleProp, type TextInput, type TextStyle, type ViewProps, type ViewStyle } from "react-native";
 import { FieldErrorRevealContext, FieldInvalidContext } from "./slot-contexts.js";
 import { webOnly } from "./web-a11y.js";
 import { Text } from "../primitives.js";
@@ -149,6 +149,8 @@ type FieldControlFrameInput = Readonly<{
   radius?: keyof typeof radiusTokens;
   background?: string;
   paddingHorizontal?: number;
+  /** A visible label stands inside, over the value (fieldRecipe.inside); draw it with `FieldInsideColumn`. */
+  inside?: boolean;
 }>;
 
 /**
@@ -157,25 +159,60 @@ type FieldControlFrameInput = Readonly<{
  * last inside the element that takes `style`; that element must not clip.
  */
 export function useFieldControlFrame({
-  focused = false, invalid = false, minHeight = fieldRecipe.minHeight, radius = "md", background, paddingHorizontal = fieldRecipe.paddingHorizontal,
-}: FieldControlFrameInput = {}): Readonly<{ style: ViewStyle; ring: ReactNode }> {
+  focused = false, invalid = false, minHeight = fieldRecipe.minHeight, radius = "md", background, paddingHorizontal = fieldRecipe.paddingHorizontal, inside = false,
+}: FieldControlFrameInput = {}): Readonly<{ style: ViewStyle & { paddingHorizontal: number }; ring: ReactNode; labelColor: string; affixMargin: number }> {
   const { colors, environment, tokens } = useHjmNativeTheme();
   const fieldInvalid = useContext(FieldInvalidContext);
-  const state = resolveFieldFrameState({ focused, invalid: invalid || fieldInvalid });
+  const isInvalid = invalid || fieldInvalid;
+  const state = resolveFieldFrameState({ focused, invalid: isInvalid });
+  // A shape the caller chose keeps its corner, and a larger size its wider inset.
+  const corner = inside && radius === "md" ? resolveFieldInsideRadius(tokens.radius) : tokens.radius[radius];
   return {
     style: {
       alignItems: "center",
       backgroundColor: background ?? colors[fieldRecipe.variants.surface.background],
       borderColor: colors[fieldRecipe.states.idle.border],
-      borderRadius: tokens.radius[radius],
+      borderRadius: corner,
       borderWidth: fieldRecipe.borderWidth,
       direction: environment.direction,
       flexDirection: "row",
-      minHeight,
-      paddingHorizontal,
+      minHeight: inside ? Math.max(minHeight, fieldRecipe.inside.minHeight) : minHeight,
+      paddingHorizontal: inside && paddingHorizontal === fieldRecipe.paddingHorizontal ? fieldRecipe.inside.paddingHorizontal : paddingHorizontal,
+      ...(inside ? { paddingVertical: fieldRecipe.inside.paddingVertical } : {}),
     },
-    ring: <FieldStateRing color={colors[state.border]} state={state} restWidth={fieldRecipe.borderWidth} radius={tokens.radius[radius]} offset={-fieldRecipe.borderWidth} />,
+    ring: <FieldStateRing color={colors[state.border]} state={state} restWidth={fieldRecipe.borderWidth} radius={corner} offset={-fieldRecipe.borderWidth} />,
+    labelColor: colors[resolveFieldInsideLabelColor({ focused, invalid: isInvalid })],
+    /** An affix's 44 target lies over the frame's border and padding; within them it drew a taller frame. */
+    affixMargin: -(fieldRecipe.borderWidth + (inside ? fieldRecipe.inside.paddingVertical : 0)),
   };
+}
+
+/**
+ * The label line over the value, between the affixes of a frame that took `inside`. The line is drawn only: the editor
+ * or the trigger already carries the label as its accessible name, and reading it here said it twice.
+ */
+export function FieldInsideColumn({ label, color, required = false, intrinsic = false, children }: Readonly<{
+  label: string;
+  /** `labelColor` of the frame. */
+  color: string;
+  required?: boolean;
+  /** Keeps the width of the content as the basis, for a trigger that may be sized by it. */
+  intrinsic?: boolean;
+  children: ReactNode;
+}>) {
+  const { textVariant, fontWeight } = fieldRecipe.inside.label;
+  return <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: intrinsic ? "auto" : 0, minWidth: 0 }}>
+    <Text accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+      fontRole="ui" variant={textVariant} style={{ color, fontWeight }}>
+      {label}{required ? " *" : ""}
+    </Text>
+    {children}
+  </View>;
+}
+
+/** A press on the label, the padding or a decorative affix goes to the editor; buttons inside keep their own press. */
+export function fieldFramePress(enabled: boolean, editor: RefObject<ComponentRef<typeof TextInput> | null>): ViewProps {
+  return enabled ? { onStartShouldSetResponder: () => true, onResponderRelease: () => editor.current?.focus() } : {};
 }
 
 /**

@@ -51,7 +51,7 @@ import { PermissionScreen } from "@hjmds/react/screen-flows";
 <PermissionScreen
   title={t("permission.camera.title")}
   status={cameraStatus /* 제품이 navigator.permissions·getUserMedia 결과로 매핑 */}
-  illustration={cameraArt}
+  icon={<Camera />} // Lucide
   explanation={<Text>{t("permission.camera.why")}</Text>}
   request={{ label: t("permission.allow"), onAction: requestCamera, pending: requesting }}
   settings={{ label: t("permission.browserHelp"), onAction: openBrowserPermissionHelp }}
@@ -69,7 +69,7 @@ import { Linking } from "react-native";
 <PermissionScreen
   title={t("permission.camera.title")}
   status={cameraStatus /* 제품이 OS에서 조회한 값 */}
-  illustration={cameraArt}
+  icon={glyph => <Camera {...glyph} />} // Lucide
   explanation={<Text>{t("permission.camera.why")}</Text>}
   request={{ label: t("permission.allow"), onAction: requestCamera, pending: requesting }}
   settings={{ label: t("permission.openSettings"), onAction: () => Linking.openSettings() }}
@@ -84,7 +84,8 @@ import { Linking } from "react-native";
 | --- | --- |
 | `status` | `prompt` · `denied` · `granted` · `unavailable`. OS 조회 결과를 제품이 매핑한다 |
 | `explanation` | 권한이 필요한 이유(필수, 지역화) |
-| `illustration` | 선택. 제품 일러스트 |
+| `icon` | 선택. 권한을 나타내는 Lucide 아이콘 하나. Web `ReactNode`, Native `({ size, color }) => ReactNode`. HJM이 옅은 브랜드 원판에 크게 그린다. 미게시 |
+| `illustration` | 선택. 자체 크기의 제품 일러스트. 주면 `icon` 대신 그린다 |
 | `request`, `settings`, `continueAction` | 세 행동 모두 필수 `{ label, onAction, disabled?, pending? }`. 상태에 맞는 하나만 보인다 |
 | `recheck` | 선택. 설정에서 돌아온 사용자가 권한을 다시 확인하는 행동(제품이 OS 재조회 후 `status` 갱신). `denied`에서만 settings 아래에 보인다(개발 소스, 미게시) |
 | `alternative` | 선택. 권한 없이 계속하는 대체 경로(사진에서 선택·직접 입력). `granted` 전까지 보인다. `pending`으로 진행 중을 표시한다(개발 소스, 미게시) |
@@ -95,11 +96,13 @@ import { Linking } from "react-native";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | ScreenLayout 폭(최대 720); 그림 크기는 `illustration`(제품) 소유; 행동은 `Button` 기본 크기 | `PermissionScreen` |
+| 크기 | ScreenLayout 폭(최대 720); `icon` 원판 96·아이콘 44, `illustration` 크기는 제품 소유; 행동은 `Button` 기본 크기 | `PermissionScreen` |
 | 간격 | 화면 padding `spacing.md` 16; 본문 그림–설명 `spacing.xl` 24(가운데 정렬); footer 주 행동–나중에 `spacing.xs` 8(세로로 쌓은 버튼, `actionGroupRecipe.stackedGap`) | Web·Native `PermissionScreen` `Stack gap="xl" align="center"`·`gap="xs"` |
 | 순서·정렬 | 헤더(제목) → 본문(그림 → 설명, 가운데) → footer(상태별 주 행동 `primary` → 다시 확인 `secondary`(denied만) → 대체 경로 `secondary` → 나중에 `ghost`). 모두 같은 폭으로 세로로 쌓는다 | `resolvePermissionFooter`(`@hjmds/design-contracts/screen-patterns`), `resolvePermissionAction` |
 | 고정·스크롤 | 헤더·footer 고정, 본문 화면 스크롤; OS 권한 창은 제품이 `request.onAction`에서 호출 | `ScreenLayout` |
 | 좁은 폭·큰 글자 | 설명은 줄바꿈되고 본문이 스크롤된다; footer 버튼은 세로로 쌓인다; `unavailable`이면 주 행동 없이 `skip`만 남는다 | `PermissionScreen` |
+
+2027-01-01: 선 아이콘 하나만 놓은 화면이 비어 보여 그림 자리를 빈 화면·확인창과 같은 원판으로 통일했다.
 
 ## 꼭 지킬 것
 

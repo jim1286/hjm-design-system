@@ -2,8 +2,9 @@ import { jsx as _jsx } from "react/jsx-runtime";
 import { resolveSurfaceFillOpacity } from "@hjmds/design-contracts/palette-contrast";
 import { resolveDesignSystemProviderValue, resolveProviderBrandPalette, validateDesignSystemProviderValue, } from "@hjmds/design-contracts/components/design-system-provider";
 import { spacing, radius, typography, shadow, fontFamily, pretendardNativeFaces } from "@hjmds/design-contracts/foundations";
-import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, } from "react";
 import { AccessibilityInfo, I18nManager, Platform, useColorScheme, useWindowDimensions, } from "react-native";
+import { HapticsContext, useHaptics } from "./internal/haptics.js";
 const HjmNativeThemeContext = createContext(null);
 /**
  * The nearest ancestor's brand palette, so a nested provider keeps the product
@@ -79,7 +80,11 @@ function toEnvironmentInput(props) {
             : { minimumVisualTarget: props.minimumVisualTarget }),
     };
 }
-export function HjmNativeProvider({ children, theme, direction, textScale, reducedMotion, minimumVisualTarget, density, brandPalette: suppliedBrandPalette, brandPaletteMode, designProfile: suppliedDesignProfile, value: suppliedValue, safeAreaInsets: suppliedInsets, surfaceEffects: suppliedSurfaceEffects, fonts: suppliedFonts, keyboardDoneLabel: suppliedKeyboardDoneLabel, }) {
+export function HjmNativeProvider({ children, theme, direction, textScale, reducedMotion, minimumVisualTarget, density, brandPalette: suppliedBrandPalette, brandPaletteMode, designProfile: suppliedDesignProfile, value: suppliedValue, safeAreaInsets: suppliedInsets, surfaceEffects: suppliedSurfaceEffects, fonts: suppliedFonts, keyboardDoneLabel: suppliedKeyboardDoneLabel, haptics: suppliedHaptics, }) {
+    const inheritedHaptics = useHaptics();
+    const latestHaptics = useRef(inheritedHaptics);
+    latestHaptics.current = suppliedHaptics ?? inheritedHaptics;
+    const [playHaptic] = useState(() => (intent) => latestHaptics.current(intent));
     const parent = useContext(HjmNativeThemeContext);
     const fonts = suppliedFonts ?? parent?.fonts ?? "system";
     // The label is the key's only content and accessible name; an empty one would draw a blank, unnamed button.
@@ -156,7 +161,7 @@ export function HjmNativeProvider({ children, theme, direction, textScale, reduc
             },
         };
     }, [brandPalette, designProfile, environment, parent, suppliedValue, systemReducedMotion, systemTextScale, systemTheme, surfaceEffects, reducedTransparency, fonts, keyboardDoneLabel]);
-    return (_jsx(HjmNativeThemeContext.Provider, { value: contextValue, children: _jsx(HjmNativeBrandPaletteContext.Provider, { value: brandPalette, children: _jsx(HjmNativeSafeAreaContext.Provider, { value: safeAreaInsets, children: children }) }) }));
+    return (_jsx(HjmNativeThemeContext.Provider, { value: contextValue, children: _jsx(HjmNativeBrandPaletteContext.Provider, { value: brandPalette, children: _jsx(HjmNativeSafeAreaContext.Provider, { value: safeAreaInsets, children: _jsx(HapticsContext.Provider, { value: playHaptic, children: children }) }) }) }));
 }
 export function useHjmNativeTheme() {
     const value = useContext(HjmNativeThemeContext);

@@ -1,11 +1,12 @@
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { type ToggleFeedbackEffect, type ToggleFeedbackState } from "@hjmds/design-contracts/toggle-feedback";
 export type ToggleFeedbackButtonProps = Readonly<{
     entityId: string;
     state: ToggleFeedbackState;
-    effect: ToggleFeedbackEffect;
     locale: string;
     icon?: ReactNode;
+    /** `burst`, a red heart with rays, for a like. Omit it to show only your `icon` or `renderIcon`. */
+    effect?: ToggleFeedbackEffect;
     renderIcon?: (state: Readonly<{
         selected: boolean;
         pending: boolean;

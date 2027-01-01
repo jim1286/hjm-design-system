@@ -97,6 +97,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  StyleSheet,
   View,
   findNodeHandle,
   useWindowDimensions,
@@ -110,6 +111,8 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
 import { RecipeButton } from "./internal/recipe-button.js";
 import { BottomNavigationInsetReporterContext } from "./internal/bottom-navigation-inset.js";
+import { NavigationReselectContext } from "./internal/navigation-reselect.js";
+export { useBottomNavigationReselect } from "./internal/navigation-reselect.js";
 export {
   BottomNavigationInsetProvider,
   useBottomNavigationInset,
@@ -130,6 +133,7 @@ import { resolveNativeMenuPosition } from "./internal/menu-position.js";
 import { HjmNativeProvider, useHjmNativeTheme } from "./provider.js";
 import { useMeasureBeforePaint } from "./internal/use-measure-before-paint.js";
 import { OverlayPresenter, useOverlaySafeAreaInsets } from "./internal/overlay-containment.js";
+import TriangleAlert from "lucide-react-native/icons/triangle-alert";
 import X from "lucide-react-native/icons/x";
 import { PressableSurface } from "./internal/pressable-surface.js";
 import { PhysicalLayer } from "./internal/physical-layer.js";
@@ -138,7 +142,7 @@ import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { useOverlayGate } from "./internal/overlay-gate.js";
 import { resolveOverlayEdgeWidth, usePresentedPopup } from "./internal/overlay-motion.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
-import { IconInkProvider } from "./internal/glyph-appearance.js";
+import { GlyphAppearanceProvider, IconInkProvider } from "./internal/glyph-appearance.js";
 import { resolveActiveRowStyle } from "./internal/selection-treatment.js";
 
 export type TabItem<Value extends string = string> = Readonly<{
@@ -983,6 +987,13 @@ export function BottomNavigation<
   const hiddenForKeyboard = presentation.keyboardBehavior === "hide" && keyboardVisible;
   const overlay = placement === "overlay";
   const reportInset = useContext(BottomNavigationInsetReporterContext);
+  const reselection = useContext(NavigationReselectContext);
+  const activate = (key: Key) => {
+    const activation = resolveBottomNavigationActivation(descriptor, key);
+    if (!activation) return;
+    if (activation.reason === "reselect") reselection?.reselect(String(key));
+    onActivate(activation);
+  };
   const [measuredHeight, setMeasuredHeight] = useState(0);
   // Read and reported before the first paint: from onLayout alone a footer stood under the bar and then rose (2026-12-23).
   const barRef = useRef<ComponentRef<typeof View>>(null);
@@ -1136,10 +1147,7 @@ export function BottomNavigation<
                 // manual keyboard activation; arrow focus must not navigate routes by itself.
                 {...webOnly(webTabProps({ selected, disabled: item.disabled, controls: undefined,
                   focused: keyboardFocusKey === item.id, orientation: "horizontal", direction: presentation.direction,
-                  onActivate: () => {
-                    const activation = resolveBottomNavigationActivation(descriptor, item.id);
-                    if (activation) onActivate(activation);
-                  },
+                  onActivate: () => activate(item.id),
                   onMoveFocus: intent => {
                     const target = getTabNavigationTarget(resolved.items, item.id, intent, tabsBehaviorDefaults.loop);
                     if (target === undefined) return;
@@ -1161,10 +1169,7 @@ export function BottomNavigation<
                       if (activation) onLongActivate(activation);
                     }
                   : undefined}
-                onPress={() => {
-                  const activation = resolveBottomNavigationActivation(descriptor, item.id);
-                  if (activation) onActivate(activation);
-                }}
+                onPress={() => activate(item.id)}
                 testID={getItemTestID?.(item)}
                 style={({ pressed }) => [
                   minimumTargetStyle,
@@ -2294,23 +2299,31 @@ export function Menu<
     void onAction?.(item.id);
     close("selection", onActionAfterDismiss ? () => onActionAfterDismiss(item.id) : null);
   };
+  const isSelected = (item: CollectionItemDescriptor<Value>) => selection.mode === "single"
+    ? selectedSingle === item.id
+    : selection.mode === "multiple" && selectedMultiple.has(item.id);
+  const isItemDisabled = (item: CollectionItemDescriptor<Value>) => item.disabled === true || disabled || readOnly || busy;
+  // Resolved for every item first: one glyph of an item's own gives all items the slot, so the labels start at one line.
+  const ownMarks = collectionItems.map((item) => {
+    const color = resolveColorReference(item.tone === "danger" ? menuRecipe.dangerIndicator.color : menuRecipe.leading.color, theme.palette);
+    const size = glyph[menuRecipe.leading.glyph];
+    return { item, color, size, mark: renderLeading?.(item, { selected: isSelected(item), disabled: isItemDisabled(item), color, size }) || null };
+  });
+  const hasLeading = ownMarks.some(({ mark }) => mark !== null);
+  const leadingMarks = new Map(ownMarks.map(({ item, color, size, mark: own }) => {
+    // The triangle only fills the column of a danger item without a glyph; it never opens the column (menuRecipe.dangerIndicator).
+    const mark = own ?? (hasLeading && item.tone === "danger" ? <LucideGlyph icon={TriangleAlert} size={glyph[menuRecipe.dangerIndicator.glyph]} color={color} /> : null);
+    return [item.id, mark === null ? null : (
+      <GlyphAppearanceProvider color={color} size={size}><IconInkProvider color={color}>{mark}</IconInkProvider></GlyphAppearanceProvider>
+    )] as const;
+  }));
   const renderItem = (item: CollectionItemDescriptor<Value>, index: number) => {
-    const selected = selection.mode === "single"
-      ? selectedSingle === item.id
-      : selection.mode === "multiple"
-        ? selectedMultiple.has(item.id)
-        : false;
-    const itemDisabled = item.disabled === true || disabled || readOnly || busy;
+    const selected = isSelected(item);
+    const itemDisabled = isItemDisabled(item);
     const contentColor = resolveColorReference(
       item.tone === "danger" ? menuRecipe.tones.danger : menuRecipe.tones.neutral,
       theme.palette,
     );
-    const leading = renderLeading?.(item, {
-      selected,
-      disabled: itemDisabled,
-      color: resolveColorReference(menuRecipe.leading.color, theme.palette),
-      size: glyph[menuRecipe.leading.glyph],
-    });
     const trailing = renderTrailing?.(item);
     return (
       <Pressable
@@ -2351,9 +2364,10 @@ export function Menu<
           },
         ]}
       >
-        {leading ? (
-          <View accessibilityElementsHidden accessible={false} importantForAccessibility="no-hide-descendants">
-            {leading}
+        {hasLeading ? (
+          <View accessibilityElementsHidden accessible={false} importantForAccessibility="no-hide-descendants"
+            style={{ alignItems: "center", minWidth: glyph[menuRecipe.leading.glyph] }}>
+            {leadingMarks.get(item.id)}
           </View>
         ) : null}
         <View style={{ flex: 1, gap: spacing.xxs, minWidth: 0 }}>
@@ -2403,7 +2417,8 @@ export function Menu<
 
   return (
     <View style={[layoutStyle]}>
-      <View ref={triggerRef} collapsable={false} onLayout={measureAnchor}>
+      {/* A host told to stretch (the disclosure half of SplitAction) hands its height on to the trigger. */}
+      <View ref={triggerRef} collapsable={false} onLayout={measureAnchor} style={StyleSheet.flatten(layoutStyle as StyleProp<Pick<ViewStyle, "alignSelf">>)?.alignSelf === "stretch" ? { flexGrow: 1 } : null}>
         {renderTrigger ? renderTrigger(triggerProps) : (
           <Pressable
             accessibilityHint={readOnly ? readOnlyLabel : undefined}

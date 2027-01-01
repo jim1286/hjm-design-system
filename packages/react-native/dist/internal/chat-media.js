@@ -44,7 +44,7 @@ function ChatMediaStack({ media, hold, index, onIndexChange, dragOwner }) {
     const { reducedMotion } = environment;
     const count = media.length;
     const { maxBehind, startDistance, fadeFrom } = chatMessageRecipe.mediaStack;
-    const { width, height, travel } = resolveChatMediaStackFrame(count);
+    const { width, height, travel } = resolveChatMediaStackFrame(count, media.map(item => item.aspectRatio));
     const sign = environment.direction === "rtl" ? -1 : 1;
     /** The photo in front, with the fraction a drag has turned it. */
     const front = useRef(new Animated.Value(index)).current;

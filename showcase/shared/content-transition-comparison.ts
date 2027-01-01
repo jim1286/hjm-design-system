@@ -1,6 +1,6 @@
 export type ContentTransitionComparisonProps = { mode?: "tabs" | "steps" };
 export const transitionOptions = [
-  { value: "profile", label: "테마 따르기" }, { value: "fade", label: "나타남" },
+  { value: "profile", label: "프로필 따르기" }, { value: "fade", label: "나타남" },
   { value: "rise", label: "떠오름" }, { value: "slide", label: "옆으로" },
   { value: "scale", label: "확대" }, { value: "none", label: "즉시" },
 ] as const;
@@ -12,7 +12,7 @@ export const transitionSections = [
 ] as const;
 export const transitionCopy = {
   title: "내용 전환 비교", intro: "같은 내용과 초안을 테마·전환 표현별로 비교해요.",
-  draft: "기록 초안", initial: "저녁 산책", theme: "테마",
+  draft: "기록 초안", initial: "저녁 산책", theme: "제품 프로필",
   appearance: "전환 표현", tabs: "기록 단계", next: "다음", back: "이전",
   complete: "기록 확인", fail: "완료 실패 재현", failArmed: "다음 완료에서 실패 재현",
   failed: "확인하지 못했어요. 초안은 남아 있어요.", done: "기록을 확인했어요", restart: "다시 비교",

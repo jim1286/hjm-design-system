@@ -6,7 +6,10 @@ import { headingRecipe } from "@hjmds/design-contracts/components/heading";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import { useHjmNativeTheme } from "./provider.js";
 import { Text } from "./primitives.js";
-/** Decorative only; keep a readable, static heading outside this hidden view. */
+/**
+ * Decorative only; keep a readable, static heading outside this hidden view.
+ * @deprecated Use `Heading` (2027-01-01): falling letters delay reading the title. Kept until the next major.
+ */
 export function GravityLetters({ glyphs, active = false, replayKey = 0, level }) {
     const theme = useHjmNativeTheme();
     const { environment } = theme;

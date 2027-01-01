@@ -1,7 +1,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { defineHjmDesignProfile, hjmDesignPresets, type HjmDesignProfile } from "@hjmds/design-contracts/design-profile";
+import { defineHjmDesignProfile, type HjmDesignProfile } from "@hjmds/design-contracts/design-profile";
+import { productProfile } from "./fixtures/product-profile.js";
 import { HjmProvider } from "../src/provider.js";
 import { Top } from "../src/top.js";
 import { topRecipe } from "@hjmds/design-contracts/components/top";
@@ -14,6 +15,7 @@ import "../src/styles.css";
 
 it("inherits nearest navigation corners while preserving focus, open menu and disabled semantics", async () => {
   const host = document.createElement("div"); document.body.append(host); const root = createRoot(host); const run = vi.fn();
+  const outer = defineHjmDesignProfile({ id: "outer", tokens: { radius: { sm: 5, md: 17 } } });
   const content = <>
     <SkipNav targetId="profile-corner-main" label="Skip" />
     <Sidebar descriptor={{ accessibilityLabel: "Navigation", currentId: "home", groups: [{ id: "main", items: [
@@ -23,15 +25,14 @@ it("inherits nearest navigation corners while preserving focus, open menu and di
     <Menubar descriptor={{ accessibilityLabel: "Editor", menus: [{ id: "file", label: "File", items: [{ id: "save", label: "Save", textValue: "Save" }] }, { id: "locked", label: "Locked menu", disabled: true, items: [{ id: "locked-action", label: "Locked", textValue: "Locked" }] }] }} onAction={run} />
     <main id="profile-corner-main">Content</main>
   </>;
-  const render = (profile: HjmDesignProfile | undefined, theme: "light" | "dark") => act(async () => root.render(<HjmProvider designProfile={hjmDesignPresets.forest} theme={theme} textScale={1} reducedMotion>
-    <HjmProvider designProfile={profile ?? hjmDesignPresets.neutral}><HjmProvider>{content}</HjmProvider></HjmProvider>
+  const render = (profile: HjmDesignProfile | undefined, theme: "light" | "dark") => act(async () => root.render(<HjmProvider designProfile={outer} theme={theme} textScale={1} reducedMotion>
+    <HjmProvider designProfile={profile ?? defineHjmDesignProfile()}><HjmProvider>{content}</HjmProvider></HjmProvider>
   </HjmProvider>));
   try {
     await render(undefined, "light");
     const menu = host.querySelector<HTMLButtonElement>(".hjm-menubar__label")!;
     await act(async () => menu.click()); menu.focus();
-    const product = defineHjmDesignProfile({ id: "product-corners", tokens: { radius: { md: 29, sm: 3 } } });
-    for (const theme of ["light", "dark"] as const) for (const profile of [...Object.values(hjmDesignPresets), product, undefined]) {
+    for (const theme of ["light", "dark"] as const) for (const profile of [productProfile, undefined]) {
       await render(profile, theme);
       expect(host.querySelector(".hjm-menubar__label")).toBe(menu); expect(document.activeElement).toBe(menu);
       expect(menu.getAttribute("aria-expanded")).toBe("true");
@@ -61,7 +62,7 @@ it("resolves Top visual metrics separately from explicit semantic level and keep
   const content = <><Top descriptor={{ title: "Large title", size: "large", headingLevel: 3 }} trailing={<button onClick={action}>Title action</button>} /><Top descriptor={{ title: "Medium title", size: "medium", headingLevel: 2 }} /></>;
   try {
     let focused: HTMLButtonElement | undefined;
-    for (const theme of ["light", "dark"] as const) for (const profile of [product, hjmDesignPresets.editorial, hjmDesignPresets.neutral, undefined]) {
+    for (const theme of ["light", "dark"] as const) for (const profile of [product, defineHjmDesignProfile(), undefined]) {
       await act(async () => root.render(<HjmProvider theme={theme} textScale={1} {...(profile ? { designProfile: profile } : {})}><HjmProvider>{content}</HjmProvider></HjmProvider>));
       const button = host.querySelector<HTMLButtonElement>("button")!;
       if (!focused) { focused = button; button.focus(); }

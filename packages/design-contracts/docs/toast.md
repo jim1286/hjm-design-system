@@ -10,7 +10,7 @@ Toast는 사용자가 응답해야만 진행되는 modal UI가 아니라, 무시
 필수 선택·삭제 확인·시간 안에 응답해야 하는 작업은 `AlertDialog`를 사용합니다.
 
 HJM은 Radix Primitives에서 provider/viewport anatomy, visible timer pause, focus·Escape·swipe
-수명주기를 참고하고 React Aria/Spectrum에서 bounded queue, stable id close handle과 actionable persistent 기본값을 참고했습니다. 외부 component나 prop 이름은 공개하지
+수명주기를 참고하고 React Aria/Spectrum에서 bounded queue, stable id close handle과 actionable Toast의 긴 수명을 참고했습니다. 외부 component나 prop 이름은 공개하지
 않고 다음 세 계층으로 번역했습니다.
 
 ```text
@@ -45,8 +45,11 @@ const result = store.publish({
   `accessibilityLabel`에 완전한 이름을 제공합니다.
 - 기본 알림과 리퀴드 알림은 모두 표시 후 3초에 자동 닫힘을 시작합니다. 리퀴드는 진입 연출 동안 타이머를 멈춥니다.
   2026-10-02 사용자 요청으로 기존 5초 기본값·최솟값을 3초로 변경했습니다.
-- action 또는 press가 있는 Toast는 기본 persistent입니다. 제품이 명시한 `durationMs`도 3000ms보다
-  짧아질 수 없으며, `null`은 명시적 persistent입니다.
+- action 또는 press가 있는 Toast는 기본 10초(`toastBehaviorDefaults.actionDurationMs`) 뒤 닫힙니다. 제품이 명시한 `durationMs`도 3000ms보다
+  짧아질 수 없으며, `null`만 계속 남습니다.
+- `null`인 Toast는 `progress`가 없으면 3초 이상 보인 뒤 대기 중인 다음 알림에 자리를 내주고 `timeout` 사유로 닫힙니다.
+  이미 3초가 지났으면 바로 비킵니다. pointer·focus 등으로 멈춘 동안에는 비키지 않습니다. `progress`가 있으면 바뀌지 않습니다.
+  보인 시간은 renderer가 `timer.standRemainingMs`를 보고 `advanceTime`으로 진행합니다.
 
 `publish` 결과에는 stable id와 `visible | queued` 위치가 포함됩니다. 호출자는 반환된 함수
 대신 `store.close(id)`를 사용해 더 이상 유효하지 않은 알림을 programmatic reason으로 닫습니다.
@@ -126,7 +129,7 @@ HJM은 그 동작 순서를 독립 구현한다. Native 표준/리퀴드와 Web�
   action/press의 재진입과 이미 닫히는 카드의 입력은 무시한다. 콜백이 같은 id를 새 revision으로 갱신하면
   새 내용을 닫지 않으며, provider가 제거되면 기존 `interrupted` 정산을 보존한다.
 - 동기 콜백이 throw해도 닫힘을 시작하고 오류를 호출자에게 전달한다. 비동기 라우팅/요청 완료는 기다리지 않는다.
-- press가 있으면 기본 persistent, 명시적 duration은 기존 3초 하한을 적용한다. press가 없으면 기존 동작 그대로다.
+- press가 있으면 기본 10초, 명시적 duration은 기존 3초 하한을 적용한다. press가 없으면 기존 동작 그대로다.
 - 검증 파일: `test/toast-press.test.ts`(contracts), `packages/react/test/toast-press.browser.test.tsx`,
   `packages/react-native/test/toast-press.test.tsx`, `packages/react-native/test/toast-liquid.test.tsx`.
   Native host 테스트는 실제 기기 hit-test·스크린리더 검증이나 소비 앱 적용 증거가 아니다.

@@ -74,7 +74,7 @@ import { SegmentedControl } from "@hjmds/react-native/inputs";
 | --- | --- | --- | --- |
 | `items` | Web `readonly { value: string; label: ReactNode; disabled? }[]` · Native `readonly { value: Value; label: string; disabled?; leading?; renderLeading? }[]` | 필수 | 값이 비거나 중복이면 던진다. 항목이 하나도 없으면 `actions`만 남고 나머지는 그리지 않는다 |
 | `presentation` | `connected` · `pills` | `connected` | 연결된 보기 전환 / 독립된 카테고리 필터. `pills`는 1.13.0 변경 |
-| `selectionTone` | `neutral` · `brand` | `brand` | 기본 선택 면은 `primary`와 `onPrimary`. `neutral`은 `surfaceSelected`와 `text`로 차분하게 표시한다. `text` 표현은 채움 없이 기존 표시를 유지한다 |
+| `selectionTone` | `neutral` · `brand` | `brand` | 연결형에서 고른 글자의 색. `brand`는 `contentBrand`, `neutral`은 `text`이고 떠 있는 흰 손잡이는 같다. `pills`는 두 값 모두 고른 [Chip](chip.md)과 같은 `primary` 면이다. `text` 표현은 영향받지 않는다 |
 | `size` | `small` · `medium` | `medium` | 항목 최소 높이 36(+hitSlop 4) · 44 |
 | `value` · `defaultValue` | 항목 값 · `value`만 `null` | 첫 번째 활성 항목 | `pills` 전용으로 제어 `value={null}`이면 아무 알약도 선택되지 않는다. 선택지를 나눠 보여 주는 필터(10년 단위 시즌 연도)에서 고른 값이 다른 구간에 있을 때 쓴다. 누르면 그 값으로 `onValueChange`가 불린다. `connected`·`text`에 `null`을 주면 `TypeError`(보기 전환은 항상 현재 보기를 보여 준다). 2026-11-04 추가 |
 | `onValueChange` | Web `(value: string) => void` · Native `(value: Value) => void` | — | 다른 항목을 고를 때. `null`은 오지 않는다 |
@@ -91,16 +91,16 @@ import { SegmentedControl } from "@hjmds/react-native/inputs";
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | 바깥 높이(트랙 테두리·안쪽 여백 포함) `height`는 같은 크기의 Button·IconButton·Chip과 같다: `medium` 44 · `small` 36. 항목 최소 높이는 그보다 트랙 안쪽 여백 2와 테두리 1을 위아래로 뺀 `medium` 38 · `small` 30이고, 위아래로만 넓힌 터치 영역(`hitSlop` 3 · 7, Web `::after`)으로 44를 채운다. 작은 트랙은 바깥으로 4 더 넓어지되 레이아웃 높이는 늘지 않는다. 큰 글자에서 세로로 쌓이면 항목마다 44. 항목 좌우 여백 `medium` `spacing.md` 16 · `small` `spacing.sm` 12. 2026-10-17 사용자 요청("높이 맞춰")으로 같은 줄의 칩과 높이를 맞췄다(이전에는 항목 높이 기준이라 트랙이 46·54였다) | `segmentedControlRecipe.sizes`, `.hjm-segmented__scroller`, `.hjm-segmented__item` |
-| 간격 | 트랙 안쪽 여백 `container.padding` 2(2026-12-09 선택 표시 주변 여백 축소), 항목 간격 `gap` `spacing.xxs` 4. 트랙 모서리 `radius.lg` 16(테두리 1). 선택 항목 모서리 `radius.md` 12, 선택 테두리 없음(`item.selectedBorderWidth`). 아래 내용과 `layout.contentGap` 16 | `segmentedControlRecipe.container`·`item`, `.hjm-segmented__items` |
+| 간격 | 트랙 안쪽 여백 `container.padding` 2(2026-12-09 선택 표시 주변 여백 축소), 항목 간격 `gap` `spacing.xxs` 4. 트랙과 선택 항목 모서리 `radius.full`(트랙 테두리 1은 투명). 큰 글자에서 세로로 쌓이면 트랙 모서리는 한 항목의 반지름이다. 선택 테두리 없음(`item.selectedBorderWidth`). 아래 내용과 `layout.contentGap` 16 | `segmentedControlRecipe.container`·`item`, `.hjm-segmented__items` |
 | 순서·정렬 | 항목은 같은 폭으로 나뉘고(Native `flex: 1`, Web `flex: 1 1 0`) 트랙은 부모 폭을 채운다. 전환할 내용 바로 위, 화면 좌우 여백(`layout.pagePadding`) 안 | Native `SegmentedControl`, `.hjm-segmented__item` |
 | 고정·스크롤 | 고정되지 않는다. Web 항목은 글자보다 좁아지지 않아(`min-inline-size: max-content`) 넘치면 트랙이 가로 스크롤된다. Native는 스크롤하지 않는다 | `.hjm-segmented__items`(overflow-x) |
 | 좁은 폭·큰 글자 | `connected`는 항목을 세로로 쌓는다. Native는 글자 크기 160% 이상, Web은 provider `data-large-text` 또는 폭 11em 이하. `pills`는 쌓지 않고 가로 줄을 유지한다: 블록 안에서는 줄바꿈, 가로 스크롤 줄(SearchScreen `filtersOverflow="scroll"`, 제품 레일) 안에서는 한 줄. HJM이 만든 가로 스크롤 줄에서 알약 하나는 240(`chipRecipe.railMaxWidth`)에서 멈추고 이름을 줄임표로 끝낸다 | `segmentedControlRecipe.adaptive`·`pills.largeTextLayout`, `largeTextThreshold` 1.6, `.hjm-segmented` @media |
 
 ```text
-┌───────────────────────────────┐  트랙: radius.lg 16, padding 2
+┌───────────────────────────────┐  트랙: 옅은 색조 홈, radius.full, padding 2
 │ ┌─────────┐                   │
 │ │  주간   │    월간     연간   │  44 (medium), 같은 폭
-│ └─────────┘                   │  선택 = 브랜드 배경 채움 + 반전 글자
+│ └─────────┘                   │  선택 = 떠 있는 흰 손잡이 + 브랜드색 글자
 └───────────────────────────────┘
    gap layout.contentGap 16
 [ 전환되는 내용 ]
@@ -108,11 +108,12 @@ import { SegmentedControl } from "@hjmds/react-native/inputs";
 
 ## 꼭 지킬 것
 
+- Native는 다른 항목을 고를 때 [Provider `haptics`](design-system-provider.md#진동-연결-native)로 `selection`을 울린다. `onValueChange`에서 또 울리지 않는다.
 - 라벨은 짧은 i18n 문구로 둔다. 한글 한 글자씩 줄바꿈될 만큼 길면 Select나 RadioGroup으로 바꾼다.
 - 활성 항목이 하나도 없거나 `value`가 비거나 중복이면 렌더 중 오류를 던진다. Native는 controlled
   `value`가 비활성 항목이어도 `RangeError`다.
 - 옛 Native `options` prop은 제거됐다. 넘기면 `TypeError`다([이관표](../../migration-native-legacy-removal.md)).
-- 연결형과 `pills` 모두 기본 선택 배경은 `primary`, 글자·아이콘은 `onPrimary`다. `selectionTone="neutral"`이면 `selection.background`(`surfaceSelected`)와 `selection.content`(`text`)를 쓴다. 선택 테두리(ring)는 그리지 않는다. 제품에서 선택 배경을 직접 덮지 않는다. 배치는 `layoutStyle`로 하고, Native `style`은
+- 연결형은 옅은 색조(`surfaceSelected`) 홈 위에 그림자로 뜬 흰 손잡이가 움직인다. 어두운 테마에서는 홈보다 밝은 면이 손잡이다(`resolveSegmentedThumb`). `pills`의 고른 항목은 `primary` 면과 `onPrimary` 글자다. 선택 테두리(ring)는 그리지 않는다. 제품에서 선택 배경을 직접 덮지 않는다. 배치는 `layoutStyle`로 하고, Native `style`은
   제거된 속성이다.
 
 ## 플랫폼 차이
@@ -133,7 +134,7 @@ import { SegmentedControl } from "@hjmds/react-native/inputs";
 
 - `presentation="pills"`: 카테고리·작성자·기간처럼 같은 목록의 범위를 좁힐 때 쓴다.
 - 표면 높이·좌우 여백·글자는 같은 size의 Chip과 맞춘다. 터치 영역은 최소 `control.minTouchTarget` 44이며 안쪽 표면은 위아래 `spacing.xxs` 4만큼 들어간다. 2026-10-20 Utilverse 혼합 필터 행에서 작은 Chip36과 pill28의 불일치가 확인돼 공통 크기로 정렬했다(미게시). 누름 영역은 줄이지 않는다.
-- 좌우 여백은 Chip과 같이 small12/medium16, 항목 사이 `spacing.xs` 8, 모서리 `radius.full`. 비선택은 `surface.raised`(`canvas`) 바탕과 `border.control` 1pt 테두리, 기본 선택은 `primary`/`onPrimary`, `selectionTone="neutral"` 선택은 `selection.background`(`surfaceSelected`)/`selection.content`(`text`) 조합이다. 2026-10-20 Utilverse의 파스텔 배경에서 비선택 버튼 경계가 묻힌 사용자 지적에 따라 inset 표면을 공통으로 보완했다(미게시). 색은 제품 provider에서 따라온다.
+- 좌우 여백은 Chip과 같이 small12/medium16, 항목 사이 `spacing.xs` 8, 모서리 `radius.full`. 비선택은 선 없는 `surfaceSelected` 면과 `textMuted` 글자, 선택은 `primary`/`onPrimary`로 [Chip](chip.md)과 같다(미게시). 색은 제품 provider에서 따라온다.
 - 항목은 내용 폭이며 좁아지면 줄바꿈한다. 큰 글자에서도 세로로 쌓지 않는다(`pills.largeTextLayout` `wrap`): 블록 안에서는 줄바꿈하고, 가로 스크롤 줄 안에서는 한 줄로 남아 스크롤된다. 라벨 높이만큼 항목도 늘어난다. 선택 상태(radio)와 포커스 이동(Web 화살표, Native 접근성 순서)은 배치와 관계없이 같다.
 - 그룹 이름은 `label`, 하나의 선택은 `value`/`onValueChange`. 복수 조건은 ToggleGroup, 화면 이동은 Tabs/Navigation을 쓴다.
 - 예제의 전체 선택값도 실제 항목으로 넣는다. 선택된 항목을 다시 눌러도 선택을 해제하지 않는다.
@@ -189,18 +190,12 @@ Spint 스팟 필터가 제품 ScrollView와 고정 추가 행을 재조립하던
 
 2026-10-20 개발 소스·미게시: Spint 카테고리 재검토에서 사용자가 여백은 이전처럼 유지하고 글씨를 줄이도록 요청했다. pills 좌우 여백은 small 12, medium 16으로 복원하고 글씨는 label(12/18)로 통일한다. 높이와 터치 영역은 유지한다.
 
-### 진한 브랜드 선택 — 개발 소스, 미게시 (2026-10-21)
+### 선택 모양 — 개발 소스, 미게시 (2027-01-01)
 
-다에리·스핀트의 선택 배경이 너무 옅다는 사용자 피드백에 따라 `selectionTone="brand"`로 선택 면에 `primary`, 글자·아이콘에 `onPrimary`를 쓴다. `pills`·`connected`의 크기와 선택 동작을 유지하며 `text`는 기존 표시를 유지한다.
-
-### 선택 배경 기본값 — 개발 소스, 미게시 (2026-10-23)
-
-사용자가 공개 Storybook의 기록 표현 비교 화면에서 선택 배경이 없는 것처럼 보인다고 지적하고 기본 채움을 요청했다.
-같은 날 시각 비교 후 사용자가 강조안을 기본으로 선택했다. Web·Native 모두 별도 prop 없이 `selectionTone="brand"`를 사용해 `primary` 배경과 `onPrimary` 글자·아이콘을 그린다.
-중립색은 `selectionTone="neutral"` 옵션이며 light `#f0f1f3`, dark `#30343b` 및 브랜드 팔레트의 `surfaceSelected` 재정의를 따른다.
+연결형 기본값은 옅은 홈과 떠 있는 흰 손잡이다. 진한 `primary` 채움(2026-10-23 기본값)은 바로 옆의 주 행동 버튼과 같은 모양이라,
+진한 브랜드색은 주 행동과 고른 칩에만 남기자는 2027-01-01 사용자 결정으로 바꿨다.
 `presentation="text"`는 캡슐 없는 탐색 표현을 선택할 때 명시하며 기존 글자·짧은 표시를 유지한다.
 선택 값은 배경·굵기로, 키보드 포커스는 별도 focus-visible 외곽선으로 구분한다.
 단일 선택과 짧은 라벨은 [Fluent](https://fluent2.microsoft.design/components/ios/core/segmentedcontrol/usage),
 선택 면의 구분은 [Material의 단일 선택 예시](https://developer.android.com/develop/ui/compose/components/segmented-button)를 참고한다.
-강조 기본값은 선택된 항목을 즉시 구분하려는 사용자 결정이며, 외부 지침이 특정 색상값을 요구한다는 뜻은 아니다.
 공개 Storybook 배포·패키지 게시와 개발 소스 적용은 구분한다.

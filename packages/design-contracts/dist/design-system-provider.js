@@ -1,3 +1,4 @@
+import { mergeBrandPalette } from "./palette-contrast.js";
 import { control, largeTextThreshold } from "./foundations.js";
 import { ACCENTS, THEMES, accentFill, isThemePreference, } from "./colors.js";
 /**
@@ -214,9 +215,7 @@ export function resolveDesignSystemProviderValue(input, options) {
         environment,
         ...(options.designProfile === undefined ? {} : { designProfile: options.designProfile }),
         palette: {
-            theme: brandOverride === undefined
-                ? basePalette
-                : { ...basePalette, ...brandOverride },
+            theme: mergeBrandPalette(basePalette, brandOverride),
             statusAccents: ACCENTS[environment.theme],
             statusAccentFills: accentFill,
         },

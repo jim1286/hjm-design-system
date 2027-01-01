@@ -7,7 +7,7 @@
 [선택 기준](SELECTION.md)으로 그대로 사용·공개 슬롯 확장·공통 API 보완·제품 고유 기능 연결을 고른다. 설치 버전의 지침을 본다: `node_modules/@hjmds/design-contracts/docs/usage/`.
 이름을 모르면 [쉬운 말로 찾고 비교하기](FINDING.md)에서 일상 표현과 선택 기준·요청 예시로 시작한다.
 제공 기준은 확인한 기본 API 버전이며 최초 출시 버전이 아니다. 구성·화면은 각 API 지침의 제공 버전을 확인한다.
-API 안정성은 2.11.0의 생성 manifest에서 읽은 정규(canonical) API 기준이다. 동반·선택형 확장은 개별 계약을 확인한다.
+API 안정성은 2.11.2의 생성 manifest에서 읽은 정규(canonical) API 기준이다. 동반·선택형 확장은 개별 계약을 확인한다.
 Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영을 의미하지 않는다.
 `분류`는 Storybook 제목 `배포/<단계>/<분류>/<항목>`의 셋째 마디이고, 토큰·구성·화면은 Storybook 메뉴와 같은 순서다.
 
@@ -39,7 +39,7 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [ActivityHeatmap](components/activity-heatmap.md) | 데이터 표시 | 최대 1년(366일) 범위의 일별 활동량을 한눈에 보여 주는 읽기 전용 개요에 쓴다. | 1.12.1 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Affix](components/affix.md) | 기반 기능 | Web에서 스크롤하는 동안 요약·필터·저장 버튼 같은 작은 영역을 가장 가까운 스크롤 조상의 상단에 붙여 두고, 부모가 끝나면 함께 풀리게 할 때 쓴다. | 1.12.1 | Web | Web stable / Native unsupported | 배포 |
 | [Agreement](components/agreement.md) | 입력 | 가입·결제·서비스 시작 앞의 약관 동의 묶음에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
-| [AlertDialog](components/alert-dialog.md) | 오버레이 | 삭제·결제·탈퇴처럼 되돌릴 수 없는 행동 직전의 확인(`mode="confirm"`)과, 사용자가 반드시 읽고 닫아야 하는 짧은 알림(`mode="alert"`)에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
+| [AlertDialog](components/alert-dialog.md) | 오버레이 | 먼저 되돌릴 수 있는지 본다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [Anchor](components/anchor.md) | 탐색 | Web의 긴 문서·가이드·약관에서 같은 페이지 안 섹션으로 이동하는 목차에 쓴다. | 1.12.1 | Web | Web stable / Native unsupported | 배포 |
 | [AspectRatio](components/aspect-ratio.md) | 레이아웃 | 이미지·동영상·지도처럼 늦게 로드되는 매체의 자리를 미리 잡아 레이아웃 흔들림을 막을 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [Asset](components/asset.md) | 데이터 표시 | 아이콘·이미지·Lottie·비디오를 같은 크기·모서리 규칙의 액자에 넣을 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
@@ -103,15 +103,16 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [DrawingPad](components/drawing-pad.md) | — | 입력 화면 **안에** 손으로 그리거나 쓰는 칸이 필요할 때(그림일기, 낙서, 글자 따라 쓰기, 받아쓰기, 이름 쓰기) 쓴다. | 2.10.0 | Native | 개별 API 계약 참조 | 배포 |
 | [DrawingView](components/drawing-view.md) | — | DrawingPad가 저장한 그림을 목록 줄의 작은 그림이나 자세히 화면의 큰 그림으로 **보여 줄 때** 쓴다. | 2.10.0 | Native | 개별 API 계약 참조 | 배포 |
 | [EditorScreen](components/editor-screen.md) | 레이아웃 | 글쓰기·프로필 수정처럼 한 화면 전체가 편집 흐름일 때 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
-| [EffectSurface](components/effect-surface.md) | 시각 효과 | 환영·온보딩·빈 히어로처럼 분위기를 주는 배경이 필요할 때 내용 뒤에 장식 레이어(mesh·glow·grain)를 깐다. | 1.12.1 | Web · Native | 개별 API 계약 참조 | 배포 |
+| [EffectSurface](components/effect-surface.md) | 시각 효과 | 디자인 프로필이 정한 종이 결(`ruled`·`grain`·`noise`)을 내용 뒤에 깔 때 쓴다. | 1.12.1 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [EmptyState](components/empty-state.md) | 상태와 알림 | 목록이 비었거나 검색 결과가 0건이라 **아직 없음**을 알릴 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
-| [EnterStagger](components/enter-stagger.md) | — | 화면이 처음 열릴 때 **구획들이 위에서부터 차례로** 나타나게 할 때 쓴다(결과 화면의 요약 → 상세 → 행동). 마운트 때 한 번만 재생하고, 그 뒤에 자식이 늘거나 다시 그려져도 재생하지 않는다. | 2.9.0 | Native | 개별 API 계약 참조 | 배포 |
+| [EnterStagger](components/enter-stagger.md) | — | 화면이 처음 열릴 때 **구획들이 위에서부터 차례로** 나타나게 할 때 쓴다(결과 화면의 요약 → 상세 → 행동). 마운트 때 한 번만 재생하고, 그 뒤에 자식이 늘거나 다시 그려져도 재생하지 않는다. | 2.9.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [EntryFocusBoundary](components/entry-focus-boundary.md) | — | 어떤 화면 안에 **다른 화면이나 입력 폼을 미리보기처럼 끼워 넣을 때**, 그 안의 `ScreenLayout`·입력창이 진입 초점(`initialFocus`)을 가져가지 못하게 감싼다. | 2.9.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [EventAttendanceCard](components/event-attendance-card.md) | 구성/선택과 필터 | 행사·모임 카드에서 일정, 참석자 수, 참석자 목록을 보여 주고 참석 응답(참석·미정·불참 등)과 캘린더 추가를 실제 요청으로 처리할 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [ExpandableSearch](components/expandable-search.md) | 구성/선택과 필터 | 평소에는 검색 열기 버튼 하나만 두고, 누르면 그 자리에서 검색 입력·제안·최근 검색·결과를 펼칠 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Field](components/field.md) | 입력 | 라벨·도움말·오류를 가진 입력 칸에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [FilePicker](components/file-picker.md) | 입력 | 사용자가 업로드할 로컬 파일을 고르게 할 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [FilterRecovery](components/filter-recovery.md) | 구성/피드백과 복구 | 검색·필터 결과가 비었을 때 실제로 결과가 생기는 필터 완화 제안을 보여 주고, 사용자가 고른 하나를 명시적으로 적용할 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
+| [FlapText](components/flap-text.md) | 글자와 아이콘 | 공항 전광판처럼 **글자판 자체가 화면의 사물인 곳**에서 짧은 값(시각·점수·편명)을 보인다. | 미게시(2.11.2 이후) | Web · Native | 개별 API 계약 참조 | 배포 |
 | [FlipCard](components/flip-card.md) | — | 카드 전체를 눌러 **다른 면을 보는** 암기·퀴즈 카드에 쓴다(문제 ↔ 답). 카드가 세로축(기본) 또는 가로축으로 돌아 뒷면이 나온다. | 2.9.0 | Native | 개별 API 계약 참조 | 배포 |
 | [FloatingActionButton](components/floating-action-button.md) | 동작 | 목록·피드처럼 스크롤되는 콘텐츠 위에 떠 있는 **단일 생성 행동**(새 기록 추가, 새 글 작성)에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [FollowListScreen](components/follow-list-screen.md) | 화면/소통 | 팔로워/팔로잉을 전환하고 사람을 검색하며 각 행에서 팔로우할 때 사용한다. | 1.47.0 | Web · Native | 개별 API 계약 참조 | 배포 |
@@ -140,6 +141,7 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [KeyboardMotionProvider](components/keyboard-motion-provider.md) | 구성/직접 조작과 모션 | `@hjmds/react-native/keyboard-controller` 어댑터(KeyboardDock, KeyboardFormScrollView)를 쓰는 앱의 루트에 **한 번** 설치한다(Native 전용, 별도 보조 기능. 문서화한 선택 peer 계약은 stable). 내부는 `react-native-keyboard-controller`의 `KeyboardProvider`이며, 어댑터를 준비하려고 OS 키보드를 미리 띄우지 않도록 `preload={false}`로 고정돼 있다. | 1.12.1 | Native | 개별 API 계약 참조 | 배포 |
 | [LaunchScene](components/launch-scene.md) | — | 앱을 켤 때 시스템 시작 화면(정지 그림)을 이어받아 **브랜드 장면**을 한 번 보여 줄 때 쓴다. | 2.10.0 | Native | 개별 API 계약 참조 | 배포 |
 | [Layout](components/layout.md) | 레이아웃 | 앱의 상시 골격(header · sidebar · main · footer)을 한 번 세울 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
+| [LikeButton](components/like-button.md) | 구성/직접 조작과 모션 | 글자와 개수 없이 하트 하나로 좋아요를 켜고 끈다. | 미게시(2.11.1 이후) | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Link](components/link.md) | 동작 | 사용자가 복사하거나 새 탭으로 열 수 있는 **목적지**로 이동할 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [List](components/list.md) | 데이터 표시 | 이미 다 불러온, 개수가 많지 않은 행들을 이름 있는 목록 하나로 묶을 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [ListDetailScreen](components/list-detail-screen.md) | 레이아웃 | 목록 화면에서 한 항목의 상세를 같은 화면 안에서 열고, 뒤로 오면 목록의 입력·스크롤이 그대로 남아야 할 때 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
@@ -165,9 +167,10 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [OnboardingScreen](components/onboarding-screen.md) | 레이아웃 | 첫 실행 소개·초기 설정처럼 **몇 단계를 차례로 넘기는 화면**에 쓴다. | 1.14.0 | Web · Native | Web stable / Native stable | 배포 |
 | [OtpField](components/otp-field.md) | 입력 | 문자·메일로 받은 **숫자 인증번호**를 칸 모양으로 입력받을 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [OverlayScopeProvider](components/overlay-scope-provider.md) | — | 화면 이동이 있는 Native 앱의 **루트에 한 번** 둔다. | 2.10.0 | Native | 개별 API 계약 참조 | 배포 |
-| [OverviewScreen](components/overview-screen.md) | 레이아웃 | 같은 데이터와 기능을 유지하면서 테마별 행·카드·격자와 도구 배치를 선택하는 목록 화면에 쓴다. | 1.15.0 | Web · Native | 개별 API 계약 참조 | 배포 |
+| [OverviewScreen](components/overview-screen.md) | 레이아웃 | 같은 데이터와 기능을 유지하면서 제품 프로필에 따라 행·카드·격자와 도구 배치를 선택하는 목록 화면에 쓴다. | 1.15.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [PageIndicator](components/page-indicator.md) | 탐색 | 제품이 직접 만든 가로 페이저(Native 페이징 `FlatList`, Web scroll-snap 줄) 아래에 지금 몇 번째 페이지인지 점으로 보여 주고, 점을 눌러 그 페이지로 옮길 때 쓴다. | 1.31.0 | Web · Native | Web stable / Native stable | 배포 |
 | [Pagination](components/pagination.md) | 탐색 | 총 개수(또는 총 페이지 수)가 정해진 결과 집합에서 사용자가 **임의의 페이지로 바로 이동**해야 할 때 Web·Native에서 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
+| [PaperPiece](components/paper-piece.md) | 시각 효과 | 제품에 실제로 있는 표·우표·영수증을 그릴 때 쓴다. | 미게시(2.11.2 이후) | Web · Native | 개별 API 계약 참조 | 배포 |
 | [PasswordField](components/password-field.md) | 입력 | 비밀번호를 입력받고, 필요할 때만 값을 눈으로 확인하게 할 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [PasswordRulesField](components/password-rules-field.md) | 구성/입력과 작성 | 새 비밀번호 입력 아래에 제품이 정한 규칙의 충족 개수와 규칙별 상태를 함께 보여 줄 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [PatternBoard](components/pattern-board.md) | 입력 | 비즈·코바늘 배색·십자수처럼 **칸마다 색 하나가 든 큰 도안**(최대 40×40)을 칠하거나 보고 따라갈 때 쓴다. | 미게시(2.10.3 이후) | Native | 개별 API 계약 참조 | 배포 |
@@ -179,7 +182,7 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [ProfileScreen](components/profile-screen.md) | 레이아웃 | 내 프로필(또는 계정) 화면 틀에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
 | [ProfileSummary](components/profile-summary.md) | 데이터 표시 | 프로필의 아바타·이름·배지·통계 수치·행동을 구성한다. | 1.26.0 | Web · Native | Web stable / Native stable | 배포 |
 | [Progress](components/progress.md) | 상태와 알림 | 작업이 얼마나 진행됐는지 보여 줄 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
-| [ProgressiveBlur](components/progressive-blur.md) | 시각 효과 | 스크롤 영역의 바깥에 더 내용이 있음을 알리거나 장식 이미지 가장자리를 흐릴 때 쓴다. | 1.14.0 | Web · Native | 개별 API 계약 참조 | 배포 |
+| [ProgressiveBlur](components/progressive-blur.md) | 시각 효과 | 지원 중단 예정이라 새로 쓰지 않는다. | 1.14.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [ProportionBar](components/proportion-bar.md) | 데이터 표시 | 하나의 합이 이름 있는 몇 부분으로 나뉘는 비율을 막대 하나로 보일 때 쓴다(이동 구간, 승리 예상, 색 구성). | 2.10.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [QRCode](components/qr-code.md) | 데이터 표시 | 문자열(초대 링크, 연결 코드, 결제·체크인 URL)을 다른 기기의 카메라로 스캔하게 할 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [QuickActions](components/quick-actions.md) | — | 항목 상세 화면 머리 아래에 **대등한 동작 2~4개를 같은 폭의 타일 한 줄**로 둘 때 쓴다. | 2.9.0 | Web · Native | 개별 API 계약 참조 | 배포 |
@@ -195,9 +198,10 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [RevealText](components/reveal-text.md) | — | **뽑기·추첨 결과**(점심 메뉴, 팀 나누기, 오늘의 질문)를 보일 때 후보 글자가 잠깐 깜빡이며 느려지다 결과에서 멈추게 한다. | 2.10.0 | Native | 개별 API 계약 참조 | 배포 |
 | [RulerPicker](components/ruler-picker.md) | 입력 | 키·몸무게·온도처럼 **눈금자를 밀어** 값을 고를 때 쓴다. | 미게시(2.10.3 이후) | Native | 개별 API 계약 참조 | 배포 |
 | [SavedItemsScreen](components/saved-items-screen.md) | 화면/콘텐츠 | 저장한 이미지·게시물을 컬렉션 표지 → 사진 격자 → 상세 순서로 탐색할 때 쓴다. | 1.17.1 | Web · Native | 개별 API 계약 참조 | 배포 |
-| [SceneBackdrop](components/scene-backdrop.md) | 시각 효과 | 수면·명상·날씨·계절 화면처럼 **장면이 화면의 분위기인 곳**에서 내용 뒤에 천천히 움직이는 그림을 깐다. | 미게시(2.10.3 이후) | Native | 개별 API 계약 참조 | 배포 |
+| [SceneBackdrop](components/scene-backdrop.md) | 시각 효과 | 수면·명상·날씨·계절 화면처럼 **장면이 화면의 분위기인 곳**에서 내용 뒤에 천천히 움직이는 그림을 깐다. | 이름 장면 2.11.0, `renderScene`·Web 미게시(2.11.2 이후) | Web · Native | 개별 API 계약 참조 | 배포 |
 | [ScratchReveal](components/scratch-reveal.md) | 입력 | 덮개를 손가락으로 **문질러 벗겨서** 아래 내용을 보는 자리에 쓴다. | 미게시(2.10.3 이후) | Native | 개별 API 계약 참조 | 배포 |
 | [ScreenLayout](components/screen-layout.md) | 레이아웃 | 한 라우트 화면의 뼈대가 필요할 때 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
+| [ScriptedScene](components/scripted-scene.md) | 시각 효과 | 제품의 중요한 순간을 **한 번** 보여 줄 때 쓴다. | 미게시(2.11.2 이후) | Web · Native | 개별 API 계약 참조 | 배포 |
 | [SearchField](components/search-field.md) | 입력 | 목록·화면 안에서 검색어를 입력받을 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [SearchScreen](components/search-screen.md) | 레이아웃 | 검색어 입력, 필터, 최근 검색, 결과 목록을 갖춘 검색 화면 전체에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
 | [Section](components/section.md) | 레이아웃 | 화면 안의 내용 묶음에 제목·설명·머리 행동(“모두 보기”, “편집”)을 붙일 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
@@ -205,8 +209,8 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [Select](components/select.md) | 입력 | 폼 한 칸에서 여러 선택지 중 하나를 고르게 할 때 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [SelectionActionBar](components/selection-action-bar.md) | 구성/선택과 필터 | 목록에서 여러 항목을 고른 뒤 보관·삭제 같은 같은 행동을 한 번에 실행하고, 방금 확정된 작업만 되돌릴 때 쓴다. | 1.21.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [SettingsScreen](components/settings-screen.md) | 레이아웃 | 앱의 설정 화면 전체에 쓴다. | 1.17.1 | Web · Native | Web stable / Native stable | 배포 |
-| [SharedTransitionElement](components/shared-transition-element.md) | 구성/직접 조작과 모션 | 목록의 카드(사진·썸네일)를 눌러 상세 화면으로 갈 때, 같은 요소가 두 화면 사이에서 확대·축소되어 이어지는 공유 요소 전환에 쓴다. | 1.12.1 | Native | 개별 API 계약 참조 | 배포 |
-| [SharedTransitionScreen](components/shared-transition-screen.md) | 구성/직접 조작과 모션 | `createHjmTransitionStack()`으로 만든 stack에서 공유 요소 전환을 쓸 때, **각 라우트 본문**을 감싼다. | 1.12.1 | Native | 개별 API 계약 참조 | 배포 |
+| [SharedTransitionElement](components/shared-transition-element.md) | 구성/직접 조작과 모션 | 지원 중단 예정이라 새로 쓰지 않는다. | 1.12.1 | Native | 개별 API 계약 참조 | 배포 |
+| [SharedTransitionScreen](components/shared-transition-screen.md) | 구성/직접 조작과 모션 | 지원 중단 예정이라 새로 쓰지 않는다. | 1.12.1 | Native | 개별 API 계약 참조 | 배포 |
 | [ShareSheet](components/share-sheet.md) | 오버레이 | 링크 하나를 **앱 안의 받는 사람에게 보내거나(선택), 링크를 복사하거나, 기기 공유 시트로 내보내는** 공유 시트에 쓴다. | 1.48.0 | Web · Native | 개별 API 계약 참조 | 배포 |
 | [Sheet](components/sheet.md) | 오버레이 | 현재 화면 위에 모달로 띄우는 보조 작업 패널에 쓴다. | 1.12.1 | Web · Native | Web stable / Native stable | 배포 |
 | [SheetSteps](components/sheet-steps.md) | 오버레이 | 열린 Sheet 안에서 한 작업의 단계를 차례로 바꿀 때 쓴다(방법 고르기 → 쓰기 → 확인, 신고 이유 → 완료). | 2.10.0 | Web · Native | 개별 API 계약 참조 | 배포 |
@@ -329,13 +333,13 @@ Storybook 배포는 예제 분류이며 npm 게시·기기 검증·제품 반영
 | [이미지·시트·키보드 조작](compositions/optional-adapters.md) | 직접 조작과 모션 | Native 앱 한 화면에서 이미지 확대 보기, 끌어서 높이를 바꾸는 시트, OS 길게 누르기 메뉴, 키보드를 따라 올라가는 하단 행동을 함께 쓸 때 provider 중첩 순서와 각 요소의 자리를 확인하는 구성이다. | 1.12.1 | Native | 구성 API별 | 배포 |
 | [카드 탐색과 상세 연결](compositions/collection-detail.md) | 직접 조작과 모션 | 유한 카드 여러 장의 독립 입력을 보존하면서 탐색하고 별도 상세 모달을 열 때 쓴다. | 1.16.0 | Web · Native | 구성 API별 | 배포 |
 | [내비게이션 바 비교](compositions/navigation-bar-collection.md) | 비교와 검증 | 하단 탭에 목적지 이동과 별개의 행동(작성·전원·기록 추가)을 함께 둘지, 선택한 목적지를 어떻게 보여 줄지 고를 때 이 비교를 본다. | 1.12.1 | Web · Native | 구성 API별 | 배포 |
-| [내용 전환 비교](compositions/content-transition-comparison.md) | 비교와 검증 | 동일 내용의 전환 표현을 테마와 비교하거나 단계별 입력·완료·복구를 검토할 때 쓴다. | 1.16.0 | Web · Native | 구성 API별 | 배포 |
+| [내용 전환 비교](compositions/content-transition-comparison.md) | 비교와 검증 | 같은 내용의 전환 표현을 비교하거나 단계별 입력·완료·복구를 검토할 때 쓴다. | 1.16.0 | Web · Native | 구성 API별 | 배포 |
 | [네이티브 컴포넌트 기기 확인](compositions/native-renderers.md) | 비교와 검증 | Native 공개 컴포넌트가 실제 기기·시뮬레이터에서 그려지고 눌리는지 범주별로 한 화면에서 확인할 때 쓴다. | 1.12.1 | Native | 구성 API별 | 배포 |
 | [복합 입력 모음](compositions/compound-controls.md) | 비교와 검증 | 기존 컨트롤을 묶은 네 가지 복합 입력(소요 시간, 버튼 자리 확인, 이모지 반응, 알림 종)을 화면 안 한 블록으로 둘 때 쓴다. | 1.12.1 | Web · Native | 구성 API별 | 배포 |
 | [시각 효과 모음](compositions/visual-foundations.md) | 비교와 검증 | 배경 질감, 의미 이름 아이콘, 사진 없는 프로필 얼굴, 문장 전환처럼 화면의 분위기를 더하는 선택 표현을 고를 때 이 모음을 본다. | 1.12.1 | Web · Native | 구성 API별 | 배포 |
 | [웹 전용 보조 컴포넌트](compositions/web-additions.md) | 비교와 검증 | Web에만 있는 보조 컴포넌트 세 개(색 고르기, 문서 워터마크, 스크롤 중 고정되는 실행 영역)를 실제 쓰임 하나씩과 함께 보여 주는 모음이다. | 1.12.1 | Web | 구성 API별 | 배포 |
-| [종이 줄무늬 비교](compositions/paper-surface.md) | 비교와 검증 | 같은 입력·기록에서 종이 preset의 grain+ruled 상속과 앱이 지정한 평면/줄무늬 표현을 비교한다. | 1.16.0 | Web · Native | 구성 API별 | 배포 |
-| [테마 조합](compositions/design-profile-comparison.md) | 비교와 검증 | 같은 기능에 10가지 표현을 적용하고, 앱 소유 테마 설정을 넣었을 때 네 단계의 전파와 상태 유지를 검토할 때 쓴다. | 1.16.0 | Web · Native | 구성 API별 | 배포 |
+| [제품 프로필 넣기](compositions/design-profile-comparison.md) | 비교와 검증 | 앱의 색·모서리·그림자·서체·재질을 정하고, HJM 기본과 나란히 놓아 화면 전체에 반영되는지 볼 때 쓴다. | 1.16.0 | Web · Native | 구성 API별 | 배포 |
+| [종이 줄무늬 비교](compositions/paper-surface.md) | 비교와 검증 | 같은 입력·기록에서 앱 프로필의 배경과 평면/줄무늬 배경을 비교한다. | 1.16.0 | Web · Native | 구성 API별 | 배포 |
 | [토스트 배치 비교](compositions/toast-layout.md) | 비교와 검증 | Toast 카드 한 장의 내부 배치(톤 배지·제목·설명·닫기·실행 버튼)와 화면 위 위치를 좁은 폭·큰 글자·긴 문구·톤별로 확인하는 비교 스토리다. | 1.12.1 | Web · Native | 구성 API별 | 배포 |
 | [환경 조합 검증](compositions/environment-matrix.md) | 비교와 검증 | 제품 화면이 테마·쓰기 방향·글자 크기·모션 설정이 달라져도 같은 의미를 유지하는지 확인할 때, 어떤 환경 조합과 검증 항목을 골라 볼지 정하는 기준표로 쓴다. | 1.12.1 | Web | 구성 API별 | 배포 |
 

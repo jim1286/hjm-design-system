@@ -1,4 +1,6 @@
 import { withAlpha, } from "./colors.js";
+import { resolvePaletteTheme } from "./palette-contrast.js";
+import { resolveStatusSurface } from "./status-surface.js";
 function assertAlpha(alpha) {
     if (!Number.isFinite(alpha) || alpha < 0 || alpha > 1) {
         throw new RangeError("Color reference alpha must be between 0 and 1");
@@ -28,15 +30,20 @@ export function fixedColor(key, alpha) {
     assertAlpha(alpha);
     return { source: "fixed", key, alpha };
 }
+export function statusSurface(key) {
+    return { source: "statusSurface", key };
+}
 /** Resolve a recipe color without coupling the recipe to CSS or React Native. */
 export function resolveColorReference(reference, palette) {
     const value = reference.source === "fixed"
         ? reference.key
-        : reference.source === "theme"
-            ? palette.theme[reference.key]
-            : reference.source === "accent"
-                ? palette.statusAccents[reference.key]
-                : palette.statusAccentFills[reference.key];
+        : reference.source === "statusSurface"
+            ? resolveStatusSurface(reference.key, resolvePaletteTheme(palette.theme), palette)
+            : reference.source === "theme"
+                ? palette.theme[reference.key]
+                : reference.source === "accent"
+                    ? palette.statusAccents[reference.key]
+                    : palette.statusAccentFills[reference.key];
     if (typeof value !== "string") {
         throw new TypeError(`Missing ${reference.source} color for semantic key \"${reference.key}\"`);
     }

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { ScreenLayout, SettingsScreen, type ScreenLayoutProps } from "@hjmds/react/screens";
 import { Button, IconButton } from "@hjmds/react/actions";
 import { Stack, Text } from "@hjmds/react/layout";
-import { Avatar, List, ListRow } from "@hjmds/react/display";
+import { Avatar, List, ListRow, type ListRowLeadingIconRenderProps } from "@hjmds/react/display";
 import { Sheet } from "@hjmds/react/overlays";
 import { Bell, ChevronLeft, Globe2, HelpCircle, Info, ShieldCheck, Volume2, Palette, UserRound } from "lucide-react";
 import type { ScreenContentState } from "@hjmds/design-contracts/screen-patterns";
@@ -15,6 +15,7 @@ import { Sidebar } from "@hjmds/react/sidebar";
 import { useExpanded } from "../runtime/use-expanded.js";
 
 const icons = { bell: Bell, back: ChevronLeft, language: Globe2, help: HelpCircle, shield: ShieldCheck, sound: Volume2, palette: Palette, user: UserRound, info: Info };
+const mark = (name: keyof typeof icons) => ({ render: (props: ListRowLeadingIconRenderProps) => { const Glyph = icons[name]; return <Glyph {...props} />; } });
 const sectionIcons: Readonly<Record<string, keyof typeof icons>> = { account: "user", display: "palette", sound: "sound", notifications: "bell", privacy: "shield", support: "help" };
 function Icon({ name }: { name: keyof typeof icons }) {
   const Component = icons[name];
@@ -48,17 +49,17 @@ export function SettingsPagePreview({ exit, state, stateAction }: Props) {
   const sections = [
       { id: "account", title: "계정", rows: [
         <ListRow key="profile" title={name} description="프로필 수정" leading={<Avatar decorative name={name} />} leadingShape="circle" leadingSize="default" trailingAccessory="disclosure" onClick={editProfile} />,
-        <ListRow key="linked" title="연결한 계정" leading={<Icon name="user" />} trailing="Apple" />,
+        <ListRow key="linked" title="연결한 계정" leadingIcon={mark("user")} trailing="Apple" />,
       ] },
       // One-value settings (theme, language) use ChoiceRow: the row shows the confirmed value and owns its choice sheet.
       { id: "display", title: "화면", rows: [
-        <ChoiceRow key="theme" title="화면 모드" leading={<Icon name="palette" />} items={themes} value={theme} onValueChange={setTheme} closeLabel="닫기" />,
-        <ChoiceRow key="language" title="언어" leading={<Icon name="language" />} items={languages} value={language} onValueChange={setLanguage} closeLabel="닫기" />,
+        <ChoiceRow key="theme" title="화면 모드" leadingIcon={mark("palette")} items={themes} value={theme} onValueChange={setTheme} closeLabel="닫기" />,
+        <ChoiceRow key="language" title="언어" leadingIcon={mark("language")} items={languages} value={language} onValueChange={setLanguage} closeLabel="닫기" />,
       ] },
       { id: "sound", title: "소리와 진동", rows: <ListRow title="효과음" trailing={<Switch label="효과음" labelVisibility="hidden" checked={sounds} onCheckedChange={setSounds} />} /> },
       { id: "notifications", title: "알림", rows: <ListRow title="답글과 메시지" trailing={<Switch label="답글과 메시지 알림" labelVisibility="hidden" checked={replies} onCheckedChange={setReplies} />} /> },
       { id: "privacy", title: "개인정보", rows: <ListRow title="활동 상태 공개" description="대화 상대가 접속 중인지 볼 수 있어요" trailing={<Switch label="활동 상태 공개" labelVisibility="hidden" checked={activityVisible} onCheckedChange={setActivityVisible} />} /> },
-      { id: "support", title: "도움과 약관", rows: <ListRow title="도움말" leading={<Icon name="help" />} trailingAccessory="disclosure" onClick={() => setPanel("help")} /> },
+      { id: "support", title: "도움과 약관", rows: <ListRow title="도움말" leadingIcon={mark("help")} trailingAccessory="disclosure" onClick={() => setPanel("help")} /> },
   ];
   const current = sections.find(section => section.id === sectionId) ?? sections[0]!;
   // Desktop: the group list stays beside the open group. Loading, error and signed-out states replace the whole screen.

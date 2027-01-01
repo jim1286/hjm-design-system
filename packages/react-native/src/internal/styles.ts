@@ -138,7 +138,7 @@ export function resolveNativeElevationStyle(
   };
 }
 
-/** The one light shadow under a Switch or Slider thumb (thumbContract). */
+/** One shadow layer given as numbers: a control thumb (thumbContract) or the card lift (cardRecipe.lift.native). */
 export function resolveNativeThumbStyle(shadow: Readonly<{ color: string; opacity: number; radius: number; offsetY: number; elevation: number }>): ViewStyle {
   return {
     elevation: shadow.elevation,

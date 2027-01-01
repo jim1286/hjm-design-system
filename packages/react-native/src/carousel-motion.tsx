@@ -16,6 +16,7 @@ const carouselReleasePageFraction = 0.5;
 /** Opposite release speed (px/s) treated as a deliberate fling back, not a pause. */
 const carouselReleaseFlingBack = 300;
 
+/** @deprecated Use `CarouselProps` of `Carousel`. */
 export type CarouselMotionProps = {
   navigation?: "buttons" | "counter";
   slides: readonly SortableItem[]; currentKey: string; onCurrentKeyChange(key: string): void;
@@ -25,6 +26,10 @@ export type CarouselMotionProps = {
   /** Measured host space, not a device-width assumption. */
   width: number; height: number;
 };
+/**
+ * @deprecated Use `Carousel` from `@hjmds/react-native/carousel`: since 2027-01-01 it follows the finger itself, without an
+ * optional peer or a measured size. Retained until the next major API cleanup.
+ */
 export function CarouselMotion(props: CarouselMotionProps) {
   const descriptor = { slides: props.slides, currentKey: props.currentKey };
   // Share finite keyed selection and names with Carousel; the optional peer owns

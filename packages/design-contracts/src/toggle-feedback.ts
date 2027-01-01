@@ -1,4 +1,10 @@
 import { motion } from "./foundations.js";
+/**
+ * `burst` is the one effect that moves, for turning a heart on.
+ *
+ * `ripple` and `ribbon` are deprecated (2027-01-01): they only change the glyph's state. Use `burst`, or leave `effect`
+ * out and pass the product icon.
+ */
 export type ToggleFeedbackEffect = "ripple" | "ribbon" | "burst";
 export type ToggleFeedbackState = Readonly<{ selected: boolean; count: number }>;
 /** The product confirms the resulting count; this immutable proposal is pending feedback only. */
@@ -25,6 +31,6 @@ export function resolveToggleFeedbackFrame(effect: ToggleFeedbackEffect, progres
     return `M${20 + Math.cos(a) * inner} ${20 + Math.sin(a) * inner}L${20 + Math.cos(a) * outer} ${20 + Math.sin(a) * outer}`;
   }).join(" ");
   const pulse = p === 1 ? 0 : Math.sin(Math.PI * p);
-  return Object.freeze({ radius: 2 + p * 16, opacity: effect === "ribbon" ? 0 : opacity,
-    rays, translateY: effect === "ribbon" && pulse !== 0 ? -6 * pulse : 0, scale: effect === "ripple" ? 1 : 1 + .12 * pulse });
+  const moves = effect === "burst";
+  return Object.freeze({ radius: 2 + p * 16, opacity: moves ? opacity : 0, rays, translateY: 0, scale: moves ? 1 + .12 * pulse : 1 });
 }

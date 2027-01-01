@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { AccessibilityInfo, Platform, Animated, Pressable, TextInput, Text as NativeText, View } from "react-native";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { expect, it, vi } from "vitest";
-import { defineHjmDesignProfile, hjmDesignPresets, type HjmDesignPreset } from "@hjmds/design-contracts/design-profile";
+import { defineHjmDesignProfile, type HjmDesignProfile } from "@hjmds/design-contracts/design-profile";
 import { heading, shadow as foundationShadow, radius as foundationRadius } from "@hjmds/design-contracts/foundations";
 import { toastRecipe } from "@hjmds/design-contracts/recipes";
 import { HjmNativeProvider } from "../src/provider.js";
@@ -15,6 +15,7 @@ import { Heading } from "../src/heading.js";
 import { Dialog, AlertDialog, Sheet } from "../src/overlays.js";
 import { Select, Combobox } from "../src/forms.js";
 import { Notice, Skeleton, Toast } from "../src/feedback.js";
+import { flatProduct, roundProduct } from "./fixtures/product-profile.js";
 const floatingShadow = foundationShadow.floating;
 
 // Substitute only the native drawing host. Real profile/grid/screen/state code
@@ -25,37 +26,36 @@ vi.mock("react-native-svg", async (importOriginal) => {
 });
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-it("retains native collection and tool drafts across every profile and closed/inline tools", () => {
+it("retains native collection and tool drafts across product profiles and closed/inline tools", () => {
   let mounts = 0;
   function Draft({ label }: { label: string }) {
     const [value, setValue] = useState("initial");
     useEffect(() => { mounts++; }, []);
     return <TextInput accessibilityLabel={label} value={value} onChangeText={setValue} />;
   }
-  const render = (preset: HjmDesignPreset) => <HjmNativeProvider theme="dark" textScale={1.3} direction="rtl" reducedMotion designProfile={hjmDesignPresets[preset]}>
+  const render = (profile: HjmDesignProfile) => <HjmNativeProvider theme="dark" textScale={1.3} direction="rtl" reducedMotion designProfile={profile}>
     <OverviewScreen title="기록" toolbarLabel="도구" toolbar={<Draft label="도구 초안" />}
       items={[{ id: "record", children: <Draft label="기록 초안" /> }]} />
   </HjmNativeProvider>;
   let tree!: ReactTestRenderer;
   try {
-    act(() => { tree = create(render("retro")); });
+    act(() => { tree = create(render(defineHjmDesignProfile())); });
     act(() => {
       tree.root.findByProps({ accessibilityLabel: "도구 초안" }).props.onChangeText("tool draft");
       tree.root.findByProps({ accessibilityLabel: "기록 초안" }).props.onChangeText("record draft");
     });
-    for (const preset of Object.keys(hjmDesignPresets) as HjmDesignPreset[]) {
-      act(() => tree.update(render(preset)));
+    for (const profile of [flatProduct, roundProduct]) {
+      act(() => tree.update(render(profile)));
       expect(tree.root.findByProps({ accessibilityLabel: "도구 초안" }).props.value).toBe("tool draft");
       expect(tree.root.findByProps({ accessibilityLabel: "기록 초안" }).props.value).toBe("record draft");
       expect(mounts).toBe(2);
       const surface = tree.root.findByType(Surface).findAllByType(View)[0]!;
-      expect(surface.props.style[0].borderRadius).toBe(hjmDesignPresets[preset].tokens.radius.lg);
+      expect(surface.props.style[0].borderRadius).toBe(profile.tokens.radius.lg);
     }
-    act(() => tree.update(render("paper")));
     act(() => tree.root.findByType(Collapsible).props.onOpenChange(false));
     expect(tree.root.findByProps({ accessibilityLabel: "도구 초안" }).props.value).toBe("tool draft");
     expect(tree.root.findAll(node => node.props.importantForAccessibility === "no-hide-descendants" && [node.props.style].flat().some(style => style?.display === "none")).length > 0).toBe(true);
-    act(() => tree.update(render("minimal")));
+    act(() => tree.update(render(flatProduct)));
     expect(mounts).toBe(2);
     expect(tree.root.findByType(Collapsible).props.presentation).toBe("inline");
     expect(tree.root.findByProps({ accessibilityLabel: "도구 초안" }).props.value).toBe("tool draft");
@@ -65,14 +65,14 @@ it("retains native collection and tool drafts across every profile and closed/in
 it("centers landscape headings and removes platform elevation when a profile requests no shadow", () => {
   let tree!: ReactTestRenderer;
   try {
-    act(() => { tree = create(<HjmNativeProvider reducedMotion designProfile={hjmDesignPresets.forest}>
+    act(() => { tree = create(<HjmNativeProvider reducedMotion designProfile={roundProduct}>
       <OverviewScreen title="기록" toolbarLabel="도구" items={[{ id: "a", children: <Text>내용</Text> }]} />
     </HjmNativeProvider>); });
     // Route titles are always centered at screenHeaderRecipe.centeredTitleLevel (2026-10-17).
     const title = tree.root.findByType(Heading);
     expect(title.props.level).toBe("level5");
     expect(title.props.align).toBe("center");
-    act(() => tree.update(<HjmNativeProvider reducedMotion designProfile={hjmDesignPresets.terminal}>
+    act(() => tree.update(<HjmNativeProvider reducedMotion designProfile={flatProduct}>
       <Surface tone="raised"><Text>내용</Text></Surface>
     </HjmNativeProvider>));
     expect(tree.root.findByType(Surface).findAllByType(View)[0]!.props.style[1].elevation).toBe(0);
@@ -82,14 +82,14 @@ it("centers landscape headings and removes platform elevation when a profile req
 it("keeps card media clipping aligned with the themed surface across profiles, modes and explicit radius roles", () => {
   let tree!: ReactTestRenderer;
   try {
-    for (const preset of [undefined, ...Object.keys(hjmDesignPresets) as HjmDesignPreset[]]) {
+    for (const profile of [undefined, roundProduct, flatProduct]) {
       for (const theme of ["light", "dark"] as const) {
         for (const cornerRadius of ["sm", "lg"] as const) {
-          const render = <HjmNativeProvider theme={theme} reducedMotion {...(preset === undefined ? {} : { designProfile: hjmDesignPresets[preset] })}>
+          const render = <HjmNativeProvider theme={theme} reducedMotion {...(profile ? { designProfile: profile } : {})}>
             <Card title="사진이 있는 카드" tone="raised" radius={cornerRadius} media={<Text>대표 이미지 host</Text>} />
           </HjmNativeProvider>;
           act(() => { if (tree) tree.update(render); else tree = create(render); });
-          const expected = (preset === undefined ? foundationRadius : hjmDesignPresets[preset].tokens.radius)[cornerRadius];
+          const expected = (profile?.tokens.radius ?? foundationRadius)[cornerRadius];
           const frame = tree.root.findByType(Surface).findAllByType(View)[0]!;
           const mediaClip = tree.root.findByType(Card).findAllByType(View).find(node => node.props.style?.overflow === "hidden")!;
           expect(frame.props.style[0].borderRadius).toBe(expected);
@@ -102,7 +102,7 @@ it("keeps card media clipping aligned with the themed surface across profiles, m
 });
 
 it("sends all five themed heading metrics to the native text host without changing document level or double scaling", () => {
-  const custom = defineHjmDesignProfile({ extends: "paper", tokens: { heading: {
+  const custom = defineHjmDesignProfile({ tokens: { heading: {
     level1: { fontSize: 24, lineHeight: 34 }, level2: { fontSize: 23, lineHeight: 31 },
     level3: { fontSize: 22, lineHeight: 30 }, level4: { fontSize: 21, lineHeight: 29 },
     level5: { fontSize: 19, lineHeight: 28, fontWeight: "500" },
@@ -112,7 +112,7 @@ it("sends all five themed heading metrics to the native text host without changi
     ? Object.assign({}, ...style.map(flatten)) : style && typeof style === "object" ? style as Record<string, unknown> : {};
   let tree!: ReactTestRenderer;
   try {
-    for (const profile of [undefined, ...Object.values(hjmDesignPresets), custom]) {
+    for (const profile of [undefined, custom]) {
       for (const theme of ["light", "dark"] as const) {
         const render = <HjmNativeProvider theme={theme} textScale={1.3} direction="rtl" reducedMotion {...(profile ? { designProfile: profile } : {})}>
           <HjmNativeProvider>{levels.map(level => <Heading key={level} level={level} semanticLevel={4}>긴 제목 {level}</Heading>)}</HjmNativeProvider>
@@ -126,7 +126,7 @@ it("sends all five themed heading metrics to the native text host without changi
           expect(host.props.allowFontScaling).toBe(false);
           expect(style.fontSize).toBe(expected.fontSize * 1.3); expect(style.lineHeight).toBe(expected.lineHeight * 1.3);
           expect(style.fontWeight).toBe(expected.fontWeight);
-          // 2026-10-17 display tier removed: no preset draws a heading above 24 before text scaling.
+          // 2026-10-17 display tier removed: no profile draws a heading above 24 before text scaling.
           expect(expected.fontSize).toBeLessThanOrEqual(24);
         });
       }
@@ -137,8 +137,7 @@ it("sends all five themed heading metrics to the native text host without changi
 // This exercises the actual overlay and adaptive-field consumers, not just the
 // provider record: theme changes must update chrome without replacing feature state.
 it("themes open native overlays while keeping their draft subtree and modal semantics", () => {
-  const custom = defineHjmDesignProfile({ extends: "clay", tokens: { radius: { md: 29, lg: 37 }, shadow: { floating: { color: "#123456", radius: 19, offsetY: 7, opacity: 0.21 } } } });
-  const profiles = [undefined, ...Object.values(hjmDesignPresets), custom];
+  const profiles = [undefined, roundProduct, flatProduct];
   const flatten = (style: unknown): Record<string, unknown> => typeof style === "function" ? flatten(style({ pressed: false })) : Array.isArray(style) ? Object.assign({}, ...style.map(flatten)) : style && typeof style === "object" ? style as Record<string, unknown> : {};
   for (const kind of ["dialog", "sheet", "alertdialog"] as const) {
     let tree!: ReactTestRenderer; let mounts = 0;
@@ -179,7 +178,7 @@ it("themes native adaptive choices, loading and feedback while retaining selecti
   const flatten = (style: unknown): Record<string, unknown> => typeof style === "function" ? flatten(style({ pressed: false })) : Array.isArray(style) ? Object.assign({}, ...style.map(flatten)) : style && typeof style === "object" ? style as Record<string, unknown> : {};
   let tree!: ReactTestRenderer;
   try {
-    for (const profile of [hjmDesignPresets.clay, hjmDesignPresets.brutalist, hjmDesignPresets.terminal]) {
+    for (const profile of [roundProduct, flatProduct]) {
       const render = <HjmNativeProvider theme="dark" reducedMotion designProfile={profile}>
         <Select label="기간" placeholder="선택" items={[{ id: "a", label: "오늘", textValue: "오늘" }, { id: "b", label: "이번 주", textValue: "이번 주" }]} defaultSelectedKey="b" open dismissLabel="닫기" optionsAccessibilityLabel="기간 선택" />
         <Combobox label="검색" source={{ items: [{ id: "a", label: "가나다", textValue: "가나다" }] }} defaultSelectedKey="a" open dismissLabel="닫기" resultsAccessibilityLabel="검색 선택" clearLabel="지우기" emptyMessage="없음" loadingMessage="불러오는 중" />
@@ -205,7 +204,20 @@ it("themes native adaptive choices, loading and feedback while retaining selecti
 });
 
 
-it("keeps a surface draft mounted through glass, clay, unsupported and failed decoration hosts", () => {
+// The stronger weak/subtle/outline inks leave room for a see-through fill; the default inks resolve it to opaque.
+const translucent = defineHjmDesignProfile({
+  id: "translucent",
+  palette: {
+    light: { textSub: "#505a68", textWeak: "#6a7686", borderControl: "#626c7a" },
+    dark: { textSub: "#b4bdc9", textWeak: "#98a3b1", borderControl: "#a2adbb" },
+  },
+  material: { surface: { blurStrength: 0.6, fillOpacity: 0.9 } },
+});
+const embossed = defineHjmDesignProfile({ id: "embossed", material: { surface: { insetShadows: [
+  { color: "#ffffff", opacity: 0.2, radius: 8, offsetX: 2, offsetY: 2 }, { color: "#000000", opacity: 0.1, radius: 8, offsetX: -2, offsetY: -2 },
+] } } });
+
+it("keeps a surface draft mounted through translucent, embossed, unsupported and failed decoration hosts", () => {
   let mounts = 0;
   function Draft() { const [value, setValue] = useState("initial"); useEffect(() => { mounts++; }, []); return <TextInput accessibilityLabel="질감 초안" value={value} onChangeText={setValue} />; }
   const working = vi.fn(() => <View testID="real-backdrop-host" />);
@@ -213,32 +225,32 @@ it("keeps a surface draft mounted through glass, clay, unsupported and failed de
   const broken = () => { throw new Error("host unavailable"); };
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
   let tree!: ReactTestRenderer;
-  const render = (profile: typeof hjmDesignPresets.glass, renderBackdrop?: typeof working | typeof empty | typeof broken, insetShadows = false) => <HjmNativeProvider theme="dark" reducedMotion designProfile={profile} surfaceEffects={{ ...(renderBackdrop ? { renderBackdrop } : {}), insetShadows }}>
+  const render = (profile: HjmDesignProfile, renderBackdrop?: typeof working | typeof empty | typeof broken, insetShadows = false) => <HjmNativeProvider theme="dark" reducedMotion designProfile={profile} surfaceEffects={{ ...(renderBackdrop ? { renderBackdrop } : {}), insetShadows }}>
     <HjmNativeProvider><Surface tone="raised"><Draft /></Surface></HjmNativeProvider>
   </HjmNativeProvider>;
   try {
-    act(() => { tree = create(render(hjmDesignPresets.glass)); });
+    act(() => { tree = create(render(translucent)); });
     act(() => tree.root.findByProps({ accessibilityLabel: "질감 초안" }).props.onChangeText("retained"));
-    expect(tree.root.findByType(Surface).findAllByType(View)[0]!.props.style[0].backgroundColor).toBe(hjmDesignPresets.glass.palette.dark.bg);
-    act(() => tree.update(render(hjmDesignPresets.glass, working)));
-    expect(working).toHaveBeenCalledWith({ strength: hjmDesignPresets.glass.material.surface!.blurStrength, theme: "dark" });
+    expect(tree.root.findByType(Surface).findAllByType(View)[0]!.props.style[0].backgroundColor).toBe(translucent.palette.dark.bg);
+    act(() => tree.update(render(translucent, working)));
+    expect(working).toHaveBeenCalledWith({ strength: translucent.material.surface!.blurStrength, theme: "dark" });
     const decoration = tree.root.findByProps({ testID: "real-backdrop-host" }).parent!.parent!;
     expect(tree.root.findAllByType(View).some(node => node.props.pointerEvents === "none" && node.props.accessibilityElementsHidden && node.props.importantForAccessibility === "no-hide-descendants")).toBe(true);
     expect(decoration).toBeTruthy();
     for (const host of [empty, broken]) {
-      act(() => tree.update(render(hjmDesignPresets.glass, host)));
-      expect(tree.root.findAllByType(View).some(node => !Array.isArray(node.props.style) && node.props.style?.backgroundColor === hjmDesignPresets.glass.palette.dark.bg)).toBe(true);
+      act(() => tree.update(render(translucent, host)));
+      expect(tree.root.findAllByType(View).some(node => !Array.isArray(node.props.style) && node.props.style?.backgroundColor === translucent.palette.dark.bg)).toBe(true);
       expect(tree.root.findByProps({ accessibilityLabel: "질감 초안" }).props.value).toBe("retained");
     }
-    act(() => tree.update(render(hjmDesignPresets.glass, working)));
+    act(() => tree.update(render(translucent, working)));
     expect(tree.root.findAllByType(View).some(node => node.props.testID === "real-backdrop-host")).toBe(true);
-    act(() => tree.update(render(hjmDesignPresets.clay, working)));
+    act(() => tree.update(render(embossed, working)));
     const frame = () => Object.assign({}, ...tree.root.findByType(Surface).findAllByType(View)[0]!.props.style);
     expect(frame().boxShadow).toBeUndefined();
-    act(() => tree.update(render(hjmDesignPresets.clay, working, true)));
+    act(() => tree.update(render(embossed, working, true)));
     expect(frame().boxShadow).toHaveLength(2);
     expect(frame().boxShadow.every((item: { inset: boolean }) => item.inset)).toBe(true);
-    act(() => tree.update(render(hjmDesignPresets.neutral, working, true)));
+    act(() => tree.update(render(defineHjmDesignProfile(), working, true)));
     expect(frame().boxShadow).toBeUndefined();
     expect(mounts).toBe(1);
     expect(tree.root.findByProps({ accessibilityLabel: "질감 초안" }).props.value).toBe("retained");
@@ -257,7 +269,7 @@ it("keeps iOS unknown and reduced transparency opaque and shares live OS changes
   const host = vi.fn(() => <View testID="blur" />);
   let tree!: ReactTestRenderer;
   try {
-    await act(async () => { tree = create(<HjmNativeProvider reducedMotion designProfile={hjmDesignPresets.glass} surfaceEffects={{ renderBackdrop: host }}><HjmNativeProvider><Surface><TextInput accessibilityLabel="초안" /></Surface></HjmNativeProvider></HjmNativeProvider>); });
+    await act(async () => { tree = create(<HjmNativeProvider reducedMotion designProfile={translucent} surfaceEffects={{ renderBackdrop: host }}><HjmNativeProvider><Surface><TextInput accessibilityLabel="초안" /></Surface></HjmNativeProvider></HjmNativeProvider>); });
     expect(query).toHaveBeenCalledTimes(1); expect(host).not.toHaveBeenCalled();
     await act(async () => changed(true));
     await act(async () => finishQuery(false));
@@ -278,9 +290,9 @@ it("keeps a rejected iOS transparency query opaque instead of enabling a backdro
   const host = vi.fn(() => <View testID="unavailable-preference-blur" />);
   let tree!: ReactTestRenderer;
   try {
-    await act(async () => { tree = create(<HjmNativeProvider reducedMotion designProfile={hjmDesignPresets.glass} surfaceEffects={{ renderBackdrop: host }}><Surface><TextInput accessibilityLabel="실패 후 초안" /></Surface></HjmNativeProvider>); });
+    await act(async () => { tree = create(<HjmNativeProvider reducedMotion designProfile={translucent} surfaceEffects={{ renderBackdrop: host }}><Surface><TextInput accessibilityLabel="실패 후 초안" /></Surface></HjmNativeProvider>); });
     expect(host).not.toHaveBeenCalled();
-    expect(tree.root.findByType(Surface).findAllByType(View)[0]!.props.style[0].backgroundColor).toBe(hjmDesignPresets.glass.palette.light.bg);
+    expect(tree.root.findByType(Surface).findAllByType(View)[0]!.props.style[0].backgroundColor).toBe(translucent.palette.light.bg);
     expect(tree.root.findAllByType(TextInput)).toHaveLength(1);
   } finally { if (tree) await act(async () => tree.unmount()); query.mockRestore(); Platform.OS = os; }
 });

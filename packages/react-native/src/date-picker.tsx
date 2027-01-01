@@ -31,7 +31,7 @@ import { Calendar } from "./calendar.js";
 import CalendarIcon from "lucide-react-native/icons/calendar";
 import X from "lucide-react-native/icons/x";
 import { warnUnreadValue } from "./internal/diagnostics.js";
-import { fieldActionOverhang, FieldLabel, FieldMessage, useFieldControlFrame } from "./internal/field-frame.js";
+import { fieldActionOverhang, FieldInsideColumn, FieldMessage, useFieldControlFrame } from "./internal/field-frame.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { Sheet, type SheetProps } from "./overlays.js";
 import { Text } from "./primitives.js";
@@ -193,17 +193,18 @@ export function DatePicker<Content>({
     : page.grid;
   const label = descriptor.label ?? descriptor.accessibilityLabel;
   const triggerText = resolveDatePickerTriggerText(descriptor);
-  const frame = useFieldControlFrame({ invalid: Boolean(descriptor.invalid || error), minHeight: datePickerRecipe.sizes[size].minHeight, paddingHorizontal: datePickerRecipe.sizes[size].paddingHorizontal });
+  const frame = useFieldControlFrame({ invalid: Boolean(descriptor.invalid || error), minHeight: datePickerRecipe.sizes[size].minHeight, paddingHorizontal: datePickerRecipe.sizes[size].paddingHorizontal, inside: Boolean(descriptor.label) });
   const clearTarget = visibleControlHeight(iconButtonRecipe.sizes.medium.diameter, environment.minimumVisualTarget);
   /** From the inside of the frame's border to the clear button. */
-  const clearEnd = datePickerRecipe.sizes[size].paddingHorizontal - fieldActionOverhang(clearTarget, glyph.sm);
+  const clearEnd = frame.style.paddingHorizontal - fieldActionOverhang(clearTarget, glyph.sm);
+  const triggerValue = <Text fontRole="ui" variant={descriptor.label ? fieldRecipe.inside.textVariant : datePickerRecipe.sizes[size].textVariant}
+    style={{ ...(descriptor.label ? {} : { flex: 1, minWidth: 0 }), color: descriptor.displayValue === null ? colors.textMuted : colors.textBody }}>{unbrokenDate(triggerText)}</Text>;
   // Trigger height and inset use the shared datePickerRecipe instead of the old
   // divergent Web/Native dimensions (2026-10-06 alignment).
   return (
     <View style={[{ gap: fieldRecipe.label.gap }, layoutStyle]}>
-      {/* fieldRecipe.disabledScope: label and trigger row fade, description and error keep full contrast.
+      {/* fieldRecipe.disabledScope: the trigger row fades with the label in it, description and error keep full contrast.
           datePickerRecipe has no amount, so the field default applies; before 2026-10-06 nothing dimmed. */}
-      {descriptor.label === undefined ? null : <FieldLabel required={required} {...(descriptor.disabled ? { disabledOpacity: fieldRecipe.disabledOpacity } : {})}>{descriptor.label}</FieldLabel>}
       <View style={{ alignItems: "center", direction: environment.direction, flexDirection: "row", opacity: descriptor.disabled ? fieldRecipe.disabledOpacity : 1 }}>
         <Pressable
           accessibilityLabel={descriptor.accessibilityLabel ?? `${label}, ${triggerText}`}
@@ -217,8 +218,7 @@ export function DatePicker<Content>({
             ...(selectedDate === null || !clearable ? {} : { paddingEnd: clearEnd + clearTarget }) })}
         >
           <LucideGlyph icon={CalendarIcon} size={glyph[datePickerRecipe.sizes[size].glyph]} color={colors.textMuted} />
-          <Text
-              fontRole="ui" variant={datePickerRecipe.sizes[size].textVariant} style={{ flex: 1, minWidth: 0, color: descriptor.displayValue === null ? colors.textMuted : colors.textBody }}>{unbrokenDate(triggerText)}</Text>
+          {descriptor.label ? <FieldInsideColumn label={descriptor.label} color={frame.labelColor} required={required}>{triggerValue}</FieldInsideColumn> : triggerValue}
           {frame.ring}
         </Pressable>
         {selectedDate === null || !clearable ? null : (

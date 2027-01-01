@@ -10,6 +10,7 @@ import { Text } from "./layout.js";
 import { useHjmTheme } from "./provider.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
+/** @deprecated Use `CarouselProps` of `Carousel`. */
 export type CarouselMotionProps = {
   navigation?: "buttons" | "counter";
   slides: readonly SortableItem[]; currentKey: string; onCurrentKeyChange(key: string): void;
@@ -19,6 +20,10 @@ export type CarouselMotionProps = {
   /** Canonical layout-only placement on the root element. Controlled visual keys are excluded. */
   layoutStyle?: HjmCompositionStyleProp;
 };
+/**
+ * @deprecated Use `Carousel` from `@hjmds/react/carousel`: since 2027-01-01 it follows the finger itself, without an optional
+ * peer. Retained until the next major API cleanup.
+ */
 export function CarouselMotion(props: CarouselMotionProps) {
   const descriptor = { slides: props.slides, currentKey: props.currentKey };
   // Share finite keyed selection and names with Carousel; the optional peer owns
@@ -60,7 +65,8 @@ export function CarouselMotion(props: CarouselMotionProps) {
   }, [api]);
   useEffect(() => { syncing.current = true; api?.scrollTo(index, environment.reducedMotion); syncing.current = false; }, [api, index, environment.reducedMotion]);
   return <section aria-label={props.label} aria-roledescription="carousel" style={props.layoutStyle}>
-    <div ref={viewport} style={{ overflow: "hidden" }}><div style={{ display: "flex", touchAction: "pan-y pinch-zoom" }}>
+    {/* Block room for a Card's lift, given back as margin (CollectionRail's rule). None sideways: the next slide would show in it. */}
+    <div ref={viewport} style={{ overflow: "hidden", paddingBlock: "var(--hjm-space-xs) var(--hjm-space-md)", marginBlock: "calc(-1 * var(--hjm-space-xs)) calc(-1 * var(--hjm-space-md))" }}><div style={{ display: "flex", touchAction: "pan-y pinch-zoom" }}>
       {props.slides.map((slide, i) => <div key={slide.id} role="group" aria-roledescription="slide" aria-label={resolved[i]!.accessibleName} aria-hidden={resolved[i]!.inert} inert={resolved[i]!.inert}
         style={{ flex: "0 0 100%", minWidth: 0 }}>{props.renderSlide(slide)}</div>)}
     </div></div>

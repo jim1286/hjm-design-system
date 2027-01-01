@@ -1,6 +1,7 @@
-import { control, glyph, layout, opacity, radius, spacing, stroke } from "./foundations.js";
+import { control, fontWeight, glyph, layout, opacity, radius, spacing, stroke } from "./foundations.js";
 import { avatarRecipe, emptyStateRecipe, spinnerRecipe } from "./component-recipes.js";
 import { semanticColors } from "./semantic-colors.js";
+import { themeColor } from "./color-references.js";
 export function resolveScreenContentState(state = { kind: "ready" }) {
     if (!["ready", "loading", "empty", "error", "restricted"].includes(state.kind)) {
         throw new TypeError("Unknown screen content state");
@@ -34,6 +35,23 @@ export const screenHeaderRecipe = {
      */
     titleLevel: "level3",
     centeredTitleLevel: "level5",
+    /** `bar-start`: the 24 title shares one row with the actions. */
+    startMinHeight: 56,
+    /**
+     * The centred title leaves with the content: over this much scrolling it rises by `rise` and fades out, and it comes back
+     * only at the top (2027-01-01 user decision: "중앙상단에 … 스크롤 내리면 … 안보이게"). Exit and actions stay.
+     */
+    titleAway: { distance: control.minTouchTarget, rise: spacing.md },
+};
+export const screenLeadRecipe = {
+    defaults: { tone: "plain" },
+    background: semanticColors.selection.background,
+    /** Under the lead, before the first section. */
+    gap: spacing.lg,
+    /** `brand`: inside the tint, above and below the lead's content. */
+    paddingBlock: { top: spacing.xs, bottom: spacing.lg },
+    /** Pulling the page down shows this much more of the tint instead of the page colour. */
+    overscroll: 600,
 };
 /**
  * Outer height of the standard route header row (`minHeight` + `paddingVertical` above and below). Products that start
@@ -59,6 +77,17 @@ export const screenExitRecipe = {
     },
     defaultAppearance: "plain",
 };
+/**
+ * How far a bare exit overhangs the header gutter so that its drawn mark, not its transparent frame, starts on it. Since
+ * titles start at the gutter (2027-01-01) a mark 14 further in read as a second margin above them; the frame alignment of
+ * 2026-10-21 stood over centred titles. `glyph` is the 24-grid icon's drawn size. A plate's frame is visible: 0.
+ */
+export function resolveScreenExitOverhang(kind, appearance, frame, glyph) {
+    if (appearance === "plate")
+        return 0;
+    const inkStart = kind === "back" ? 9 : 6;
+    return Math.max(0, (frame - glyph) / 2 + glyph * inkStart / 24);
+}
 export function validateScreenExit(exit, hasLeading) {
     if (exit.kind !== "back" && exit.kind !== "close")
         throw new TypeError("Screen exit kind must be back or close");
@@ -368,12 +397,15 @@ export function resolveChatMediaColumns(count) {
     return count === 1 ? 1 : count === 2 || count === 4 ? 2 : 3;
 }
 /** The front card's size and how far it travels when it is turned away. The cards behind fill the rest of `mediaWidth`. */
-export function resolveChatMediaStackFrame(count) {
+export function resolveChatMediaStackFrame(count, aspectRatios = []) {
     if (!Number.isSafeInteger(count) || count < 1)
         throw new RangeError("Chat media requires at least one item");
     const r = chatMessageRecipe.mediaStack;
     const width = chatMessageRecipe.mediaWidth - r.peek * Math.min(r.maxBehind, count - 1);
-    return { width, height: width / r.aspectRatio, travel: width * r.travel };
+    // One frame for the whole set, so it keeps its height as photos turn. A tall frame cut the text off both ends of a wide image.
+    const wide = aspectRatios.filter(ratio => ratio !== undefined && ratio > 1);
+    const aspectRatio = !wide.length ? r.aspectRatio : wide.length === count ? Math.min(...wide) : 1;
+    return { width, height: width / aspectRatio, travel: width * r.travel };
 }
 /**
  * Where a card is drawn, by its distance from the front: 0 is the shown photo, 1 the next one behind it, -1 the previous
@@ -733,6 +765,19 @@ const notificationRowGeometry = {
 };
 export const notificationRowRecipe = {
     ...notificationRowGeometry,
+    /** An unread row is found by its ground, before its dot or weight is read (2027-01-01). Half the selected tint, so the two never look alike. */
+    unreadBackground: themeColor("surfaceSelected", 0.5),
+    /**
+     * 2027-01-01 user decision: who and what first. The actor is the one 600 run in the sentence, the time follows it in
+     * the quiet ink, and the kind sits on the portrait. Unread is the ground alone for the eye; the dot, the bold sentence
+     * and the visible "unread" said the same thing three more times. Assistive tech still hears `unreadLabel`, and
+     * forced-colors, which drops the ground, draws `forcedColorsMark`.
+     */
+    actorFontWeight: fontWeight.semibold,
+    timeTone: "subtle",
+    detailLines: 1,
+    badge: { size: 22, glyph: 12, ringWidth: 2, offset: -3 },
+    forcedColorsMark: { width: 3 },
     // Virtualized inboxes provide the section boundary; the shared row owns the text-aligned separator.
     separatorInsetStart: notificationRowGeometry.paddingInline + notificationRowGeometry.avatarSize + notificationRowGeometry.gap,
     interaction: { disabledOpacity: opacity.disabled, pressedOpacity: opacity.pressed },
@@ -760,8 +805,8 @@ export const profileSummaryRecipe = Object.freeze({
     }),
     /**
      * ProfileScreen `editPlacement="summary"` draws the edit action first in the summary's action row. A framed small
-     * button reads as the card's own action; the below-summary placement keeps its ghost button (2026-10-15 utilverse
-     * account decision: the edit action belongs inside the profile card).
+     * button reads as the card's own action; the below-summary placement draws the same tone across the
+     * width (2027-01-01; as bare text it did not read as a button).
      */
     editAction: Object.freeze({ tone: "secondary", size: "small" }),
 });

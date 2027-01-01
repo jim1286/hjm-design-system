@@ -4,11 +4,12 @@ import { Animated, Pressable, TextInput } from "react-native";
 import { expect, it, vi } from "vitest";
 import { spring } from "@hjmds/design-contracts/foundations";
 import { tabsRecipe } from "@hjmds/design-contracts/recipes";
-import { hjmDesignPresets, type HjmDesignProfile } from "@hjmds/design-contracts/design-profile";
+import type { HjmDesignProfile } from "@hjmds/design-contracts/design-profile";
 import { HjmNativeProvider } from "../src/provider.js";
 import { Tabs, type TabsAppearance } from "../src/navigation.js";
 import { TextField } from "../src/inputs.js";
 import { Text } from "../src/primitives.js";
+import { flatProduct, roundProduct } from "./fixtures/product-profile.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 function Draft() {
@@ -29,15 +30,15 @@ it("inherits profiles while keeping editor state, explicit overrides and vertica
     act(() => buttons().forEach((button, i) => button.props.onLayout({ nativeEvent: { layout: { x: i * 100, y: 0, width: 100, height: 44 } } })));
     const editor = tree.root.findByType(TextInput); act(() => editor.props.onChangeText("kept draft"));
     act(() => buttons()[1]!.props.onPress());
-    for (const profile of Object.values(hjmDesignPresets)) {
+    for (const profile of [roundProduct, flatProduct]) {
       act(() => tree.update(render(profile)));
       expect(marks()).toHaveLength(profile.interactions.selectionMotion === "slide" ? 1 : 0);
       expect(tree.root.findByType(TextInput)).toBe(editor); expect(editor.props.value).toBe("kept draft");
       expect(buttons()[1]!.props.accessibilityState.selected).toBe(true);
     }
-    act(() => tree.update(render(hjmDesignPresets.forest, "standard"))); expect(marks()).toHaveLength(0);
-    act(() => tree.update(render(hjmDesignPresets.paper, "gooey"))); expect(tree.root.findAllByType(Animated.View).some(node => node.props.style.height === tabsRecipe.gooeyIndicatorHeight)).toBe(true); expect(marks()).toHaveLength(0);
-    act(() => tree.update(render(hjmDesignPresets.forest, "slide", true))); expect(marks()[0]!.props.style.width.current).toBe(2); // vertical: the line slides along the edge
+    act(() => tree.update(render(roundProduct, "standard"))); expect(marks()).toHaveLength(0);
+    act(() => tree.update(render(roundProduct, "gooey"))); expect(tree.root.findAllByType(Animated.View).some(node => node.props.style.height === tabsRecipe.gooeyIndicatorHeight)).toBe(true); expect(marks()).toHaveLength(0);
+    act(() => tree.update(render(roundProduct, "slide", true))); expect(marks()[0]!.props.style.width.current).toBe(2); // vertical: the line slides along the edge
     act(() => tree.update(render())); expect(marks()).toHaveLength(1); expect(editor.props.value).toBe("kept draft");
   } finally { act(() => tree.unmount()); }
 });

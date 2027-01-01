@@ -68,6 +68,9 @@ const supplemental = new Set([
   // Same design §3-2-3/4: EnterStagger (sections entering once in order) and IconTransition (glyph swap) live beside
   // ContentTransition/TextTransition in ./content-transition and are supplemental like them.
   "EnterStagger", "IconTransition",
+  // 2027-01-01, Beta, own subpath: LikeButton (an icon-only red heart; ToggleFeedbackButton carries words, a count and
+  // request recovery, and brings AnimatedStatistic with it).
+  "LikeButton",
   // 2026-12-13 Utilverse round 17: RevealText (a drawn result flickering through candidates, then landing) joins them in
   // ./content-transition, supplemental and Beta the same way.
   "RevealText",
@@ -96,6 +99,9 @@ const supplemental = new Set([
   // 2026-12-31 Utilverse parts, Native Beta, own subpath: SceneBackdrop (rain, snow, stars… behind content, chosen by name;
   // EffectSurface is a still glow).
   "SceneBackdrop",
+  // 2027-01-01 Unairplane, Beta, own subpath: FlapText (a split-flap board for a time, a score or a code; AnimatedStatistic
+  // rolls a number written as text). SceneBackdropCore is SceneBackdrop for a product's own scene, without Skia.
+  "FlapText", "SceneBackdropCore",
   // 2026-12-31 Utilverse parts, Native Beta, own subpath: Handwriting (what a person wrote, in a 3.2 MB face only its users
   // carry; Text is the interface).
   "Handwriting",
@@ -114,6 +120,9 @@ const supplemental = new Set([
   // 2026-12-23 LaunchScene, Native Beta, own subpath: the shell every app's launch animation shares (clock, touch to skip,
   // leaving, reduced motion). It draws only its ground; the scene is the app's brand.
   "LaunchScene",
+  // 2027-01-01, Beta, own subpaths: ScriptedScene (a product's moment played once: clock, cues, skip, leaving) and PaperPiece
+  // (the outline of a ticket, stamp or receipt). Both draw nothing of the product's.
+  "ScriptedScene", "PaperPiece",
   // 2026-12-23, Native, own subpath: tells overlays which screen declares them, so one left behind by a navigation closes.
   // Host plumbing like EntryFocusBoundary, with no UI.
   "OverlayScopeProvider",
@@ -125,7 +134,7 @@ const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A
 // A part of a supplemental component, documented in that component's own guide.
 const supplementalParts = {
   ListMotionRow: "ListMotion", SwipeActionsCore: "SwipeActions", SwipeDeckCore: "SwipeDeck", SortableCollectionCore: "SortableCollection",
-  ImageViewerCore: "Image",
+  ImageViewerCore: "Image", SceneBackdropCore: "SceneBackdrop",
 };
 const files = ["react", "react-native"].flatMap(pkg => {
   const sourceRoot = path.join(root, "packages", pkg, "src");

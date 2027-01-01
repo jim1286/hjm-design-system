@@ -1,10 +1,12 @@
 "use client";
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useLayoutEffect, useRef, useState, forwardRef } from "react";
-import { carouselRecipe, resolveCarouselDescriptor, getCarouselNavigationTarget, isCarouselAutoplayActive, resolvePageIndicator, getPageIndicatorTarget, } from "@hjmds/design-contracts/components/carousel";
+import { carouselRecipe, resolveCarouselDescriptor, getCarouselNavigationTarget, isCarouselAutoplayActive, resolvePageIndicator, getPageIndicatorTarget, resolveCarouselDragAxis, resolveCarouselDragOffset, resolveCarouselRelease, } from "@hjmds/design-contracts/components/carousel";
 import { Button, IconButton } from "./actions.js";
 import { Icon } from "./supplemental-display.js";
 import { isLargeTextScale } from "@hjmds/design-contracts/components/design-system-provider";
+import { sampleSpring, spring, springSettleDuration } from "@hjmds/design-contracts/foundations";
+import { createVelocityTracker } from "./internal/motion.js";
 import { assignRef, classNames, useControllableState } from "./internal.js";
 import { useOptionalHjmTheme } from "./provider.js";
 /** The dot buttons shared by Carousel and PageIndicator, so both rows keep one markup and one recipe. */
@@ -62,6 +64,19 @@ function ownsSwipe(track, target) {
     }
     return true;
 }
+/** Horizontal place of a slide on screen, px from the track: the finger's or the spring's, whichever moves it now. */
+function slideOffset(slide) {
+    return new DOMMatrixReadOnly(getComputedStyle(slide).transform).m41;
+}
+/** The transform that puts a slide `offset` px from its own place, which is the track for the current one. */
+function slideTransform(slide, offset) {
+    const beside = slide.dataset.beside;
+    return `translateX(${beside === undefined ? `${offset}px` : `calc(${beside === "left" ? "-100%" : "100%"} + ${offset}px)`})`;
+}
+/** The slides on screen: the current one and, while it moves, its neighbours. */
+function drawnSlides(track) {
+    return Array.from(track.children).filter((slide) => slide.dataset.inert === undefined || slide.dataset.beside !== undefined);
+}
 /** Finite keyed cards. Hidden slides stay mounted but cannot receive focus. */
 export const Carousel = forwardRef(function Carousel({ label, slides, renderSlide, composeAccessibleName, labels, autoplay, currentKey, defaultCurrentKey, onCurrentKeyChange, className, onFocusCapture, onMouseEnter, onMouseLeave, onKeyDown, layoutStyle, swipeEnabled = true, slideMaxHeight, reserveHeight = false, indicator, ...props }, ref) {
     const theme = useOptionalHjmTheme();
@@ -92,6 +107,9 @@ export const Carousel = forwardRef(function Carousel({ label, slides, renderSlid
     const resolved = resolveCarouselDescriptor(descriptor, { composeAccessibleName });
     if (!label.trim() || Object.values(labels).some((value) => !value.trim()))
         throw new TypeError("Carousel labels must not be empty");
+    const { pause, resume } = labels;
+    if (autoplay && !(pause && resume))
+        throw new TypeError("Carousel autoplay needs pause and resume labels");
     if (slideMaxHeight !== undefined && (!Number.isFinite(slideMaxHeight) || slideMaxHeight <= 0))
         throw new TypeError("Carousel slideMaxHeight must be finite and positive");
     const [rotating, setRotating] = useState(autoplay !== undefined);
@@ -99,6 +117,15 @@ export const Carousel = forwardRef(function Carousel({ label, slides, renderSlid
     const [hidden, setHidden] = useState(false);
     const pointerRotation = useRef(null);
     const swipe = useRef(null);
+    const trackRef = useRef(null);
+    /** Dragged or still settling: the neighbours are drawn and the track clips them. */
+    const [moving, setMoving] = useState(false);
+    const [releases, setReleases] = useState(0);
+    const releaseVelocity = useRef(0);
+    const dragOffset = useRef(0);
+    const settling = useRef([]);
+    /** A horizontal drag is not a press: the click some browsers still send for it belongs to nothing. */
+    const dragged = useRef(false);
     const last = current === slides.at(-1).id;
     const playing = isCarouselAutoplayActive(autoplay, {
         reducedMotion: theme?.environment.reducedMotion ?? false,
@@ -119,30 +146,134 @@ export const Carousel = forwardRef(function Carousel({ label, slides, renderSlid
     function select(key) { setRotating(false); if (key !== current)
         setCurrent(key); }
     function move(intent) { select(getCarouselNavigationTarget(descriptor, intent)); }
+    const sign = theme?.environment.direction === "rtl" ? -1 : 1;
+    const currentIndex = slides.findIndex((slide) => slide.id === current);
+    const ends = { hasPrevious: currentIndex > 0, hasNext: !last };
+    function follow() {
+        const track = trackRef.current;
+        if (!track)
+            return;
+        const drawn = drawnSlides(track);
+        for (const slide of Array.from(track.children)) {
+            if (drawn.includes(slide))
+                slide.style.transform = slideTransform(slide, dragOffset.current);
+            else
+                slide.style.removeProperty("transform");
+        }
+    }
+    // Runs in the commit that turned the page, before it is painted. The slide that became current is still where the finger
+    // left it, so its own place on screen is where the spring starts; a slide the owner kept goes back the same way.
+    useLayoutEffect(() => {
+        const track = trackRef.current;
+        if (!track || !moving)
+            return;
+        if (swipe.current?.held) {
+            follow();
+            return;
+        }
+        const drawn = drawnSlides(track);
+        const from = slideOffset(drawn.find((slide) => slide.dataset.inert === undefined));
+        const velocity = releaseVelocity.current;
+        releaseVelocity.current = 0;
+        for (const animation of settling.current)
+            animation.cancel();
+        for (const slide of Array.from(track.children))
+            slide.style.removeProperty("transform");
+        if (from === 0) {
+            settling.current = [];
+            setMoving(false);
+            return;
+        }
+        const settle = spring[carouselRecipe.drag.settleSpring];
+        const duration = springSettleDuration(settle);
+        const frames = 24;
+        const offsets = Array.from({ length: frames + 1 }, (_, index) => index === frames ? 0 : sampleSpring(settle, { from, to: 0, velocity }, (duration * index) / frames));
+        const animations = drawn.map((slide) => slide.animate(offsets.map((offset) => ({ transform: slideTransform(slide, offset) })), { duration, easing: "linear" }));
+        settling.current = animations;
+        animations[0].finished.then(() => { if (settling.current === animations) {
+            settling.current = [];
+            setMoving(false);
+        } }, () => undefined);
+    }, [moving, releases, current]);
+    useEffect(() => () => { for (const animation of settling.current)
+        animation.cancel(); }, []);
+    /** Ends the drag. `velocity` is the finger's in px/ms; a drag the browser or a second finger took away turns nothing. */
+    function letGo(x, velocity, turns) {
+        const drag = swipe.current;
+        swipe.current = null;
+        if (!drag?.held)
+            return;
+        const { from, size, tracked } = drag.held;
+        const shift = turns ? resolveCarouselRelease({ ...ends, size, distance: (from + x - drag.x) * sign, velocity: velocity * 1000 * sign, reducedMotion: !tracked }) : 0;
+        if (tracked) {
+            releaseVelocity.current = velocity;
+            setReleases((count) => count + 1);
+        }
+        if (shift !== 0)
+            move(shift === 1 ? "next" : "previous");
+    }
     // Touch only: a mouse drag selects text. `touch-action: pan-y` leaves vertical scrolling to the browser, which then
-    // cancels this pointer, and a drag that moved is never followed by a click on the link under it.
+    // cancels this pointer.
     const swipeHandlers = {
         onPointerDown(event) {
-            swipe.current = null;
+            dragged.current = false;
+            letGo(0, 0, false);
             if (event.pointerType !== "touch" || !ownsSwipe(event.currentTarget, event.target))
                 return;
             setRotating(false);
             // A second finger is a pinch, not a swipe.
-            if (event.isPrimary)
-                swipe.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+            if (!event.isPrimary)
+                return;
+            const velocity = createVelocityTracker();
+            velocity.add(event.clientX, event.timeStamp);
+            swipe.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, held: null, velocity };
+        },
+        onPointerMove(event) {
+            const drag = swipe.current;
+            if (drag?.pointerId !== event.pointerId)
+                return;
+            drag.velocity.add(event.clientX, event.timeStamp);
+            if (!drag.held) {
+                const dx = event.clientX - drag.x;
+                const axis = resolveCarouselDragAxis(dx, event.clientY - drag.y);
+                // Decided once: a finger that set out to scroll the page cannot turn a slide later.
+                if (axis === "vertical")
+                    swipe.current = null;
+                if (axis !== "horizontal")
+                    return;
+                dragged.current = true;
+                const tracked = !(theme?.environment.reducedMotion ?? false);
+                // Caught while settling, the slides go on from where they are. They start under the finger, not a lock distance late.
+                const currentSlide = drawnSlides(event.currentTarget).find((slide) => slide.dataset.inert === undefined);
+                drag.held = { from: moving ? slideOffset(currentSlide) : 0, size: event.currentTarget.clientWidth, tracked };
+                if (tracked) {
+                    drag.x += Math.sign(dx) * carouselRecipe.drag.lockDistance;
+                    for (const animation of settling.current)
+                        animation.cancel();
+                    settling.current = [];
+                    setMoving(true);
+                }
+            }
+            const { from, size, tracked } = drag.held;
+            if (!tracked)
+                return;
+            dragOffset.current = sign * resolveCarouselDragOffset({ ...ends, size, distance: (from + event.clientX - drag.x) * sign });
+            follow();
         },
         onPointerUp(event) {
-            const start = swipe.current;
-            if (start?.pointerId !== event.pointerId)
-                return;
-            swipe.current = null;
-            const dx = event.clientX - start.x;
-            // The same distance as Native's swipe.
-            if (Math.abs(dx) < carouselRecipe.dot.hitTarget || Math.abs(dx) <= Math.abs(event.clientY - start.y))
-                return;
-            move((dx < 0) !== (theme?.environment.direction === "rtl") ? "next" : "previous");
+            const drag = swipe.current;
+            if (drag?.pointerId === event.pointerId)
+                letGo(event.clientX, drag.velocity.velocity(event.timeStamp), true);
         },
-        onPointerCancel() { swipe.current = null; },
+        onPointerCancel() { letGo(0, 0, false); },
+        onClickCapture(event) {
+            // `detail` is 0 for a click from the keyboard, which a past drag must not swallow.
+            if (!dragged.current || event.detail === 0)
+                return;
+            dragged.current = false;
+            event.preventDefault();
+            event.stopPropagation();
+        },
     };
     const rotationRequested = rotating && !last && !theme?.environment.reducedMotion;
     return _jsxs("div", { ...props, style: { ...props.style, ...layoutStyle }, ref: node => { host.current = node; assignRef(ref, node); }, role: "region", "aria-label": label, "aria-roledescription": "carousel", className: classNames("hjm-carousel", className), "data-large-text": isLargeTextScale(theme?.environment.textScale ?? 1), onFocusCapture: (event) => {
@@ -162,14 +293,17 @@ export const Carousel = forwardRef(function Carousel({ label, slides, renderSlid
                 return;
             event.preventDefault();
             move((event.key === "ArrowRight") !== (theme?.environment.direction === "rtl") ? "next" : "previous");
-        }, children: [autoplay ? _jsx(Button, { tone: "ghost", className: "hjm-carousel__rotation", disabled: theme?.environment.reducedMotion, onPointerDown: () => { pointerRotation.current = !rotationRequested; }, onPointerCancel: () => { pointerRotation.current = null; }, onClick: (event) => {
+        }, children: [autoplay && pause && resume ? _jsx(Button, { tone: "ghost", className: "hjm-carousel__rotation", disabled: theme?.environment.reducedMotion, onPointerDown: () => { pointerRotation.current = !rotationRequested; }, onPointerCancel: () => { pointerRotation.current = null; }, onClick: (event) => {
                     // An abandoned pointer gesture must not override a later keyboard activation.
                     const next = event.detail > 0 ? pointerRotation.current ?? !rotationRequested : !rotationRequested;
                     pointerRotation.current = null;
                     if (next && last)
                         setCurrent(slides[0].id);
                     setRotating(next);
-                }, children: rotationRequested ? labels.pause : labels.resume }) : null, _jsx("div", { className: "hjm-carousel__track", "data-reserve-height": reserveHeight || undefined, "data-swipe": swipeEnabled || undefined, ...(swipeEnabled ? swipeHandlers : {}), "aria-live": playing ? "off" : "polite", "aria-atomic": false, children: resolved.map((slide) => _jsx("div", { className: "hjm-carousel__slide", role: "group", "aria-roledescription": "slide", "aria-label": slide.accessibleName, hidden: slide.inert && !reserveHeight, "data-inert": slide.inert || undefined, inert: slide.inert, tabIndex: slideMaxHeight === undefined ? undefined : 0, style: slideMaxHeight === undefined ? undefined : { maxHeight: slideMaxHeight, overflowY: "auto" }, children: renderSlide(slide) }, slide.id)) }), _jsxs("div", { className: "hjm-carousel__controls", "data-carousel-controls": true, role: "group", "aria-label": labels.navigation, children: [_jsx(IconButton, { label: labels.previous, tone: "ghost", "aria-disabled": current === slides[0].id, onClick: () => move("previous"), children: _jsx(Icon, { name: "chevronStart" }) }), _jsx("div", { className: "hjm-carousel__dots", "data-density": indicator?.density, children: _jsx(PageDots, { dotClassName: "hjm-carousel__dot", keys: slides.map((slide) => slide.id), onSelect: (index) => select(slides[index].id), dots: resolvePageIndicator({ count: slides.length, currentIndex: resolved.findIndex((slide) => slide.current),
+                }, children: rotationRequested ? pause : resume }) : null, _jsx("div", { ref: trackRef, className: "hjm-carousel__track", "data-moving": moving || undefined, "data-reserve-height": reserveHeight || undefined, "data-swipe": swipeEnabled || undefined, ...(swipeEnabled ? swipeHandlers : {}), "aria-live": playing ? "off" : "polite", "aria-atomic": false, children: resolved.map((slide, index) => {
+                    const beside = moving && Math.abs(index - currentIndex) === 1 ? (index - currentIndex) * sign < 0 ? "left" : "right" : undefined;
+                    return _jsx("div", { className: "hjm-carousel__slide", role: "group", "data-beside": beside, "aria-roledescription": "slide", "aria-label": slide.accessibleName, hidden: slide.inert && !reserveHeight && beside === undefined, "data-inert": slide.inert || undefined, inert: slide.inert, tabIndex: slideMaxHeight === undefined ? undefined : 0, style: slideMaxHeight === undefined ? undefined : { maxHeight: slideMaxHeight, overflowY: "auto" }, children: renderSlide(slide) }, slide.id);
+                }) }), _jsxs("div", { className: "hjm-carousel__controls", "data-carousel-controls": true, role: "group", "aria-label": labels.navigation, children: [_jsx(IconButton, { label: labels.previous, tone: "ghost", "aria-disabled": current === slides[0].id, onClick: () => move("previous"), children: _jsx(Icon, { name: "chevronStart" }) }), _jsx("div", { className: "hjm-carousel__dots", "data-density": indicator?.density, children: _jsx(PageDots, { dotClassName: "hjm-carousel__dot", keys: slides.map((slide) => slide.id), onSelect: (index) => select(slides[index].id), dots: resolvePageIndicator({ count: slides.length, currentIndex: resolved.findIndex((slide) => slide.current),
                                 ...(indicator?.maxVisibleDots === undefined ? {} : { maxVisibleDots: indicator.maxVisibleDots }) }, ({ position }) => resolved[position - 1].accessibleName) }) }), _jsx(IconButton, { label: labels.next, tone: "ghost", "aria-disabled": last, onClick: () => move("next"), children: _jsx(Icon, { name: "chevronEnd" }) })] })] });
 });
 //# sourceMappingURL=carousel.js.map

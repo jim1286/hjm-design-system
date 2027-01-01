@@ -1,4 +1,4 @@
-import { control, glyph, spacing } from "./foundations.js";
+import { control, glyph, radius, shadow, spacing } from "./foundations.js";
 import { buttonRecipe, } from "./base-recipes.js";
 /**
  * Shared Card anatomy. Renderers own their host nodes (`article` on Web,
@@ -34,6 +34,20 @@ export const cardRecipe = {
         textSize: "regular",
     },
     selectedTone: "selected",
+    /** 20: one step rounder than the controls inside it (2027-01-01). A share of the token, so square themes stay square. */
+    corner: { token: "lg", share: 20 / 16 },
+    /**
+     * The card's own lift (2027-01-01 user decision): wide, faint and in the brand colour, so a white card reads on a white
+     * page without the dirty edge a black shadow leaves. `native` is the single layer iOS and Android can draw.
+     * A profile that sets its own raised shadow keeps it (`resolveCardLift`).
+     */
+    lift: {
+        color: "primary",
+        layers: [{ offsetY: 8, blur: 24, opacity: 0.1 }, { offsetY: 1, blur: 3, opacity: 0.06 }],
+        native: { offsetY: 6, radius: 12, opacity: 0.12, elevation: 3 },
+        /** No shadow shows on a dark page: the card is the lighter `surface` plate there, without a line. */
+        darkBackground: "surface",
+    },
     // BurnTok's compact 3-column picker (2026-10-10) needs the whole card to activate.
     // Reuse control state opacity instead of a product Pressable with a second visual contract.
     interaction: { disabledOpacity: buttonRecipe.opacity.disabled, pressedOpacity: buttonRecipe.opacity.pressed, pressScale: "surface" },
@@ -82,4 +96,20 @@ export const cardRecipe = {
         paddingBottom: spacing.md,
     },
 };
+export function resolveCardRadius(radii = radius) {
+    return Math.round(radii[cardRecipe.corner.token] * cardRecipe.corner.share);
+}
+/**
+ * How a raised card leaves the page. `own`: the profile draws its own raised shadow, which the card keeps with the usual
+ * edge rule. `shadow`: the brand lift on a light theme. `plate`: the lighter fill on a dark one. `line`: the plate would
+ * not show, because the card lies on a raised overlay or the theme's two grounds are one colour.
+ */
+export function resolveCardLift({ raised = shadow.raised, theme, palette, onRaisedGround = false }) {
+    const base = shadow.raised;
+    if (raised.color !== base.color || raised.opacity !== base.opacity || raised.radius !== base.radius || raised.offsetY !== base.offsetY)
+        return "own";
+    if (theme === "light")
+        return "shadow";
+    return onRaisedGround || palette.bg.toLowerCase() === palette[cardRecipe.lift.darkBackground].toLowerCase() ? "line" : "plate";
+}
 //# sourceMappingURL=card.js.map

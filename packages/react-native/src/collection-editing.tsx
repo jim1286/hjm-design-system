@@ -4,14 +4,17 @@ import { AccessibilityInfo, Platform, View, type TextInput } from "react-native"
 import { useCompositionAction } from "./internal/use-composition-action.js";
 import { assertDistinctIds, changeColumnSettings, collectionEditingRecipe, focusAfterRemoval, recoverableFilters, snapshotSelection, type ColumnSetting, type FilterRecoveryOption, type FocusTarget, type SelectionAction } from "@hjmds/design-contracts/collection-editing";
 import { Button, IconButton } from "./actions.js";
+import { EmptyState } from "./feedback.js";
 import { glyph } from "@hjmds/design-contracts/foundations";
 import { resolveIconButtonPresentation } from "@hjmds/design-contracts/recipes";
+import FunnelX from "lucide-react-native/icons/funnel-x";
 import Pencil from "lucide-react-native/icons/pencil";
 import Trash from "lucide-react-native/icons/trash";
 import { ChevronGlyph, LucideGlyph } from "./internal/lucide-glyph.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { TextField, Checkbox } from "./inputs.js";
 import { Stack, Text } from "./primitives.js";
+import { ActionRow } from "./internal/action-row.js";
 import { FieldGroup, type FieldGroupBinding, type FieldGroupProps } from "./field-group.js";
 
 
@@ -57,8 +60,8 @@ function InlineEditBody(props: InlineEditProps) {
       : <Stack gap={collectionEditingRecipe.actionGap}>
         <TextField ref={input} label={props.label} value={draft} disabled={props.disabled === true || action.pending}
           {...(error ? { error, invalid: true } : {})} onValueChange={setDraft} onSubmitEditing={() => void save()} />
-        <Stack axis="inline" gap="xs" wrap><Button tone="ghost" disabled={action.pending} onPress={() => close()}>{props.cancelLabel}</Button>
-          <Button loading={action.pending} disabled={props.disabled === true || !!error} onPress={() => void save()}>{props.saveLabel}</Button></Stack>
+        <ActionRow capped><Button tone="secondary" disabled={action.pending} onPress={() => close()}>{props.cancelLabel}</Button>
+          <Button loading={action.pending} disabled={props.disabled === true || !!error} onPress={() => void save()}>{props.saveLabel}</Button></ActionRow>
         {action.failed ? <ErrorMessage>{props.errorLabel}</ErrorMessage> : null}
       </Stack>}
   </View>;
@@ -86,8 +89,9 @@ export function RepeatableFieldGroup({ renderField, addLabel, removeLabel, minFi
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   return <Stack gap={collectionEditingRecipe.gap}>
     {/* Remove is a row tool: a trash IconButton at the field's end whose label names the row (icon-button.md), not a
-        full-width ghost text button under the field (2026-10-17 review). End-aligned so it sits beside the input. */}
-    <FieldGroup {...props} renderField={binding => <Stack axis="inline" gap="xs" align="end">
+        full-width ghost text button under the field (2026-10-17 review). Centred on the field, whose label is inside the frame
+        (fieldRecipe.inside); the error is below the row. */}
+    <FieldGroup {...props} renderField={binding => <Stack axis="inline" gap="xs" align="center">
       <View style={{ flex: 1, minWidth: 0 }}>{renderField({ ...binding, focusRef: target => { if (target) targets.current.set(binding.id, target); else targets.current.delete(binding.id); } })}</View>
       <IconButton label={removeLabel(binding.id)} tone="ghost" edge="end" disabled={binding.controlProps.disabled || fields.length <= minFields || isRemoveDisabled?.(binding.id) === true} onPress={binding.guardChange(() => {
         const current = policy.current;
@@ -139,12 +143,11 @@ export type FilterRecoveryProps = Readonly<{
 export function FilterRecovery(props: FilterRecoveryProps) {
   const action = useCompositionAction(props.disabled), options = recoverableFilters(props.options);
   // Fills the result area its host gives it and centers there; a content-high host keeps it content-high.
-  return <View style={{ flexGrow: 1, alignItems: "center", justifyContent: "center" }}><Stack gap="sm" align="center">
-    <Text emphasis="strong" align="center">{props.title}</Text>{props.description ? <Text tone="muted" align="center">{props.description}</Text> : null}
-    <Stack gap="xs">{options.map(option => <Button key={option.id} tone="secondary" loading={action.active === option.id} disabled={props.disabled === true || (action.pending && action.active !== option.id)}
+  return <View style={{ flexGrow: 1, justifyContent: "center" }}><EmptyState density="compact" icon={mark => <LucideGlyph icon={FunnelX} {...mark} />}
+    title={props.title} {...(props.description ? { description: props.description } : {})} action={<Stack gap="sm" align="center"><Stack gap="xs">{options.map(option => <Button key={option.id} tone="secondary" loading={action.active === option.id} disabled={props.disabled === true || (action.pending && action.active !== option.id)}
       onPress={() => { if (!props.disabled) void action.run(option.id, () => props.onApply(option.id)); }}>{props.optionLabel(option)}</Button>)}</Stack>
     {action.failed ? <ErrorMessage>{props.errorLabel}</ErrorMessage> : null}
-  </Stack></View>;
+  </Stack>} /></View>;
 }
 
 export type TableColumnSettingsProps = Readonly<{

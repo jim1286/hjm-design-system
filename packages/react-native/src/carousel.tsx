@@ -1,21 +1,31 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { AccessibilityInfo, AppState, PanResponder, Pressable, ScrollView, View } from "react-native";
+import { AccessibilityInfo, Animated, AppState, PanResponder, Pressable, ScrollView, View } from "react-native";
 import {
   carouselRecipe, resolveCarouselDescriptor, getCarouselNavigationTarget, isCarouselAutoplayActive,
-  resolvePageIndicator, getPageIndicatorTarget,
+  resolvePageIndicator, getPageIndicatorTarget, resolveCarouselDragAxis, resolveCarouselDragOffset, resolveCarouselRelease,
   type CarouselSlideDescriptor, type CarouselSelection, type CarouselAutoplayConfig,
   type ComposeCarouselAccessibleName, type ComposePageIndicatorAccessibleName,
 } from "@hjmds/design-contracts/components/carousel";
 import { Button, IconButton } from "./actions.js";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
+import { cardLiftRoom } from "./internal/card-lift.js";
 import { resolveIconButtonPresentation } from "@hjmds/design-contracts/recipes";
-import { glyph } from "@hjmds/design-contracts/foundations";
+import { glyph, spring } from "@hjmds/design-contracts/foundations";
 import { ChevronGlyph } from "./internal/lucide-glyph.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { useControllableState } from "./internal/state.js";
 
-export type CarouselLabels = Readonly<{ previous: string; next: string; pause: string; resume: string; navigation: string }>;
+export type CarouselLabels = Readonly<{
+  previous: string;
+  next: string;
+  navigation: string;
+  /** Name the rotation button, which only `autoplay` draws; required with it. */
+  pause?: string;
+  resume?: string;
+}>;
+/** A finger that has rested this long (ms) before it lifts hands over no speed: PanResponder keeps the last move's. */
+const restedFinger = 100;
 export type CarouselProps = CarouselSelection & Readonly<{
   label: string;
   slides: readonly CarouselSlideDescriptor[];
@@ -119,6 +129,8 @@ export function Carousel({ label, slides, renderSlide, composeAccessibleName, la
   const descriptor = { slides, currentKey: current, ...(autoplay ? { autoplay } : {}) };
   const resolved = resolveCarouselDescriptor(descriptor, { composeAccessibleName });
   if (!label.trim() || Object.values(labels).some((value) => !value.trim())) throw new TypeError("Carousel labels must not be empty");
+  const { pause, resume } = labels;
+  if (autoplay && !(pause && resume)) throw new TypeError("Carousel autoplay needs pause and resume labels");
   if (slideMaxHeight !== undefined && (!Number.isFinite(slideMaxHeight) || slideMaxHeight <= 0)) throw new TypeError("Carousel slideMaxHeight must be finite and positive");
   const [rotating, setRotating] = useState(autoplay !== undefined);
   const [foreground, setForeground] = useState(AppState.currentState === "active");
@@ -147,32 +159,123 @@ export function Carousel({ label, slides, renderSlide, composeAccessibleName, la
     if (screenReader) AccessibilityInfo.announceForAccessibility(resolved.find((slide) => slide.id === key)!.accessibleName);
   }
   function move(intent: "next" | "previous") { select(getCarouselNavigationTarget(descriptor, intent)); }
-  const swipe = PanResponder.create({
-    // A horizontal, deliberate gesture yields vertical scrolling and simple taps
-    // to card content. The control target token supplies the one-slide threshold.
-    onMoveShouldSetPanResponder: (_, { dx, dy }) => Math.abs(dx) > carouselRecipe.dot.hitTarget / 2 && Math.abs(dx) > Math.abs(dy),
-    onPanResponderGrant: () => setRotating(false),
-    onPanResponderRelease: (_, { dx }) => {
-      if (Math.abs(dx) >= carouselRecipe.dot.hitTarget) move((dx < 0) !== (environment.direction === "rtl") ? "next" : "previous");
-    },
+  const currentIndex = slides.findIndex((slide) => slide.id === current);
+  const sign = environment.direction === "rtl" ? -1 : 1;
+  const [width, setWidth] = useState(0);
+  // Native from the start, so the finger and the spring drive one value. Every slide adds its own fixed place to it.
+  const [track] = useState(() => new Animated.Value(0, { useNativeDriver: true }));
+  // Dragged or still settling: the neighbours are drawn and the frame clips them.
+  const [moving, setMoving] = useState(false);
+  // What the last release asked for. `shift` is how many places the slides travel if the owner takes `key`.
+  const [release, setRelease] = useState<Readonly<{ key: string; shift: number }> | null>(null);
+  // Which place on the strip the current slide holds. A released drag moves to the next place instead of putting the
+  // strip back to its start, so the commit that turns the page moves nothing: a native value and a React commit do not
+  // land in the same frame, and re-centring showed the wrong slide for one. Other changes swap the slide in its place.
+  const [place, setPlace] = useState({ key: current, slot: 0 });
+  if (place.key !== current) setPlace({ key: current, slot: place.slot + (release?.key === current ? release.shift : 0) });
+  const rest = -sign * place.slot * width;
+  /** The finger that holds the slides: where they stood when it took them (null until the native side answers), its travel, and whether they follow it. */
+  const finger = useRef<{ base: number | null; entry: number; travel: number; movedAt: number; tracked: boolean } | null>(null);
+  const releaseVelocity = useRef(0);
+  useLayoutEffect(() => {
+    if (finger.current) return;
+    if (!moving) { track.setValue(rest); return; }
+    // Started after the commit, which drew the slides where the finger left them; nothing renders until it ends.
+    const velocity = releaseVelocity.current;
+    releaseVelocity.current = 0;
+    Animated.spring(track, { toValue: rest, velocity, ...spring[carouselRecipe.drag.settleSpring], useNativeDriver: true })
+      .start(({ finished }) => { if (finished) { setMoving(false); setRelease(null); } });
+  }, [moving, release, rest, track]);
+  useEffect(() => () => track.stopAnimation(), [track]);
+
+  const latest = useRef({ width, rest, sign, moving, select, slides, currentIndex, reducedMotion: environment.reducedMotion });
+  latest.current = { width, rest, sign, moving, select, slides, currentIndex, reducedMotion: environment.reducedMotion };
+  const vertical = useRef(false);
+  // Created once: a responder made again on a render forgets the gesture it is in the middle of.
+  const [swipe] = useState(() => {
+    let entry = 0;
+    /** The finger's distance in reading direction, positive toward the previous slide. */
+    const drag = () => {
+      const held = finger.current;
+      const { width: size, sign: toReading, slides: items, currentIndex: index } = latest.current;
+      return { distance: held ? ((held.base ?? 0) + held.entry + held.travel) * toReading : 0, size, hasPrevious: index > 0, hasNext: index < items.length - 1 };
+    };
+    const follow = () => {
+      if (!finger.current || finger.current.base === null || !finger.current.tracked) return;
+      track.setValue(latest.current.rest + latest.current.sign * resolveCarouselDragOffset(drag()));
+    };
+    const letGo = (velocity: number, turns: boolean) => {
+      if (!finger.current) return;
+      const { tracked } = finger.current;
+      const { sign: toReading, slides: items, currentIndex: index, select: choose } = latest.current;
+      const shift = turns ? resolveCarouselRelease({ ...drag(), velocity: velocity * toReading, reducedMotion: !tracked }) : 0;
+      finger.current = null;
+      const target = items[index + shift]!.id;
+      if (tracked) {
+        releaseVelocity.current = velocity;
+        setRelease({ key: target, shift });
+      }
+      if (shift !== 0) choose(target);
+    };
+    return PanResponder.create({
+      // Decided once per touch, so a finger that set out to scroll the page cannot turn a slide later. A tap stays with the content.
+      onMoveShouldSetPanResponder: (_, { dx, dy, numberActiveTouches }) => {
+        if (vertical.current || latest.current.width === 0 || numberActiveTouches !== 1) return false;
+        const axis = resolveCarouselDragAxis(dx, dy);
+        vertical.current = axis === "vertical";
+        if (axis !== "horizontal") return false;
+        // The slides start under the finger instead of jumping the lock distance, and a flick keeps what it travelled past it.
+        entry = latest.current.reducedMotion ? dx : dx - Math.sign(dx) * carouselRecipe.drag.lockDistance;
+        return true;
+      },
+      onPanResponderGrant: () => {
+        setRotating(false);
+        const held = { base: 0 as number | null, entry, travel: 0, movedAt: Date.now(), tracked: !latest.current.reducedMotion };
+        finger.current = held;
+        if (!held.tracked) return;
+        if (latest.current.moving) {
+          // Caught while settling: go on from where the slides are.
+          held.base = null;
+          track.stopAnimation((value) => { held.base = value - latest.current.rest; if (finger.current === held) follow(); });
+        } else follow();
+        setMoving(true);
+      },
+      onPanResponderMove: (_, { dx }) => {
+        if (!finger.current) return;
+        finger.current.travel = dx;
+        finger.current.movedAt = Date.now();
+        follow();
+      },
+      onPanResponderRelease: (_, { vx }) => letGo(finger.current && Date.now() - finger.current.movedAt <= restedFinger ? vx * 1000 : 0, true),
+      onPanResponderTerminate: () => letGo(0, false),
+    });
   });
   const selected = resolved.find((slide) => slide.current)!;
+  const drawn = (index: number) => index === currentIndex || (moving && Math.abs(index - currentIndex) === 1);
   const chevronColor = resolveIconButtonPresentation("ghost", palette, false).content;
+  const lift = cardLiftRoom(tokens);
   return <View style={[{ gap: carouselRecipe.sizes.medium.gap, direction: environment.direction }, layoutStyle]}>
-    {autoplay ? <Button tone="ghost" disabled={environment.reducedMotion || screenReader}
+    {autoplay && pause && resume ? <Button tone="ghost" disabled={environment.reducedMotion || screenReader}
       onPress={() => { if (last) setCurrent(slides[0]!.id); setRotating(!rotating || last); }}>
-      {rotating && !last && !environment.reducedMotion && !screenReader ? labels.pause : labels.resume}
+      {rotating && !last && !environment.reducedMotion && !screenReader ? pause : resume}
     </Button> : null}
-    <View {...(swipeEnabled ? swipe.panHandlers : {})} onTouchStart={() => setRotating(false)} onFocus={() => setRotating(false)}
+    <View {...(swipeEnabled ? swipe.panHandlers : {})} onTouchStart={() => { vertical.current = false; setRotating(false); }} onFocus={() => setRotating(false)}
+      onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
       // reserveHeight: slides overlap in one row (each gives its width back as a negative margin), so the row is as tall as the tallest.
-      style={reserveHeight ? { flexDirection: "row", alignItems: "flex-start" } : undefined}>
-      {resolved.map((slide) => <View key={slide.id} style={reserveHeight ? { width: "100%", flexShrink: 0, marginEnd: "-100%", opacity: slide.inert ? 0 : 1 } : slide.inert ? { display: "none" } : undefined}
+      // Clipped only while slides move, with room above and below for a card's lift: losing it as the finger took hold
+      // read as a flicker. Sideways there is none, or the next slide would show at the edge before the drag.
+      style={[reserveHeight && { flexDirection: "row", alignItems: "flex-start" }, moving && { overflow: "hidden", paddingTop: tokens.spacing.xs, marginTop: -tokens.spacing.xs, paddingBottom: lift.paddingBottom, ...lift.viewport }]}>
+      {resolved.map((slide, index) => <Animated.View key={slide.id} style={[
+        // A neighbour lies over the frame without giving it its height.
+        reserveHeight ? { width: "100%", flexShrink: 0, marginEnd: "-100%", opacity: drawn(index) ? 1 : 0 } : !drawn(index) ? { display: "none" } : slide.inert && { position: "absolute", top: tokens.spacing.xs, left: 0, right: 0 },
+        // The place is on the slide and not on a strip round them all: Android hands a touch only to what lies inside its parent.
+        drawn(index) && { transform: [{ translateX: track }, { translateX: sign * (place.slot + index - currentIndex) * width }] }]}
         accessibilityElementsHidden={slide.inert} importantForAccessibility={slide.inert ? "no-hide-descendants" : "auto"}
         pointerEvents={slide.inert ? "none" : "auto"}>
         {slideMaxHeight === undefined ? renderSlide(slide) : <ScrollView style={{ maxHeight: slideMaxHeight, flexGrow: 0 }}>
           {renderSlide(slide)}
         </ScrollView>}
-      </View>)}
+      </Animated.View>)}
     </View>
     {/* Same controls as Web: previous/next icon buttons around position dots (2026-10-17 review N6; Native showed a
         caption plus numbered buttons with the current page as a secondary button). The dot row is one adjustable

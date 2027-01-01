@@ -21,7 +21,7 @@ export declare const buttonRecipe: {
     readonly defaults: {
         readonly tone: "primary";
         readonly size: "medium";
-        readonly shape: "rounded";
+        readonly shape: "pill";
         readonly align: "center";
         readonly appearance: "flat";
         readonly pressMotion: "scale";
@@ -87,6 +87,7 @@ export declare const buttonRecipe: {
                 readonly light: 0.1;
                 readonly dark: 0.2;
             };
+            readonly surface: "info";
             readonly content: "contentBrand";
             readonly border: null;
             readonly borderAlpha: 1;
@@ -109,6 +110,7 @@ export declare const buttonRecipe: {
                 readonly light: 0.1;
                 readonly dark: 0.12;
             };
+            readonly surface: "danger";
             readonly content: "danger";
             readonly border: null;
             readonly borderAlpha: 1;
@@ -170,6 +172,9 @@ export declare const buttonRecipe: {
         readonly pill: "full";
     };
     /**
+     * The capsule is the default (2027-01-01 user decision): an input is the rounded rectangle, a button never is. A theme
+     * that draws tighter corners than HJM's own keeps `rounded` (`resolveDefaultButtonShape`).
+     *
      * `rounded` corners per size (10 / 12 / 16): one corner on every height made the small button look like a pill and
      * the large one square (2026-12-23). `share` scales the radius token, so a profile's own radii still decide.
      * Read through `resolveButtonRadius`; `shapes.rounded` stays the medium token.
@@ -227,6 +232,8 @@ export declare const buttonRecipe: {
 };
 /** Corner radius of a button in the active radius tokens (a design profile's, or the defaults). */
 export declare function resolveButtonRadius(shape: ButtonShape, size: ButtonSize, radii?: Readonly<Record<keyof typeof radius, number>>): number;
+/** Shape of a button nobody gave a shape: a theme with square or tight corners is not handed capsules. */
+export declare function resolveDefaultButtonShape(radii?: Readonly<Record<keyof typeof radius, number>>): ButtonShape;
 export type ResolvedButtonColors = Readonly<{
     background: string | null;
     content: string;
@@ -439,6 +446,27 @@ export declare const fieldRecipe: {
         readonly fontWeight: "500";
         readonly gap: 8;
     };
+    /**
+     * A field with a visible label carries it inside the frame, above the value (2027-01-01 user decision). Label and
+     * value are one object, and the whole is shorter than a 44 frame under its label line. Search, the composer, fields
+     * named only for assistive tech and controls that centre a value between steppers keep `minHeight`.
+     * `corner.share` scales the radius token, as `buttonRecipe.corners`.
+     */
+    readonly inside: {
+        readonly minHeight: 56;
+        readonly corner: {
+            readonly token: "md";
+            readonly share: number;
+        };
+        readonly paddingHorizontal: 14;
+        readonly paddingVertical: 7;
+        readonly textVariant: "bodyLarge";
+        readonly label: {
+            readonly color: "textMuted";
+            readonly textVariant: "caption";
+            readonly fontWeight: "500";
+        };
+    };
     readonly support: {
         readonly hintColor: "textMuted";
         readonly errorColor: "danger";
@@ -467,6 +495,10 @@ export declare const fieldRecipe: {
         readonly unchanged: readonly ["hint", "error"];
     };
 };
+/** Corner of a frame that holds its own label. */
+export declare function resolveFieldInsideRadius(radii?: Readonly<Record<keyof typeof radius, number>>): number;
+/** Ink of the inside label: quiet at rest, the frame's own state colour while focused or invalid. */
+export declare function resolveFieldInsideLabelColor({ focused, invalid }: FieldFrameStateInput): keyof ThemeColors;
 export type FieldFrameStateInput = Readonly<{
     /** The field's own editor holds focus (not an affix button inside the frame). */
     focused: boolean;

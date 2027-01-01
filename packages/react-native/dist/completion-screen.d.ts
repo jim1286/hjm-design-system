@@ -1,5 +1,5 @@
 import { type CompletionScreenDescriptor } from "@hjmds/design-contracts/components/completion-screen";
-import type { ReactNode } from "react";
+import { type ReactNode } from "react";
 import { type BottomCTAAction } from "./actions.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { type ResultProps } from "./feedback.js";
@@ -20,6 +20,9 @@ export type CompletionScreenProps = Omit<CompletionScreenDescriptor, "status"> &
     safeAreaBottom?: number;
     layoutStyle?: HjmCompositionStyleProp;
 }>;
-/** The end of a flow: one outcome in the middle, the next action fixed at the bottom. */
+/**
+ * The end of a flow: one outcome in the middle, the next action fixed at the bottom. The outcome enters once, when the
+ * screen mounts; the actions stand from the first frame.
+ */
 export declare function CompletionScreen({ screenTitle, status, title, description, renderIcon, children, primaryAction, secondaryAction, exit, celebration, safeAreaTop, safeAreaBottom, layoutStyle }: CompletionScreenProps): import("react").JSX.Element;
 //# sourceMappingURL=completion-screen.d.ts.map

@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.12.1
-- 검토일: 2026-10-17
+- 검토일: 2027-01-01
 - 근거: [Toast](../../toast.md), [Liquid Toast](../../../../react-native/docs/liquid-toast.md), `src/component-recipes.ts`(`toastRecipe`)
 - 스토리북: `배포/컴포넌트/상태와 알림/토스트`, `배포/컴포넌트/상태와 알림/리퀴드 토스트`, `배포/구성/피드백과 복구/백그라운드 작업 상태`
 
@@ -16,12 +16,16 @@
 방금 한 행동의 결과처럼 **무시해도 안전한 짧은 알림**에 쓴다. 저장 완료, 복사 완료, 백그라운드 작업 완료
 알림이 여기에 속한다. 화면 흐름 밖에 떠서 3초 뒤 스스로 닫히고, 큐에 쌓인 다음 알림이 이어서 뜬다.
 
+**되돌릴 수 있는 행동은 묻지 않고 바로 실행하고 토스트에서 `실행 취소`를 준다.** 목록에서 지우기·보관·팔로우 해제처럼 자주 하는
+행동의 첫 선택이다. `action: { label: "실행 취소", onAction }`을 넣으면 10초 동안 남는다. 시간이 지난 뒤에도 되돌릴 길(보관함·휴지통)이
+있어야 하고, 되돌릴 수 없는 행동만 [AlertDialog](alert-dialog.md)로 확인한다.
+
 ## 쓰지 않을 때
 
 | 상황 | 대신 쓸 것 |
 | --- | --- |
 | 화면 안에 계속 남아야 하는 안내·경고(점검 예정, 권한 없음, 폼 오류 요약) | [Notice](notice.md) |
-| 사용자가 응답해야 진행되는 확인·삭제 확인·필수 선택 | [AlertDialog](alert-dialog.md) |
+| 되돌릴 수 없는 삭제·결제·탈퇴의 확인, 필수 선택 | [AlertDialog](alert-dialog.md) |
 | 작업 결과를 화면 전체로 보여 줌 | [Result](result.md) |
 | 헤더에 작업 상태를 상시 표시하고 눌러서 패널을 여닫음 | [ActivityChip](activity-chip.md) + 이 Toast 패널([구성](../compositions/activity-status.md)) |
 
@@ -35,7 +39,7 @@
 | `Toast` | 기본(알림 한 장, controlled) | `@hjmds/react`, `/toast` | `@hjmds/react-native`, `/feedback` |
 | `ToastProvider`·`useToast` | 동반(Web 큐·viewport) | `@hjmds/react`, `/toast` | — |
 | `ToastRegion`·`useToastRegion` | 동반(Native 큐·영역) | — | `@hjmds/react-native`, `/feedback` |
-| `createLiquidToastPresentation` | 확장(선택형 리퀴드 표현) | — | `/toast-liquid`만(root 재노출 없음) |
+| `createLiquidToastPresentation` | 지원 중단 예정(리퀴드 표현). 새로 쓰지 않는다. 기본 `Toast`를 쓴다 | — | `/toast-liquid`만(root 재노출 없음) |
 
 ## 최소 사용 예
 
@@ -89,7 +93,7 @@ function useProfileSavedToast() {
 | `press` | `{ accessibilityLabel: string; onPress: () => void }` | 없음 | 미게시. 카드 본문·미디어·여백을 누르면 콜백 후 `press` 사유로 닫힌다. 실행·닫기 버튼과 스와이프는 열기 동작을 실행하지 않는다. Web은 Tab/Enter/Space, Native는 독립 접근성 버튼 |
 | `tone` | `neutral` · `info` · `success` · `warning` · `danger` | `neutral` | — |
 | `priority` | `normal` · `high` | — | 낭독 순서, 색과 무관 |
-| `durationMs` | ms · `null` | 3000 | 더 짧게 줘도 3000으로 올라간다. `null`은 수동으로 닫을 때까지 유지, `action` 또는 `press`가 있으면 기본 유지 |
+| `durationMs` | ms · `null` | 3000, `action`·`press`가 있으면 10000 | 더 짧게 줘도 3000으로 올라간다. `null`을 직접 줄 때만 계속 남는다. 그때도 `progress`가 없으면 3초 이상 보인 뒤 새 알림(다른 `id`)에 자리를 내준다(닫힘 사유 `timeout`) |
 | `placement` | `bottom` · `top` · `top-start` · `top-end` · `bottom-start` · `bottom-end` | `bottom` | — |
 | 큐 | `maxVisible` · `maxQueued` · `duplicatePolicy` · `timerUpdatePolicy` · `overflowPolicy` | 1 · 20 · `update` · `preserve` · `discard-oldest` | — |
 | `publish` | Web `(descriptor, options?) => ToastPublishResult`, Native `(descriptor) => ToastPublishResult` | — | 결과는 `{ outcome: "added" \| "updated", id, position: "visible" \| "queued" }`, `{ outcome: "ignored", id, reason: "duplicate" \| "closing" \| "disposed" }`, `{ outcome: "discarded", id, reason: "queue-overflow" }` 중 하나. `disposed`는 Provider/Region이 이미 화면에서 사라져 게시하지 않았다는 뜻이고(2026-12-24, 미게시. 그전에는 throw), 이때 `dismiss`는 `false`다. 자식의 effect 정리나 늦게 끝난 요청에서 불러도 된다 |
@@ -106,17 +110,15 @@ function useProfileSavedToast() {
 
 2026-10-07 테마 소비 경로 점검에서 고정 foundation/recipe 값이 남은 곳을 보완했다.
 Dialog/AlertDialog/Sheet의 모서리는 가장 가까운 Provider의 `designProfile.tokens.radius`를 읽는다.
-일반 Toast는 승인된 알림 시안의 `toastRecipe.material.radius` 24를 사용한다. Dialog/AlertDialog/Sheet/일반 Toast의 그림자는 `tokens.shadow.floating`을 읽으며
+일반 Toast는 승인된 알림 시안의 `toastRecipe.material.radius` 24를 사용한다. Dialog/AlertDialog/Sheet의 그림자는 `tokens.shadow.floating`을, 일반 Toast는 `tokens.shadow.raised`를 읽으며
 프로필 없는 소비자의 기본값은 유지한다. 상태·초안·선택·Modal teardown은 이 축의 소유가 아니다.
 플랫폼 근사와 미검증 범위는 [프로필 계약](../../design-profile.md#오버레이선택-입력의-프로필-연결-보완)을 따른다.
 
-Native의 선택형 `/toast-liquid`도 가장 가까운 프로필의 `radius.xl`(패널 이전 `radius.lg`)과 `shadow.raised`를
-읽는다. 일반 Toast의 `floating` 대신 `raised`를 유지하는 이유는 리퀴드 카드의 얕은 깊이를
-정한 기존 검토다. RN 내용 clip과 Skia 카드 모서리를 함께 바꾸고 그림자의 위·아래·좌·우
-여유를 확보한다. 프로필이 없으면 모서리 24(패널, 미게시 1.17.2 이후. 그전 12)와 foundation `raised`를 쓴다.
-원형 시작점·큐·행동은 유지하며 Web은 일반 Toast fallback이다. 기존
-`실험/구성/비교와 검증/테마 조합`의 Native ‘물방울 알림의 테마 비교’에서 같은 알림을
-유지한 채 다음 테마로 바꿀 수 있다. 기기 시각·음성·제스처 검증은 별도로 남는다.
+지원 중단 예정인 Native `/toast-liquid`도 가장 가까운 프로필의 `radius.xl`(패널 이전 `radius.lg`)을 읽고,
+그림자와 외곽선은 일반 Toast와 같은 규칙을 쓴다(아래 시안 절). RN 내용 clip과 Skia 카드 모서리를 함께 바꾸고 그림자의 위·아래·좌·우
+여유를 확보한다. 프로필이 없으면 모서리 24(패널, 미게시 1.17.2 이후. 그전 12)를 쓴다.
+원형 시작점·큐·행동은 유지하며 Web은 일반 Toast fallback이다. 프로필을 바꿔도 떠 있는 알림은 그대로 남는다.
+기기 시각·음성·제스처 검증은 별도로 남는다.
 
 
 ## 배치
@@ -232,6 +234,7 @@ Web은 전체 영역의 투명한 button과 두 제어 버튼을 형제로, Nati
 승인된 알림 시안을 따라 일반 Toast는 프로필의 큰 모서리 대신 `toastRecipe.material.radius` 24를 사용한다.
 위의 과거 프로필 모서리 설명은 선택형 리퀴드 표현에만 적용된다. 배지 색 면을 제거하고 한 줄의 아이콘과 본문은 primary 색,
 제목 아래의 설명은 secondary 색으로 구분한다. 요약형은 장식 아이콘을 생략한다. 문구·타이머·큐·닫기·행동 API는 유지한다.
-색은 고정값이 아니라 테마 역할이다. 두 renderer가 `resolveToastMaterial`로 같은 값을 읽고 floating 그림자를 쓴다(2026-12-23, 미게시. 이전에는 우윳빛·차콜 고정색이라 제품 팔레트를 따르지 않았다).
+색은 고정값이 아니라 테마 역할이다. 두 renderer가 `resolveToastMaterial`로 같은 값을 읽는다(2026-12-23, 미게시. 이전에는 우윳빛·차콜 고정색이라 제품 팔레트를 따르지 않았다).
+그림자는 밝은 테마에서 Card와 같은 브랜드 색 그림자(`cardRecipe.lift`)이고 외곽선이 없다. 어두운 테마나 자기 그림자를 정한 프로필은 `shadow.raised`를 쓰고, 그림자가 보이지 않으면 가는 선을 그린다(2027-01-01, 카드와 떠오르는 모양을 통일).
 웹은 지원 환경에서 backdrop blur와 0.96 fill을 사용한다. Native 기본 표현은 blur host를 요구하지 않는 불투명 표면이다.
 이는 새 npm 게시나 운영 제품 배포를 뜻하지 않는다.

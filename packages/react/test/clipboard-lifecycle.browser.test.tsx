@@ -24,7 +24,7 @@ afterEach(async () => {
   else Reflect.deleteProperty(navigator, "clipboard");
 });
 
-it("makes a clipboard request single flight and clears its busy state after denial", async () => {
+it("makes a clipboard request single flight without a busy state and keeps the idle label after denial", async () => {
   const request = deferred(), onCopyError = vi.fn();
   const writeText = vi.fn(() => request.promise);
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
@@ -33,12 +33,12 @@ it("makes a clipboard request single flight and clears its busy state after deni
   button.focus();
   await act(async () => { button.click(); button.click(); });
   expect(writeText).toHaveBeenCalledTimes(1);
-  expect(button.getAttribute("aria-disabled")).toBe("true");
+  expect(button.hasAttribute("aria-disabled")).toBe(false);
   expect(document.activeElement).toBe(button);
-  expect(button.getAttribute("aria-busy")).toBe("true");
+  expect(button.hasAttribute("aria-busy")).toBe(false);
   await act(async () => request.reject(new Error("denied")));
   expect(button.hasAttribute("aria-disabled")).toBe(false);
-  expect(button.textContent).toBe(labels.idle);
+  expect(button.querySelector(".hjm-button__label:not([aria-hidden])")!.textContent).toBe(labels.idle);
   expect(onCopyError).toHaveBeenCalledTimes(1);
   expect(host.querySelector("[role=status]")!.textContent).toBe("");
 });
@@ -51,7 +51,6 @@ it.each(["resolve", "reject"] as const)("ignores an obsolete %s before allowing 
   await act(async () => render("first"));
   await act(async () => host.querySelector("button")!.click());
   await act(async () => render("second"));
-  expect(host.querySelector("button")!.getAttribute("aria-disabled")).toBe("true");
   await act(async () => host.querySelector("button")!.click());
   expect(writeText).toHaveBeenCalledTimes(1);
   await act(async () => outcome === "resolve" ? first.resolve() : first.reject(new Error("old denial")));

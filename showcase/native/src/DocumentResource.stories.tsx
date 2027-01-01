@@ -32,7 +32,7 @@ function Demo() {
       labels={{ ...documentResourceLabels, preview: expanded ? "본문 접기" : "본문 보기", started: "공유창을 열었습니다. 저장 여부는 선택한 앱에서 확인하세요." }} preview={expanded ? <Text>{exampleDocumentText}</Text> : <Text>HJM 문서 예제</Text>}
       onPreview={() => setExpanded(!expanded)} onRetryPreview={() => setPreview({ status: "ready" })}
       onSave={() => { void example.save(name); }} onRetrySave={() => { void example.retry(); }}
-      moreAction={<IconButton label="문서 정보" tone="ghost" selected={details} onPress={() => setDetails(!details)}><Icon descriptor={{ name: "info" }} renderGlyph={semanticGlyph} /></IconButton>} />
+      moreAction={<IconButton label="문서 정보" tone="ghost" edge="end" selected={details} onPress={() => setDetails(!details)}><Icon descriptor={{ name: "info" }} renderGlyph={semanticGlyph} /></IconButton>} />
     {details ? <Text>현재 파일: {name}. 실제 개인 자료나 서버 요청은 없습니다.</Text> : null}
     <PreviewTools>
       <PreviewToolButton selected={saveLocked} onPress={() => setSaveLocked(!saveLocked)}>저장만 잠그기</PreviewToolButton>

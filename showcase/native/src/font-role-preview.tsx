@@ -11,7 +11,7 @@ import { Button } from "@hjmds/react-native/actions";
 import { SegmentedControl } from "@hjmds/react-native/inputs";
 import { Dialog } from "@hjmds/react-native/overlays";
 import { CodeBlock } from "@hjmds/react-native/code-block";
-import { profileOptions } from "../../shared/design-profile";
+import { useProductDesign } from "./product-design";
 import { fontRoleCopy as copy, fontRoleModes, fontRolePreviewInput, type FontRoleMode, type FontRolePreviewProps } from "../../shared/font-role-preview";
 
 // Apple lists these system families; other hosts use generic serif. This fixture
@@ -19,15 +19,15 @@ import { fontRoleCopy as copy, fontRoleModes, fontRolePreviewInput, type FontRol
 const families = Platform.OS === "ios" ? { display: ["Georgia"], reading: ["Palatino"] }
   : { display: ["serif"], reading: ["serif"] };
 export function FontRolePreview({ initialMode = "separated" }: FontRolePreviewProps) {
-  const [mode, setMode] = useState<FontRoleMode>(initialMode), [index, setIndex] = useState(0);
+  const [mode, setMode] = useState<FontRoleMode>(initialMode);
+  const { product, label: productLabel, next: nextTheme } = useProductDesign();
   const [draft, setDraft] = useState<string>(copy.initial), [open, setOpen] = useState(false);
   const trigger = useRef<ComponentRef<typeof View>>(null);
-  const design = defineHjmDesignProfile(fontRolePreviewInput(profileOptions[index]!.id, mode, families));
-  const nextTheme = () => setIndex(current => (current + 1) % profileOptions.length);
+  const design = defineHjmDesignProfile(fontRolePreviewInput(product, mode, families));
   return <HjmNativeProvider designProfile={design}><ScrollView keyboardShouldPersistTaps="handled"><Container size="reading" gutter="none"><Stack gap="lg">
     <Heading level="level3">{copy.title}</Heading><Text>{copy.intro}</Text>
     <SegmentedControl label={copy.choose} items={fontRoleModes} value={mode} onValueChange={value => { if (value === "inherited" || value === "separated") setMode(value); }} />
-    <Text variant="caption">{profileOptions[index]!.label}</Text><Button tone="secondary" onPress={nextTheme}>{copy.nextTheme}</Button>
+    <Text variant="caption">{productLabel}</Text><Button tone="secondary" onPress={nextTheme}>{copy.nextTheme}</Button>
     <Heading level="level3" semanticLevel={3}>{copy.heading}</Heading><Text variant="bodyLarge">{copy.body}</Text>
     <Text variant="caption">{copy.caption}</Text><Text fontRole="ui">{copy.ui}</Text><Text fontRole="code">{copy.code}</Text>
     <Card title={copy.card} description={copy.body} actions={<Button ref={trigger} onPress={() => setOpen(true)}>{copy.detail}</Button>}>

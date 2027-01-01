@@ -17,7 +17,7 @@ export { Breadcrumb } from "./breadcrumb.js";
 export { Pagination } from "./pagination.js";
 export { LoadMore, } from "./supplemental-navigation.js";
 export { Steps, } from "./steps.js";
-export { BottomNavigation, BottomNavigationInsetProvider, useBottomNavigationInset, getBottomNavigationGridColumn, isUnmodifiedPrimaryBottomNavigationClick, shouldHideBottomNavigationForKeyboard, } from "./bottom-navigation.js";
+export { BottomNavigation, BottomNavigationInsetProvider, useBottomNavigationInset, useBottomNavigationReselect, getBottomNavigationGridColumn, isUnmodifiedPrimaryBottomNavigationClick, shouldHideBottomNavigationForKeyboard, } from "./bottom-navigation.js";
 export { Badge, Card, QuoteCard, ListRow, Tag, } from "./display.js";
 export { CounterBadge, Icon, Image, } from "./supplemental-display.js";
 export { Accordion, Avatar, AvatarGroup, DescriptionList, Divider, List, ListSeparator, Statistic, StatisticGroup, Table, Timeline, } from "./advanced-display.js";

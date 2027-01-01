@@ -1,3 +1,4 @@
+export { avatarTints, resolveAvatarTint, type AvatarTint } from "./avatar-tint.js";
 /** Avatar owns the accessible name; fallback artwork must remain decorative. */
 export type AvatarFallbackContext = Readonly<{
     size: number;

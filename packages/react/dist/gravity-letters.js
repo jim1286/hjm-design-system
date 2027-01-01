@@ -3,7 +3,10 @@ import { jsx as _jsx } from "react/jsx-runtime";
 import { useLayoutEffect, useRef } from "react";
 import { gravityLetterMotion, resolveGravityLetters } from "@hjmds/design-contracts/gravity-letters";
 import { useHjmTheme } from "./provider.js";
-/** Decorative only: provide the meaningful heading outside this hidden presentation. */
+/**
+ * Decorative only: provide the meaningful heading outside this hidden presentation.
+ * @deprecated Use `Heading` (2027-01-01): falling letters delay reading the title. Kept until the next major.
+ */
 export function GravityLetters({ glyphs, active = false, replayKey = 0, layoutStyle }) {
     const { environment } = useHjmTheme();
     const root = useRef(null);

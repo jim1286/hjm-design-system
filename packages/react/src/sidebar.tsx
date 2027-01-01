@@ -26,6 +26,7 @@ import { glyph } from "@hjmds/design-contracts/foundations";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
+/** `bounce` and `proximity` are deprecated (2027-01-01): use `standard`; navigation people use all day does not move for show. */
 export type SidebarAppearance = "standard" | "bounce" | "hook" | "proximity";
 export type { SidebarSize };
 

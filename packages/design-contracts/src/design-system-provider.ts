@@ -1,3 +1,4 @@
+import { mergeBrandPalette } from "./palette-contrast.js";
 import type { HjmDesignProfile } from "./design-profile.js";
 import type { ColorReferencePalette } from "./color-references.js";
 import { control, largeTextThreshold } from "./foundations.js";
@@ -388,9 +389,7 @@ export function resolveDesignSystemProviderValue(
     environment,
     ...(options.designProfile === undefined ? {} : { designProfile: options.designProfile }),
     palette: {
-      theme: brandOverride === undefined
-        ? basePalette
-        : { ...basePalette, ...brandOverride },
+      theme: mergeBrandPalette(basePalette, brandOverride),
       statusAccents: ACCENTS[environment.theme],
       statusAccentFills: accentFill,
     },

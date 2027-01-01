@@ -14,6 +14,8 @@ import { useHjmNativeTheme } from "./provider.js";
 import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 import { FilledSlotContext } from "./internal/filled-slot.js";
 import { ScreenBodyInsetContext } from "./internal/screen-body-inset.js";
+import { SurfaceFrameContext } from "./internal/surface-frame.js";
+import { cardLiftRoom } from "./internal/card-lift.js";
 import { listRowScrollRoom } from "./internal/list-row-scroll-room.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
@@ -44,7 +46,11 @@ export function CollectionRail<Item extends CollectionRailItem = CollectionRailI
   // Same viewport/content room rule as the ListRow bleed, with the screen gutter as the outset. Item geometry keeps
   // using the gutter-aligned width, so offsets and item widths are unchanged by the bleed.
   const bodyInset = useContext(ScreenBodyInsetContext);
-  const room = listRowScrollRoom(bleed ? bodyInset : 0);
+  const framePadding = useContext(SurfaceFrameContext);
+  // Without `bleed` it still takes up to 16 of the padding it stands in, or the clip cuts the outer cards' lift
+  // (2027-01-01). Inside a card that is the card's own padding: the screen gutter put the items outside the card.
+  const room = listRowScrollRoom(bleed ? bodyInset : Math.min(tokens.spacing.md, framePadding ?? bodyInset));
+  const lift = cardLiftRoom(tokens);
   const outset = room.content.paddingHorizontal;
   // Read before the first paint: from onLayout alone the items were drawn without a width (2026-12-23).
   const { width: viewportWidth, onWidthLayout } = useContainerWidth(scroll, undefined);
@@ -106,9 +112,9 @@ export function CollectionRail<Item extends CollectionRailItem = CollectionRailI
         publish(next);
       }}
       scrollEventThrottle={16} keyboardShouldPersistTaps="handled" removeClippedSubviews={false}
-      style={{ direction: "ltr", ...room.viewport }}
+      style={{ direction: "ltr", ...room.viewport, ...lift.viewport }}
       contentContainerStyle={{ direction: "ltr", flexDirection: direction === "rtl" ? "row-reverse" : "row",
-        gap, width: Math.max(layout.contentWidth, width) + outset * 2, paddingVertical: tokens.spacing.xs, ...room.content }}>
+        gap, width: Math.max(layout.contentWidth, width) + outset * 2, paddingTop: tokens.spacing.xs, paddingBottom: tokens.spacing.xs + lift.paddingBottom, ...room.content }}>
       {items.map((item, index) => <View key={item.id} style={{ width: layout.itemWidth, direction }}
         onFocus={() => { focusedKey.current = item.id; scrollToOffset(getCollectionRailRevealOffset(geometry.current, logicalOffset.current, index), false); }}
         onBlur={() => { if (focusedKey.current === item.id) focusedKey.current = null; }}>

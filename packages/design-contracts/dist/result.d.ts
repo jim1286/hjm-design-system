@@ -55,8 +55,8 @@ export declare const resultRecipe: {
                 alpha?: number;
             }>;
             readonly iconBackground: Readonly<{
-                source: "accent";
-                key: "success";
+                source: "statusSurface";
+                key: import("./status-surface.js").StatusSurfaceTone;
                 alpha?: number;
             }>;
         };
@@ -67,8 +67,8 @@ export declare const resultRecipe: {
                 alpha?: number;
             }>;
             readonly iconBackground: Readonly<{
-                source: "theme";
-                key: "danger";
+                source: "statusSurface";
+                key: import("./status-surface.js").StatusSurfaceTone;
                 alpha?: number;
             }>;
         };
@@ -79,17 +79,19 @@ export declare const resultRecipe: {
                 alpha?: number;
             }>;
             readonly iconBackground: Readonly<{
-                source: "accent";
-                key: "info";
+                source: "statusSurface";
+                key: import("./status-surface.js").StatusSurfaceTone;
                 alpha?: number;
             }>;
         };
     };
     readonly iconSize: "xl";
-    /**
-     * Status mark drawn when the host passes no icon. Web painted these from CSS `::before` literals while Native drew
-     * an empty circle (2026-10-17 review F N1); the recipe owns them so both renderers draw the same mark.
-     */
+    /** Lucide status mark drawn when the host passes no icon: Check, X or Info. */
+    readonly mark: {
+        readonly size: "lg";
+        readonly strokeWidth: 2.5;
+    };
+    /** @deprecated Not drawn since 2027-01-01: both renderers draw Lucide marks (`mark`). */
     readonly glyphs: {
         readonly success: "✓";
         readonly failure: "!";
@@ -105,7 +107,7 @@ export declare const resultRecipe: {
             key: "text";
             alpha?: number;
         }>;
-        readonly fontWeight: "500";
+        readonly fontWeight: "600";
     };
     readonly description: {
         readonly textVariant: "body";

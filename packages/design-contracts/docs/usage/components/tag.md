@@ -51,24 +51,22 @@ import { Tag } from "@hjmds/react-native/data-display";
 | --- | --- | --- | --- |
 | `children` | 문자열 | — (필수) | 문자열만 받는다. 비어 있으면 `TypeError` |
 | `tone` | `neutral` · `info` · `success` · `attention` · `brand` | `neutral` | `warning`·`danger`는 없다(이유는 계약 문서) |
-| `variant` | `default` · `outline` · `strong` | `outline` | outline은 배경 없는 테두리형 캡슐. `strong`은 같은 캡슐을 흰 판에 진한 테두리·글자로 그린다(개발 소스·미게시) |
+| `variant` | `default` · `outline` · `strong` | `default` | `default`는 옅은 면의 작은 사각형. outline은 배경 없는 테두리형 캡슐. `strong`은 같은 캡슐을 흰 판에 진한 테두리·글자로 그린다(개발 소스·미게시) |
 | `layoutStyle` | `HjmCompositionStyleProp` | — | 바깥 여백·`alignSelf` 같은 배치. Web·Native 모두 |
 | `accessibilityLabel`(Native) | `string` | 라벨 | — |
 | `style`·`labelStyle`(Native) | 지원하지 않음 | — | 제거된 속성 — `layoutStyle` 또는 `tone`. 현재 공개 props에서 제거되었다 |
 
-작은 사각형은 명시적인 `variant="default"`, 최소 높이 20, caption medium(500)이다.
-기본 `variant="outline"`은 투명 배경, radius `full`, 최소 높이 32, 좌우 10·상하 6, caption regular(400)이다.
-`variant="strong"`는 outline과 같은 캡슐 크기에 canvas 판을 깔고 테두리·글자를 진하게 그린다. neutral은 `border.control` 테두리와 `content.primary` 글자, 다른 tone은 tone 글자색을 테두리에도 쓴다. 2026-11-26 오늘야구 수상 카드에서 흰 카드 위 hairline outline이 카드와 구분되지 않아 추가했고, 사용자가 색 판 대신 흰 바탕에 진한 테두리·글자를 골랐다.
-프로필의 긴 사실 정보처럼 배경 채움 없이 나열할 때 쓴다. neutral 글자는 `content.primary`를 따른다.
+기본은 선 없는 옅은 면(`tagRecipe.surfaces`)의 작은 사각형이다. radius `sm`, 최소 높이 24, caption medium(500).
+테두리 캡슐이 기본이던 때(2026-10-29)에는 Chip과 같은 그림이라 누를 수 있어 보였다. 2027-01-01 사용자 결정이다(미게시).
+`variant="outline"`은 투명 배경에 옅은 테두리, `variant="strong"`은 canvas 판에 진한 테두리이고, 둘 다 radius `full`, 최소 높이 32, 좌우 10·상하 6, caption regular(400) 캡슐이다. 프로필의 긴 사실 정보처럼 채움 없이 나열할 때는 `outline`, 카드 위에서 경계가 또렷해야 하면 `strong`을 쓴다(2026-11-26 오늘야구 수상 카드).
+두 캡슐의 neutral 글자는 `content.primary`, `strong`의 neutral 테두리는 `border.control`, 다른 tone은 tone 글자색이다.
 
 ## 배치
 
-Native 기본 모서리는 `tokens.radius.full`, 명시적인 default 변형은 `tokens.radius.sm`이다. metadata 의미와 tone은 변하지 않는다.
-
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 기본 최소 높이 32, 테두리 1, radius `full` 999. 누르는 대상이 아니므로 44 터치 영역을 두지 않는다 | `tagRecipe.size`, `styles.css` `.hjm-tag`, `react-native/src/data-display.tsx` |
-| 간격 | 기본 안쪽 여백 좌우 10·상하 6. 제목 옆이면 간격 `spacing.xs` 8, 여러 개는 가로로 `spacing.xxs` 4~`xs` 8 | `tagRecipe.size` |
+| 크기 | 기본 최소 높이 24, 투명 테두리 1, radius `sm` 8. 누르는 대상이 아니므로 44 터치 영역을 두지 않는다 | `tagRecipe.size`, `styles.css` `.hjm-tag`, `react-native/src/data-display.tsx` |
+| 간격 | 기본 안쪽 여백 좌우 8, 상하 0. 제목 옆이면 간격 `spacing.xs` 8, 여러 개는 가로로 `spacing.xxs` 4~`xs` 8 | `tagRecipe.size` |
 | 순서·정렬 | 제목·행 옆에 붙는 작은 메타 표시다. 제목 옆이면 제목과 세로 가운데 정렬한다 | — |
 | 고정·스크롤 | — | — |
 | 좁은 폭·큰 글자 | 여러 개는 줄바꿈(`wrap`)한다. 큰 글자에서는 높이가 글자에 맞춰 늘어난다(고정 높이 금지) | `tagRecipe.size.minHeight` 주석 |

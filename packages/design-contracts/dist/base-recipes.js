@@ -1,6 +1,7 @@
-import { accentTint, compositeColor, withAlpha } from "./colors.js";
+import { ACCENTS, accentFill, accentTint, compositeColor, withAlpha } from "./colors.js";
 import { control, easing, fontWeight, motion, progressMotion, radius, spacing, stroke, typography } from "./foundations.js";
 import { quietBorder } from "./semantic-colors.js";
+import { resolveStatusSurface } from "./status-surface.js";
 /** A tinted plate is a share of its colour; a dark page needs twice the share before the plate shows. */
 const weakFill = { light: accentTint.weak, dark: accentTint.strong };
 /** `danger` text is its own plate's colour, so on dark it stops at 12%: from 14% the label drops under 4.5:1. */
@@ -9,7 +10,7 @@ const solidFill = { light: 1, dark: 1 };
 /** Small renderer entry point for the three foundational visual recipes. */
 export const buttonRecipe = {
     slots: ["root", "face", "side", "leading", "label", "trailing", "spinner"],
-    defaults: { tone: "primary", size: "medium", shape: "rounded", align: "center", appearance: "flat", pressMotion: "scale" },
+    defaults: { tone: "primary", size: "medium", shape: "pill", align: "center", appearance: "flat", pressMotion: "scale" },
     // A solid underside belongs to the button, rather than a product's second press/state engine.
     raised: { depths: { small: 3, medium: 4, large: 5 }, sideShade: 0.25, settleDuration: 120 },
     // Every tone keeps this frame, transparent where the tone has no border, so swapping tone never changes the
@@ -27,10 +28,10 @@ export const buttonRecipe = {
         outline: { background: "bg", backgroundAlpha: solidFill, content: "text", border: "border", borderAlpha: 1, paddingHorizontal: null },
         ghost: { background: null, backgroundAlpha: solidFill, content: "textMuted", border: null, borderAlpha: 1, paddingHorizontal: null },
         // Brand action that must not compete with the screen's main one: a tinted plate instead of a second solid fill.
-        weak: { background: "primary", backgroundAlpha: weakFill, content: "contentBrand", border: null, borderAlpha: 1, paddingHorizontal: null },
+        weak: { background: "primary", backgroundAlpha: weakFill, surface: "info", content: "contentBrand", border: null, borderAlpha: 1, paddingHorizontal: null },
         danger: { background: "dangerFill", backgroundAlpha: solidFill, content: "onDanger", border: null, borderAlpha: 1, paddingHorizontal: null },
         // Tinted with `danger`, the text role, not `dangerFill`: the fill is a fixed dark red that vanishes on a dark page.
-        dangerWeak: { background: "danger", backgroundAlpha: dangerWeakFill, content: "danger", border: null, borderAlpha: 1, paddingHorizontal: null },
+        dangerWeak: { background: "danger", backgroundAlpha: dangerWeakFill, surface: "danger", content: "danger", border: null, borderAlpha: 1, paddingHorizontal: null },
         // The destructive action beside a screen's primary one (2026-12-08 Utilverse draft 삭제 next to 홈에 추가하기):
         // secondary's hierarchy in the theme's danger colour. No fill, so it never reads as a second filled action and
         // never puts a plate behind the label; `danger` text on `bg`/`surface` clears 4.5:1 in both themes.
@@ -69,6 +70,9 @@ export const buttonRecipe = {
     },
     shapes: { rounded: "md", pill: "full" },
     /**
+     * The capsule is the default (2027-01-01 user decision): an input is the rounded rectangle, a button never is. A theme
+     * that draws tighter corners than HJM's own keeps `rounded` (`resolveDefaultButtonShape`).
+     *
      * `rounded` corners per size (10 / 12 / 16): one corner on every height made the small button look like a pill and
      * the large one square (2026-12-23). `share` scales the radius token, so a profile's own radii still decide.
      * Read through `resolveButtonRadius`; `shapes.rounded` stays the medium token.
@@ -105,6 +109,10 @@ export function resolveButtonRadius(shape, size, radii = radius) {
     const corner = buttonRecipe.corners[size];
     return Math.round(radii[corner.token] * corner.share);
 }
+/** Shape of a button nobody gave a shape: a theme with square or tight corners is not handed capsules. */
+export function resolveDefaultButtonShape(radii = radius) {
+    return radii.md < radius.md ? "rounded" : buttonRecipe.defaults.shape;
+}
 /**
  * Paint of one tone in the active palette; `null` paints nothing. Danger and filled tones keep their ink when selected.
  * A tinted plate is mixed over the theme's `surface` and stays opaque: a see-through one took the page's own tint too,
@@ -115,7 +123,9 @@ export function resolveButtonColors(tone, palette, theme, selected = false) {
     const paint = (key, alpha) => key === null ? null : alpha === 1 ? palette[key] : withAlpha(palette[key], alpha);
     const keepsInk = tone === "primary" || tone === "danger" || tone === "dangerWeak" || tone === "dangerSecondary";
     return {
-        background: contract.background === null ? null : compositeColor(palette[contract.background], contract.backgroundAlpha[theme], palette.surface),
+        background: contract.surface !== undefined
+            ? resolveStatusSurface(contract.surface, theme, { theme: palette, statusAccents: ACCENTS[theme], statusAccentFills: accentFill })
+            : contract.background === null ? null : compositeColor(palette[contract.background], contract.backgroundAlpha[theme], palette.surface),
         content: palette[selected && !keepsInk ? buttonRecipe.states.selected.content : contract.content],
         border: paint(contract.border, contract.borderAlpha),
     };
@@ -328,6 +338,20 @@ export const fieldRecipe = {
         fontWeight: fontWeight.medium,
         gap: spacing.xs,
     },
+    /**
+     * A field with a visible label carries it inside the frame, above the value (2027-01-01 user decision). Label and
+     * value are one object, and the whole is shorter than a 44 frame under its label line. Search, the composer, fields
+     * named only for assistive tech and controls that centre a value between steppers keep `minHeight`.
+     * `corner.share` scales the radius token, as `buttonRecipe.corners`.
+     */
+    inside: {
+        minHeight: 56,
+        corner: { token: "md", share: 14 / 12 },
+        paddingHorizontal: 14,
+        paddingVertical: 7,
+        textVariant: "bodyLarge",
+        label: { color: "textMuted", textVariant: "caption", fontWeight: fontWeight.medium },
+    },
     support: {
         hintColor: "textMuted",
         errorColor: "danger",
@@ -355,6 +379,14 @@ export const fieldRecipe = {
         unchanged: ["hint", "error"],
     },
 };
+/** Corner of a frame that holds its own label. */
+export function resolveFieldInsideRadius(radii = radius) {
+    return Math.round(radii[fieldRecipe.inside.corner.token] * fieldRecipe.inside.corner.share);
+}
+/** Ink of the inside label: quiet at rest, the frame's own state colour while focused or invalid. */
+export function resolveFieldInsideLabelColor({ focused, invalid }) {
+    return invalid ? fieldRecipe.states.invalid.border : focused ? fieldRecipe.states.focused.border : fieldRecipe.inside.label.color;
+}
 /**
  * One resolution of the field frame's state treatment for every field-like control on both renderers (2026-12-13).
  * Invalid outranks focus for colour and width, and a focused invalid field keeps its halo in the danger colour, so

@@ -579,7 +579,7 @@ export function ToastProvider({
   }, [snapshot]);
 
   const hasRunningTimer = snapshot.visible.some(
-    (entry) => entry.timer.status === "running",
+    (entry) => entry.timer.status === "running" || entry.timer.standRemainingMs !== null,
   );
   useEffect(() => {
     if (!hasRunningTimer) return;

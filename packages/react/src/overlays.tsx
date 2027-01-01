@@ -9,9 +9,11 @@ import { initialFocusDefaults, type InitialFocusMode } from "@hjmds/design-contr
 import type { TransitionRect } from "@hjmds/design-contracts/content-transition";
 import { exitingProps, useOverlayMotion, useRetained } from "./internal/overlay-origin-motion.js";
 import { createVelocityTracker } from "./internal/motion.js";
+import { ActionRow } from "./internal/action-row.js";
 import { ButtonSizeContext } from "./internal/button-size.js";
+import { colorReferenceCss } from "./internal/color-reference-css.js";
 import { useContentBelow } from "./internal/content-below.js";
-import { layer } from "@hjmds/design-contracts/foundations";
+import { glyph, layer } from "@hjmds/design-contracts/foundations";
 import { resolveMenuTypeahead } from "./menu-typeahead.js";
 import {
   createAlertDialogSession,
@@ -41,6 +43,8 @@ import {
   type TooltipPlacement,
 } from "@hjmds/design-contracts/components/tooltip";
 import {
+  actionGroupRecipe,
+  alertDialogRecipe,
   dialogRecipe,
   menuRecipe,
   bottomCtaRecipe,
@@ -83,7 +87,7 @@ import {
   type OverlayTrigger,
 } from "./modal.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
-import { TriangleAlert, X } from "lucide";
+import { OctagonAlert, TriangleAlert, X } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
 import { pointerTravelled, trackPointerTravel } from "./internal/pointer-travel.js";
@@ -330,6 +334,10 @@ export type AlertDialogProps = ModalOpenState<
     request: AlertDialogRequest;
     /** Product eligibility (for example a retry cooldown); cancel remains available. */
     confirmDisabled?: boolean;
+    /**
+     * The action's own glyph (trash, log out) in the tinted circle above the title. Decorative: the title says it. Left
+     * out, `danger` shows an alert mark; `null` shows none.
+     */
     icon?: ReactNode;
     size?: DialogSize;
     returnFocusRef?: React.RefObject<HTMLElement | null>;
@@ -348,7 +356,7 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
       request,
       confirmDisabled = false,
       icon,
-      size = dialogRecipe.defaults.size,
+      size = alertDialogRecipe.defaults.size,
       returnFocusRef,
       modalPriority = 0,
       portalContainer,
@@ -458,7 +466,10 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
       // Its owner kept it open after the answer: ask again. Left closing, every button stayed disabled.
       if (open && sessionRef.current?.getSnapshot().status === "closing") startSession();
     });
-    const tone: AlertDialogTone = shown.request.tone ?? "attention";
+    const tone: AlertDialogTone = shown.request.tone ?? alertDialogRecipe.defaults.tone;
+    const mark = shown.icon === undefined
+      ? alertDialogRecipe.defaultMarks[tone] === "alert" ? <LucideGlyph node={OctagonAlert} /> : null
+      : shown.icon;
 
     return (
       <>
@@ -499,16 +510,26 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
                 data-size={size}
                 data-tone={tone}
                 data-state={shown.busy ? "busy" : error ? "error" : "idle"}
+                style={{
+                  "--hjm-alert-dialog-width": `${alertDialogRecipe.sizes[size].maxWidth / 16}rem`,
+                  "--hjm-alert-dialog-padding": `${alertDialogRecipe.sizes[size].padding}px`,
+                  "--hjm-alert-dialog-gap": `${alertDialogRecipe.content.gap}px`,
+                  "--hjm-alert-dialog-mark-size": `${alertDialogRecipe.icon.containerSize}px`,
+                  "--hjm-alert-dialog-mark-glyph": `${glyph[alertDialogRecipe.icon.glyph]}px`,
+                  "--hjm-alert-dialog-mark-gap": `${alertDialogRecipe.icon.gap}px`,
+                  "--hjm-alert-dialog-mark-ink": colorReferenceCss(alertDialogRecipe.tones[tone].icon),
+                  "--hjm-alert-dialog-mark-ground": `var(--hjm-status-surface-${alertDialogRecipe.surfaces[tone]})`,
+                } as CSSProperties}
               >
-                {shown.icon ? <div className="hjm-alert-dialog__icon" aria-hidden="true">{shown.icon}</div> : null}
+                {mark ? <div className="hjm-alert-dialog__icon" aria-hidden="true">{mark}</div> : null}
                 <h2 id={titleId} className="hjm-alert-dialog__title">{shown.request.title}</h2>
                 <p id={descriptionId} className="hjm-alert-dialog__description">{shown.request.description}</p>
                 {error ? <p id={errorId} className="hjm-alert-dialog__error" role="alert">{error}</p> : null}
-                <div className="hjm-alert-dialog__actions">
+                <ActionRow className="hjm-alert-dialog__actions" confirmFirst>
                   {shown.request.mode === "confirm" ? (
                     <Button
                       ref={cancelRef}
-                      tone="secondary"
+                      tone={actionGroupRecipe.sideBySide.dismissTone}
                       disabled={shown.busy}
                       aria-disabled={closing || undefined}
                       onClick={() => cancel("cancel-action")}
@@ -527,7 +548,7 @@ export const AlertDialog = forwardRef<HTMLDivElement, AlertDialogProps>(
                   >
                     {shown.request.confirmLabel}
                   </Button>
-                </div>
+                </ActionRow>
               </div>
             </div>
           </HjmPortal>
@@ -566,11 +587,17 @@ export type SheetProps = ModalOpenState<SheetOpenChangeDetails> &
      * Heights the user may step between while the sheet is open, smallest
      * first. `sheetRecipe.sizes` is what the *product* opens at; this is what
      * the *user* can change afterwards.
+     * @deprecated Use `size` (2027-01-01): a Web-only step between heights that no product used. Kept until the next major.
      */
     detents?: readonly SheetDetent[];
+    /** @deprecated Use `size` (2027-01-01). */
     activeDetent?: SheetDetent;
+    /** @deprecated See `detents` (2027-01-01). */
     onDetentChange?: (detent: SheetDetent) => void;
-    /** Localized names for the handle in each direction; required with detents. */
+    /**
+     * Localized names for the handle in each direction; required with detents.
+     * @deprecated See `detents` (2027-01-01).
+     */
     detentLabels?: Readonly<{ expand: string; collapse: string }>;
     busy?: boolean;
     dismissPolicy?: Partial<SheetDismissPolicy>;
@@ -604,6 +631,8 @@ export type SheetProps = ModalOpenState<SheetOpenChangeDetails> &
      * start-aligned muted line under the handle (sheetRecipe.visibleTitle), the action-sheet title, as on Native.
      */
     titleVisibility?: "hidden" | "visible";
+    /** The product's own material (glass, paper) behind the content, replacing the fill, edge and shadow. The product owns contrast, as on Native. */
+    renderSurface?: () => ReactNode;
   }>;
 
 export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
@@ -637,6 +666,7 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
     showClose,
     surface = "canvas",
     titleVisibility = "hidden",
+    renderSurface,
   },
   forwardedRef,
 ) {
@@ -885,6 +915,7 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
               className={classNames("hjm-sheet", className)}
               data-hjm-modal-content=""
               data-surface={surface === "elevated" ? "elevated" : undefined}
+              data-material={renderSurface ? "product" : undefined}
               data-placement={placement}
               data-detent={activeDetent ?? (size === "auto" ? undefined : size)}
               data-has-footer={shown.footer ? true : undefined}
@@ -900,6 +931,7 @@ export const Sheet = forwardRef<HTMLDivElement, SheetProps>(function Sheet(
               {/* 2026-10-17 user decision: sheets show no visible title line. The title stays the dialog's
                   accessible name (aria-labelledby) and a screen-reader heading. */}
               {titleVisibility === "visible" ? null : <h2 id={titleId} className="hjm-visually-hidden">{shown.title}</h2>}
+              {renderSurface ? <div aria-hidden="true" className="hjm-sheet__material">{renderSurface()}</div> : null}
               {/*
                 The handle is a real control, not a drag-only affordance: a
                 keyboard or switch user must be able to change the height too.
@@ -1544,6 +1576,7 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
   const itemIsDisabled = (item: MenuItem) =>
     disabled || asyncState.status === "loading" || Boolean(item.disabled);
   const showItems = asyncState.status !== "empty" && asyncState.status !== "error";
+  const hasLeading = items.some((item) => Boolean(item.leading));
   const canFocus = (item: MenuItem | undefined) => item !== undefined && showItems && !itemIsDisabled(item);
   const firstEnabled = () => items.findIndex(canFocus);
   const lastEnabled = () => {
@@ -1924,10 +1957,12 @@ export const Menu = forwardRef<HTMLDivElement, MenuProps>(function Menu(props, r
         }}
         onClick={() => activateItem(item, index)}
       >
-        {item.tone === "danger" ? (
-          <span className="hjm-menu__danger-indicator" aria-hidden="true"><LucideGlyph node={TriangleAlert} /></span>
+        {/* The triangle only fills the column of a danger item without a glyph; it never opens the column (menuRecipe.dangerIndicator). */}
+        {hasLeading ? (
+          <span className="hjm-menu__leading" aria-hidden="true">
+            {item.leading || (item.tone === "danger" ? <LucideGlyph node={TriangleAlert} size={glyph[menuRecipe.dangerIndicator.glyph]} /> : null)}
+          </span>
         ) : null}
-        {item.leading ? <span className="hjm-menu__leading" aria-hidden="true">{item.leading}</span> : null}
         <span className="hjm-menu__copy">
           <span>{item.label}</span>
           {item.description ? <span className="hjm-menu__description">{item.description}</span> : null}

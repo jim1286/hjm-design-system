@@ -39,7 +39,7 @@ vi.mock("react-native-reanimated", async () => {
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 it("folds to its handle, keeps the map nonmodal, and preserves the snap when height changes", () => {
-  const profile = defineHjmDesignProfile({ extends: "paper", tokens: { radius: { xl: 31 } } });
+  const profile = defineHjmDesignProfile({ tokens: { radius: { xl: 31 } } });
   const measured = vi.fn(), mapAction = vi.fn(), next = vi.fn();
   let tree!: ReactTestRenderer;
   try {

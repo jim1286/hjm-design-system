@@ -1,7 +1,10 @@
 import { type ColorReferencePalette } from "./color-references.js";
 import { type ResolvedTheme, type ThemeColors } from "./colors.js";
-import { control, spacing, type FontWeightValue, type TextVariant } from "./foundations.js";
-export { iconButtonEdges, iconButtonRecipe, resolveIconButtonBadgeOffset, resolveIconButtonDotOffset, resolveIconButtonEdgeOverhang, resolveIconButtonPresentation, validateIconButtonElevation, type IconButtonEdge, type IconButtonShape, type IconButtonSize, type IconButtonTone, type ResolvedIconButtonPresentation, } from "./icon-button-recipe.js";
+import { control, radius, spacing, type FontWeightValue, type TextVariant } from "./foundations.js";
+import type { StatusSurfaceTone } from "./status-surface.js";
+export { resolveDefaultButtonShape, resolveFieldInsideLabelColor, resolveFieldInsideRadius } from "./base-recipes.js";
+export { resolveStatusSurface, statusSurfaceRecipe, type StatusSurfaceTone } from "./status-surface.js";
+export { iconButtonEdges, iconButtonRecipe, resolveDefaultIconButtonShape, resolveIconButtonBadgeOffset, resolveIconButtonDotOffset, resolveIconButtonEdgeOverhang, resolveIconButtonPresentation, validateIconButtonElevation, type IconButtonEdge, type IconButtonShape, type IconButtonSize, type IconButtonTone, type ResolvedIconButtonPresentation, } from "./icon-button-recipe.js";
 export { counterBadgeDefaults, counterBadgeRecipe, formatCounterBadgeCount, type CounterBadgeSize, type CounterBadgeTone, type CounterBadgeVariant, } from "./counter-badge-recipe.js";
 export { progressRecipe, resolveProgressSegments, type ProgressShape, type ProgressSize, type ProgressTone, } from "./progress-recipe.js";
 export type { BottomNavigationDensity, BottomNavigationDistribution, BottomNavigationPresentation, } from "./bottom-navigation-defaults.js";
@@ -74,14 +77,15 @@ export declare const textRecipe: {
     readonly emphasis: {
         readonly regular: "400";
         readonly medium: "500";
-        readonly strong: "500";
+        readonly strong: "600";
     };
     /**
      * Variants whose omitted `emphasis` renders the variant's typography weight even without a design profile.
      * Label's 500 equals the `medium` emphasis step, but the shared `regular` default drew form labels at
-     * body weight (2026-10-17 user decision: label 500 on Web and Native). Other variants keep `regular`.
+     * body weight (2026-10-17 user decision: label 500 on Web and Native). The title steps joined 2027-01-01: a Text drawn
+     * as `heading` came out 400 and stood lighter than the rows under it. Body variants keep `regular`.
      */
-    readonly variantWeight: readonly ["label"];
+    readonly variantWeight: readonly ["label", "title", "titleLarge", "heading"];
 };
 /**
  * Weight Text renders when the caller omits `emphasis`; `undefined` means `textRecipe.defaults.emphasis` applies.
@@ -391,7 +395,8 @@ export type BadgeTone = "neutral"
  */
  | "strong" | "brand" | "info" | "success" | "warning" | "attention" | "danger";
 export type BadgeSize = "small" | "medium";
-export type BadgeVariant = "filled" | "outline" | "plain";
+/** `soft` is the default: a pale status ground with the status ink. `filled` is the solid plate for LIVE-like emphasis. */
+export type BadgeVariant = "soft" | "filled" | "outline" | "plain";
 /**
  * Values a `leading`/`trailing` render callback receives. `strokeWidth` follows the Icon weight scale like
  * BottomNavigation's icon context, so a product glyph renderer (Lucide etc.) draws the same line weight as HJM Icon.
@@ -421,9 +426,13 @@ export declare const badgeRecipe: {
     readonly defaults: {
         readonly tone: "neutral";
         readonly size: "medium";
-        readonly variant: "filled";
+        readonly variant: "soft";
     };
     readonly variants: {
+        readonly soft: {
+            readonly usesToneBackground: true;
+            readonly borderFallback: null;
+        };
         readonly filled: {
             readonly usesToneBackground: true;
             readonly borderFallback: null;
@@ -439,6 +448,30 @@ export declare const badgeRecipe: {
         readonly plain: {
             readonly usesToneBackground: false;
             readonly borderFallback: null;
+        };
+    };
+    /** `strong` stays the solid plate in `soft` too: on a pale ground it read the same as neutral. */
+    readonly soft: {
+        readonly surfaces: {
+            readonly neutral: "info";
+            readonly strong: null;
+            readonly brand: "info";
+            readonly info: "info";
+            readonly success: "success";
+            readonly warning: "warning";
+            readonly attention: "attention";
+            readonly danger: "danger";
+        };
+        readonly neutralInk: Readonly<{
+            source: "theme";
+            key: "textBody";
+            alpha?: number;
+        }>;
+        readonly fontWeight: "600";
+        /** Share of a product category colour over the theme surface. */
+        readonly categoryShare: {
+            readonly light: 0.12;
+            readonly dark: 0.22;
         };
     };
     readonly tones: {
@@ -776,7 +809,7 @@ export declare const chipRecipe: {
         readonly idle: {
             readonly background: Readonly<{
                 source: "theme";
-                key: "bg";
+                key: "surfaceSelected";
                 alpha?: number;
             }>;
             readonly content: Readonly<{
@@ -793,17 +826,17 @@ export declare const chipRecipe: {
         readonly selected: {
             readonly background: Readonly<{
                 source: "theme";
-                key: "surfaceSelected";
+                key: "primary";
                 alpha?: number;
             }>;
             readonly content: Readonly<{
                 source: "theme";
-                key: "text";
+                key: "onPrimary";
                 alpha?: number;
             }>;
             readonly border: Readonly<{
                 source: "theme";
-                key: "borderControl";
+                key: "border";
                 alpha?: number;
             }>;
         };
@@ -836,7 +869,7 @@ export declare const chipRecipe: {
     readonly selectionIndicator: {
         readonly color: Readonly<{
             source: "theme";
-            key: "text";
+            key: "onPrimary";
             alpha?: number;
         }>;
         readonly glyph: "xs";
@@ -1162,7 +1195,7 @@ export declare const listRowRecipe: {
      * coloured plates (Utilverse RowIcon/RowGlyph, 2026-12-07). `plate` is the iOS Settings mark: one flat fill per row
      * (2026-12-07 user direction: per-row colours, no gradients) with a white glyph at 60% of a 30 plate and the launcher
      * squircle share (iconTileRecipe.shapes.squircle 0.22). The glyph is always white, so a product fill must keep white at
-     * 3:1 or more (WCAG non-text contrast); without a fill the plate is the brand tint `surface.brand` with the body ink
+     * 3:1 or more (WCAG non-text contrast); without a fill the plate is the brand tint `surface.brand` with the brand ink (body ink until 2027-01-01)
      * (2026-12-08 portfolio rule "회색 채움을 배경색으로 쓰지 않는다": the neutral `surfaceAlt` plate was a grey block;
      * Utilverse FLOW_QA_UX_IMPROVEMENTS C13 H2). `glyph` is the action-sheet row mark: the bare glyph at `glyph.sm` in the
      * row colour, or the danger ink on a danger row.
@@ -1181,7 +1214,7 @@ export declare const listRowRecipe: {
             }>;
             readonly neutralContent: Readonly<{
                 source: "theme";
-                key: "textBody";
+                key: "contentBrand";
                 alpha?: number;
             }>;
         };
@@ -2428,23 +2461,23 @@ export declare const segmentedControlRecipe: {
         readonly minHeight: 44;
         readonly background: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "surfaceSelected";
             alpha?: number;
         }>;
         readonly border: Readonly<{
             source: "theme";
-            key: "borderControl";
+            key: "border";
             alpha?: number;
         }>;
         readonly borderWidth: 1;
         readonly selectedBackground: Readonly<{
             source: "theme";
-            key: "surfaceSelected";
+            key: "primary";
             alpha?: number;
         }>;
         readonly selectedContent: Readonly<{
             source: "theme";
-            key: "text";
+            key: "onPrimary";
             alpha?: number;
         }>;
         /**
@@ -2464,7 +2497,7 @@ export declare const segmentedControlRecipe: {
     readonly container: {
         readonly background: Readonly<{
             source: "theme";
-            key: "surface";
+            key: "surfaceSelected";
             alpha?: number;
         }>;
         readonly border: Readonly<{
@@ -2473,7 +2506,7 @@ export declare const segmentedControlRecipe: {
             alpha?: number;
         }>;
         readonly borderWidth: 1;
-        readonly radius: "lg";
+        readonly radius: "full";
         readonly padding: 2;
         readonly gap: 4;
     };
@@ -2501,7 +2534,7 @@ export declare const segmentedControlRecipe: {
         };
     };
     readonly item: {
-        readonly radius: "md";
+        readonly radius: "full";
         readonly gap: 4;
         readonly idleContent: Readonly<{
             source: "theme";
@@ -2510,19 +2543,28 @@ export declare const segmentedControlRecipe: {
         }>;
         readonly fontWeight: "500";
         /**
-         * The brand fill is the selection signal and reaches 3:1 against the groove by itself. The neutral thumb before it
-         * could not, so it carried a 2px ring, which put three outlines (track, thumb, ring) on one control.
+         * The thumb is an object on the groove: lift, brand copy and one weight step say which option is held, so no ring is
+         * needed. Read through `resolveSegmentedThumb`; a dark theme has no surface lighter than its groove.
          */
         readonly selectedBackground: Readonly<{
             source: "theme";
-            key: "primary";
+            key: "surface";
             alpha?: number;
         }>;
         readonly selectedContent: Readonly<{
             source: "theme";
-            key: "onPrimary";
+            key: "contentBrand";
             alpha?: number;
         }>;
+        /** Share of `text` mixed over the groove for the dark thumb. */
+        readonly selectedDarkShare: 0.18;
+        readonly thumbShadow: {
+            readonly color: "#000000";
+            readonly opacity: 0.2;
+            readonly radius: 3;
+            readonly offsetY: 1;
+            readonly elevation: 2;
+        };
         /** Kept for API compatibility; `selectedBorderWidth` 0 draws nothing. */
         readonly selectedBorder: Readonly<{
             source: "theme";
@@ -2540,6 +2582,19 @@ export declare const segmentedControlRecipe: {
         readonly disabledOpacity: 0.5;
     };
 };
+/**
+ * Corners of a groove of options and of one option in it (SegmentedControl, ToggleGroup): capsules beside capsule
+ * buttons, the theme's own corners where buttons keep theirs (`resolveDefaultButtonShape`).
+ */
+export declare function resolveOptionCorners(radii?: Readonly<Record<keyof typeof radius, number>>): Readonly<{
+    container: number;
+    item: number;
+}>;
+/** Thumb of the connected SegmentedControl: its plate and the copy that reads on it. */
+export declare function resolveSegmentedThumb(theme: ResolvedTheme, palette: Readonly<ThemeColors>): Readonly<{
+    background: string;
+    content: string;
+}>;
 export declare const switchRecipe: {
     readonly rowLabelTextVariant: "body";
     readonly slots: readonly ["root", "track", "thumb", "label", "description"];
@@ -2701,7 +2756,7 @@ export declare const selectionControlRecipe: {
         readonly chips: {
             readonly background: Readonly<{
                 source: "theme";
-                key: "bg";
+                key: "surfaceSelected";
                 alpha?: number;
             }>;
             readonly border: Readonly<{
@@ -2835,7 +2890,7 @@ export declare const selectionControlRecipe: {
         }>;
         readonly selectedBorder: Readonly<{
             source: "theme";
-            key: "borderControl";
+            key: "contentBrand";
             alpha?: number;
         }>;
         readonly hoverBackground: Readonly<{
@@ -2884,7 +2939,7 @@ export declare const bottomNavigationRecipe: {
         }>;
         readonly content: Readonly<{
             source: "theme";
-            key: "text";
+            key: "contentBrand";
             alpha?: number;
         }>;
     };
@@ -3285,7 +3340,7 @@ export declare const tabsRecipe: {
             }>;
             readonly selectedContent: Readonly<{
                 source: "theme";
-                key: "text";
+                key: "contentBrand";
                 alpha?: number;
             }>;
             readonly radius: "full";
@@ -3404,6 +3459,28 @@ export declare const noticeRecipe: {
         };
     };
     readonly tones: {
+        readonly attention: {
+            readonly foreground: Readonly<{
+                source: "accent";
+                key: "info";
+                alpha?: number;
+            }>;
+            readonly background: Readonly<{
+                source: "statusSurface";
+                key: StatusSurfaceTone;
+                alpha?: number;
+            }>;
+            readonly badgeBackground: Readonly<{
+                source: "statusSurface";
+                key: StatusSurfaceTone;
+                alpha?: number;
+            }>;
+            readonly border: Readonly<{
+                source: "accent";
+                key: "info";
+                alpha?: number;
+            }>;
+        };
         readonly info: {
             readonly background: {
                 readonly alpha: 0.1;
@@ -3416,8 +3493,8 @@ export declare const noticeRecipe: {
                 alpha?: number;
             }>;
             readonly badgeBackground: Readonly<{
-                source: "accent";
-                key: "info";
+                source: "statusSurface";
+                key: StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly border: Readonly<{
@@ -3433,13 +3510,13 @@ export declare const noticeRecipe: {
                 alpha?: number;
             }>;
             readonly background: Readonly<{
-                source: "accent";
-                key: "success";
+                source: "statusSurface";
+                key: StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly badgeBackground: Readonly<{
-                source: "accent";
-                key: "success";
+                source: "statusSurface";
+                key: StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly border: Readonly<{
@@ -3455,40 +3532,18 @@ export declare const noticeRecipe: {
                 alpha?: number;
             }>;
             readonly background: Readonly<{
-                source: "accent";
-                key: "warning";
+                source: "statusSurface";
+                key: StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly badgeBackground: Readonly<{
-                source: "accent";
-                key: "warning";
+                source: "statusSurface";
+                key: StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly border: Readonly<{
                 source: "accent";
                 key: "warning";
-                alpha?: number;
-            }>;
-        };
-        readonly attention: {
-            readonly foreground: Readonly<{
-                source: "accent";
-                key: "attention";
-                alpha?: number;
-            }>;
-            readonly background: Readonly<{
-                source: "accent";
-                key: "attention";
-                alpha?: number;
-            }>;
-            readonly badgeBackground: Readonly<{
-                source: "accent";
-                key: "attention";
-                alpha?: number;
-            }>;
-            readonly border: Readonly<{
-                source: "accent";
-                key: "attention";
                 alpha?: number;
             }>;
         };
@@ -3499,13 +3554,13 @@ export declare const noticeRecipe: {
                 alpha?: number;
             }>;
             readonly background: Readonly<{
-                source: "theme";
-                key: "danger";
+                source: "statusSurface";
+                key: StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly badgeBackground: Readonly<{
-                source: "theme";
-                key: "danger";
+                source: "statusSurface";
+                key: StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly border: Readonly<{
@@ -3514,6 +3569,17 @@ export declare const noticeRecipe: {
                 alpha?: number;
             }>;
         };
+    };
+    /**
+     * 면은 `tones.background`가 아니라 이 이름으로 `resolveStatusSurface`에서 읽는다(2027-01-01 사용자 결정). 짙은 글자색을 10% 섞은
+     * 면은 탁했고 warning과 attention이 같은 베이지였다. 늘 불투명하다.
+     */
+    readonly surfaces: {
+        readonly info: "info";
+        readonly success: "success";
+        readonly warning: "warning";
+        readonly attention: "info";
+        readonly danger: "danger";
     };
     readonly radius: "md";
     readonly padding: 16;
@@ -3577,7 +3643,7 @@ export declare const skeletonRecipe: {
             readonly aspectRatio: number;
         };
         readonly button: {
-            readonly radius: "md";
+            readonly radius: "full";
             readonly defaultHeight: 44;
             readonly aspectRatio: null;
         };
@@ -3604,7 +3670,7 @@ export declare const skeletonRecipe: {
     };
 };
 export declare const emptyStateRecipe: {
-    readonly slots: readonly ["root", "icon", "title", "description", "action"];
+    readonly slots: readonly ["root", "preview", "illustration", "icon", "title", "description", "action"];
     readonly defaults: {
         readonly density: "regular";
     };
@@ -3623,22 +3689,37 @@ export declare const emptyStateRecipe: {
      * if it were a third line of text (2026-12-07 Utilverse 즐겨찾기); the action starts its own block at the stack gap.
      */
     readonly actionGap: 16;
+    /** A single glyph stands on a pale brand disc (2027-01-01): a lone grey line icon made an empty screen look broken. */
     readonly icon: {
         readonly size: "lg";
         readonly color: Readonly<{
             source: "theme";
-            key: "textWeak";
+            key: "contentBrand";
             alpha?: number;
         }>;
+        readonly plate: {
+            readonly size: 64;
+            readonly background: Readonly<{
+                source: "theme";
+                key: "surfaceSelected";
+                alpha?: number;
+            }>;
+            readonly gap: 8;
+        };
+    };
+    /** First use only: one or two example rows of what will stand here, seen but not touched. */
+    readonly preview: {
+        readonly opacity: 0.5;
+        readonly gap: 16;
     };
     readonly title: {
-        readonly textVariant: "body";
+        readonly textVariant: "bodyLarge";
         readonly color: Readonly<{
             source: "theme";
             key: "text";
             alpha?: number;
         }>;
-        readonly fontWeight: "500";
+        readonly fontWeight: "600";
     };
     readonly description: {
         readonly textVariant: "body";
@@ -4047,6 +4128,19 @@ export declare const statisticRecipe: {
 export declare const actionGroupRecipe: {
     readonly inlineGap: 8;
     readonly stackedGap: 8;
+    /**
+     * 2027-01-01 user rule: actions listed side by side share one width, and the one that steps back (cancel, back, keep)
+     * keeps a visible outline. A narrow text-only cancel beside a wide action looked like a label, not a choice.
+     * `minWidth` is where a row gives up and stacks; `stackAtFontScale` is the shared large-text boundary.
+     */
+    readonly sideBySide: {
+        readonly width: "equal";
+        readonly dismissTone: "secondary";
+        readonly minWidth: 96;
+        /** A pair outside an overlay: equal to each other, not stretched across a wide page. */
+        readonly maxWidth: 320;
+        readonly stackAtFontScale: 1.6;
+    };
 };
 export declare const sheetRecipe: {
     readonly slots: readonly ["backdrop", "positioner", "content", "handle", "header", "title", "body", "footer", "close"];
@@ -4183,18 +4277,6 @@ export declare const sheetRecipe: {
         readonly textVariant: "body";
         readonly gap: 8;
         readonly paddingTop: 12;
-        /**
-         * On a sheet narrower than this the actions fill it (2026-12-23): one spans the width, two share it in equal
-         * columns, more stack. From this width on, Web keeps content-width actions at the end edge and Native stacks them.
-         * Actions keep the order they are given in, so the secondary one comes first and the primary last on both platforms.
-         */
-        readonly fillBelow: 480;
-        readonly narrow: {
-            readonly one: "full-width";
-            readonly two: "equal-columns";
-            readonly more: "stacked";
-            readonly columnGap: 8;
-        };
         readonly button: {
             readonly size: "large";
         };
@@ -4274,7 +4356,7 @@ export declare const dialogRecipe: {
     /** Native drew the title at the body weight; both renderers read this one (2026-12-23). */
     readonly title: {
         readonly textVariant: "title";
-        readonly fontWeight: "500";
+        readonly fontWeight: "600";
     };
     readonly transition: {
         readonly enter: {
@@ -4383,12 +4465,12 @@ export declare const alertDialogRecipe: {
         readonly attention: {
             readonly icon: Readonly<{
                 source: "accent";
-                key: "attention";
+                key: "info";
                 alpha?: number;
             }>;
             readonly iconBackground: Readonly<{
-                source: "accent";
-                key: "attention";
+                source: "statusSurface";
+                key: StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly confirm: Readonly<{
@@ -4409,8 +4491,8 @@ export declare const alertDialogRecipe: {
                 alpha?: number;
             }>;
             readonly iconBackground: Readonly<{
-                source: "theme";
-                key: "danger";
+                source: "statusSurface";
+                key: StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly confirm: Readonly<{
@@ -4431,8 +4513,8 @@ export declare const alertDialogRecipe: {
                 alpha?: number;
             }>;
             readonly iconBackground: Readonly<{
-                source: "accent";
-                key: "info";
+                source: "statusSurface";
+                key: StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly confirm: Readonly<{
@@ -4453,8 +4535,8 @@ export declare const alertDialogRecipe: {
                 alpha?: number;
             }>;
             readonly iconBackground: Readonly<{
-                source: "accent";
-                key: "success";
+                source: "statusSurface";
+                key: StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly confirm: Readonly<{
@@ -4469,11 +4551,31 @@ export declare const alertDialogRecipe: {
             }>;
         };
     };
+    /**
+     * 2027-01-01 user decision: the mark says what the question is about before it is read. It stands centred above centred
+     * copy on both renderers, on `resolveStatusSurface`. `defaultMarks`: a destructive question always has one; the product
+     * replaces it with the action's own glyph (trash, log out) or drops it with `icon={null}`. Other tones show a mark only
+     * when given, so an ordinary question is not dressed as a warning.
+     */
     readonly icon: {
-        readonly containerSize: 44;
+        readonly containerSize: 52;
         readonly glyph: "md";
         readonly radius: "full";
+        readonly gap: 12;
     };
+    readonly surfaces: {
+        readonly attention: "info";
+        readonly danger: "danger";
+        readonly info: "info";
+        readonly success: "success";
+    };
+    readonly defaultMarks: {
+        readonly attention: null;
+        readonly danger: "alert";
+        readonly info: null;
+        readonly success: null;
+    };
+    readonly align: "center";
     readonly title: {
         readonly color: Readonly<{
             source: "theme";
@@ -4481,7 +4583,7 @@ export declare const alertDialogRecipe: {
             alpha?: number;
         }>;
         readonly textVariant: "title";
-        readonly fontWeight: "500";
+        readonly fontWeight: "600";
     };
     readonly description: {
         readonly color: Readonly<{
@@ -4503,7 +4605,7 @@ export declare const alertDialogRecipe: {
         readonly gap: 8;
         readonly stackedGap: 8;
         readonly stackedOrder: "confirm-first";
-        readonly stackBelow: 600;
+        readonly stackBelow: 0;
         readonly minButtonWidth: 96;
     };
     readonly transition: {
@@ -4604,8 +4706,8 @@ export declare const toastRecipe: {
                 alpha?: number;
             }>;
             readonly badge: Readonly<{
-                source: "accent";
-                key: "info";
+                source: "statusSurface";
+                key: StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly mark: "info";
@@ -4622,8 +4724,8 @@ export declare const toastRecipe: {
                 alpha?: number;
             }>;
             readonly badge: Readonly<{
-                source: "accent";
-                key: "success";
+                source: "statusSurface";
+                key: StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly mark: "success";
@@ -4640,8 +4742,8 @@ export declare const toastRecipe: {
                 alpha?: number;
             }>;
             readonly badge: Readonly<{
-                source: "accent";
-                key: "warning";
+                source: "statusSurface";
+                key: StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly mark: "warning";
@@ -4658,8 +4760,8 @@ export declare const toastRecipe: {
                 alpha?: number;
             }>;
             readonly badge: Readonly<{
-                source: "theme";
-                key: "danger";
+                source: "statusSurface";
+                key: StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly mark: "alert";
@@ -4740,9 +4842,9 @@ export declare const toastRecipe: {
         readonly radius: "xl";
         readonly shadow: {
             readonly color: "#000000";
-            readonly opacity: 0.12;
-            readonly radius: 12;
-            readonly offsetY: 4;
+            readonly opacity: 0.08;
+            readonly radius: 4;
+            readonly offsetY: 1;
         };
         readonly minHeight: 56;
         readonly padding: {
@@ -4974,7 +5076,7 @@ export declare const topBarRecipe: {
             key: "text";
             alpha?: number;
         }>;
-        readonly fontWeight: "500";
+        readonly fontWeight: "600";
     };
     readonly titleAction: {
         readonly minHeight: 44;
@@ -5112,17 +5214,17 @@ export declare const bottomCtaRecipe: {
 };
 export declare const sectionRecipe: {
     readonly slots: readonly ["root", "header", "copy", "title", "description", "action", "content"];
-    readonly gap: 8;
+    readonly gap: 12;
     readonly headerGap: 12;
     readonly copyGap: 4;
     readonly title: {
-        readonly textVariant: "bodyLarge";
+        readonly textVariant: "title";
         readonly color: Readonly<{
             source: "theme";
-            key: "textBody";
+            key: "text";
             alpha?: number;
         }>;
-        readonly fontWeight: "500";
+        readonly fontWeight: "600";
     };
     readonly description: {
         readonly textVariant: "caption";

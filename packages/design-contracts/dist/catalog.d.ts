@@ -2072,12 +2072,12 @@ export declare const recipeRegistry: {
             readonly attention: {
                 readonly icon: Readonly<{
                     source: "accent";
-                    key: "attention";
+                    key: "info";
                     alpha?: number;
                 }>;
                 readonly iconBackground: Readonly<{
-                    source: "accent";
-                    key: "attention";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
                 readonly confirm: Readonly<{
@@ -2098,8 +2098,8 @@ export declare const recipeRegistry: {
                     alpha?: number;
                 }>;
                 readonly iconBackground: Readonly<{
-                    source: "theme";
-                    key: "danger";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
                 readonly confirm: Readonly<{
@@ -2120,8 +2120,8 @@ export declare const recipeRegistry: {
                     alpha?: number;
                 }>;
                 readonly iconBackground: Readonly<{
-                    source: "accent";
-                    key: "info";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
                 readonly confirm: Readonly<{
@@ -2142,8 +2142,8 @@ export declare const recipeRegistry: {
                     alpha?: number;
                 }>;
                 readonly iconBackground: Readonly<{
-                    source: "accent";
-                    key: "success";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
                 readonly confirm: Readonly<{
@@ -2159,10 +2159,24 @@ export declare const recipeRegistry: {
             };
         };
         readonly icon: {
-            readonly containerSize: 44;
+            readonly containerSize: 52;
             readonly glyph: "md";
             readonly radius: "full";
+            readonly gap: 12;
         };
+        readonly surfaces: {
+            readonly attention: "info";
+            readonly danger: "danger";
+            readonly info: "info";
+            readonly success: "success";
+        };
+        readonly defaultMarks: {
+            readonly attention: null;
+            readonly danger: "alert";
+            readonly info: null;
+            readonly success: null;
+        };
+        readonly align: "center";
         readonly title: {
             readonly color: Readonly<{
                 source: "theme";
@@ -2170,7 +2184,7 @@ export declare const recipeRegistry: {
                 alpha?: number;
             }>;
             readonly textVariant: "title";
-            readonly fontWeight: "500";
+            readonly fontWeight: "600";
         };
         readonly description: {
             readonly color: Readonly<{
@@ -2192,7 +2206,7 @@ export declare const recipeRegistry: {
             readonly gap: 8;
             readonly stackedGap: 8;
             readonly stackedOrder: "confirm-first";
-            readonly stackBelow: 600;
+            readonly stackBelow: 0;
             readonly minButtonWidth: 96;
         };
         readonly transition: {
@@ -2286,9 +2300,13 @@ export declare const recipeRegistry: {
         readonly defaults: {
             readonly tone: "neutral";
             readonly size: "medium";
-            readonly variant: "filled";
+            readonly variant: "soft";
         };
         readonly variants: {
+            readonly soft: {
+                readonly usesToneBackground: true;
+                readonly borderFallback: null;
+            };
             readonly filled: {
                 readonly usesToneBackground: true;
                 readonly borderFallback: null;
@@ -2304,6 +2322,28 @@ export declare const recipeRegistry: {
             readonly plain: {
                 readonly usesToneBackground: false;
                 readonly borderFallback: null;
+            };
+        };
+        readonly soft: {
+            readonly surfaces: {
+                readonly neutral: "info";
+                readonly strong: null;
+                readonly brand: "info";
+                readonly info: "info";
+                readonly success: "success";
+                readonly warning: "warning";
+                readonly attention: "attention";
+                readonly danger: "danger";
+            };
+            readonly neutralInk: Readonly<{
+                source: "theme";
+                key: "textBody";
+                alpha?: number;
+            }>;
+            readonly fontWeight: "600";
+            readonly categoryShare: {
+                readonly light: 0.12;
+                readonly dark: 0.22;
             };
         };
         readonly tones: {
@@ -2512,7 +2552,7 @@ export declare const recipeRegistry: {
             }>;
             readonly content: Readonly<{
                 source: "theme";
-                key: "text";
+                key: "contentBrand";
                 alpha?: number;
             }>;
         };
@@ -3018,7 +3058,7 @@ export declare const recipeRegistry: {
                 readonly title: {
                     readonly fontSize: 20;
                     readonly lineHeight: 28;
-                    readonly fontWeight: "500";
+                    readonly fontWeight: "600";
                     readonly letterSpacing: -0.2;
                 };
                 readonly paddingTop: 16;
@@ -3028,7 +3068,7 @@ export declare const recipeRegistry: {
                 readonly title: {
                     readonly fontSize: 24;
                     readonly lineHeight: 32;
-                    readonly fontWeight: "500";
+                    readonly fontWeight: "600";
                     readonly letterSpacing: -0.2;
                 };
                 readonly paddingTop: 24;
@@ -3107,7 +3147,7 @@ export declare const recipeRegistry: {
         readonly title: {
             readonly fontSize: 24;
             readonly lineHeight: 32;
-            readonly fontWeight: "500";
+            readonly fontWeight: "600";
             readonly letterSpacing: -0.2;
         };
         readonly description: {
@@ -3193,31 +3233,31 @@ export declare const recipeRegistry: {
             readonly level1: {
                 readonly fontSize: 24;
                 readonly lineHeight: 32;
-                readonly fontWeight: "500";
+                readonly fontWeight: "600";
                 readonly letterSpacing: -0.2;
             };
             readonly level2: {
                 readonly fontSize: 24;
                 readonly lineHeight: 32;
-                readonly fontWeight: "500";
+                readonly fontWeight: "600";
                 readonly letterSpacing: -0.2;
             };
             readonly level3: {
                 readonly fontSize: 24;
                 readonly lineHeight: 32;
-                readonly fontWeight: "500";
+                readonly fontWeight: "600";
                 readonly letterSpacing: -0.2;
             };
             readonly level4: {
                 readonly fontSize: 20;
                 readonly lineHeight: 28;
-                readonly fontWeight: "500";
+                readonly fontWeight: "600";
                 readonly letterSpacing: -0.2;
             };
             readonly level5: {
                 readonly fontSize: 18;
                 readonly lineHeight: 26;
-                readonly fontWeight: "500";
+                readonly fontWeight: "600";
                 readonly letterSpacing: -0.2;
             };
         };
@@ -3245,17 +3285,17 @@ export declare const recipeRegistry: {
                 readonly textVariant: "body";
             };
         };
-        readonly radius: 12;
-        readonly gap: 4;
+        readonly radius: 999;
+        readonly gap: 8;
         readonly idle: {
             readonly background: Readonly<{
                 source: "theme";
-                key: "bg";
+                key: "surfaceSelected";
                 alpha?: number;
             }>;
             readonly color: Readonly<{
                 source: "theme";
-                key: "textBody";
+                key: "textMuted";
                 alpha?: number;
             }>;
             readonly border: Readonly<{
@@ -3268,17 +3308,17 @@ export declare const recipeRegistry: {
         readonly pressed: {
             readonly background: Readonly<{
                 source: "theme";
-                key: "surfaceSelected";
+                key: "primary";
                 alpha?: number;
             }>;
             readonly color: Readonly<{
                 source: "theme";
-                key: "text";
+                key: "onPrimary";
                 alpha?: number;
             }>;
             readonly border: Readonly<{
                 source: "theme";
-                key: "borderControl";
+                key: "border";
                 alpha?: number;
             }>;
             readonly fontWeight: "600";
@@ -3802,7 +3842,7 @@ export declare const recipeRegistry: {
             readonly gap: 8;
             readonly monthLabel: {
                 readonly textVariant: "title";
-                readonly fontWeight: "500";
+                readonly fontWeight: "600";
                 readonly color: Readonly<{
                     source: "theme";
                     key: "text";
@@ -3939,6 +3979,29 @@ export declare const recipeRegistry: {
             readonly textSize: "regular";
         };
         readonly selectedTone: "selected";
+        readonly corner: {
+            readonly token: "lg";
+            readonly share: number;
+        };
+        readonly lift: {
+            readonly color: "primary";
+            readonly layers: readonly [{
+                readonly offsetY: 8;
+                readonly blur: 24;
+                readonly opacity: 0.1;
+            }, {
+                readonly offsetY: 1;
+                readonly blur: 3;
+                readonly opacity: 0.06;
+            }];
+            readonly native: {
+                readonly offsetY: 6;
+                readonly radius: 12;
+                readonly opacity: 0.12;
+                readonly elevation: 3;
+            };
+            readonly darkBackground: "surface";
+        };
         readonly interaction: {
             readonly disabledOpacity: 0.5;
             readonly pressedOpacity: 0.86;
@@ -4000,7 +4063,7 @@ export declare const recipeRegistry: {
         readonly defaults: {
             readonly tone: "primary";
             readonly size: "medium";
-            readonly shape: "rounded";
+            readonly shape: "pill";
             readonly align: "center";
             readonly appearance: "flat";
             readonly pressMotion: "scale";
@@ -4066,6 +4129,7 @@ export declare const recipeRegistry: {
                     readonly light: 0.1;
                     readonly dark: 0.2;
                 };
+                readonly surface: "info";
                 readonly content: "contentBrand";
                 readonly border: null;
                 readonly borderAlpha: 1;
@@ -4088,6 +4152,7 @@ export declare const recipeRegistry: {
                     readonly light: 0.1;
                     readonly dark: 0.12;
                 };
+                readonly surface: "danger";
                 readonly content: "danger";
                 readonly border: null;
                 readonly borderAlpha: 1;
@@ -4239,6 +4304,14 @@ export declare const recipeRegistry: {
             };
             readonly draggedOpacity: 0.64;
         };
+        readonly drag: {
+            readonly lockDistance: 10;
+            readonly edgeResistance: 0.55;
+            readonly projectionSeconds: 0.099;
+            readonly pageFraction: 0.5;
+            readonly reducedMotionDistance: 44;
+            readonly settleSpring: "responsive";
+        };
         readonly transition: {
             readonly duration: 320;
             readonly easing: "emphasized";
@@ -4274,7 +4347,7 @@ export declare const recipeRegistry: {
             readonly idle: {
                 readonly background: Readonly<{
                     source: "theme";
-                    key: "bg";
+                    key: "surfaceSelected";
                     alpha?: number;
                 }>;
                 readonly content: Readonly<{
@@ -4291,17 +4364,17 @@ export declare const recipeRegistry: {
             readonly selected: {
                 readonly background: Readonly<{
                     source: "theme";
-                    key: "surfaceSelected";
+                    key: "primary";
                     alpha?: number;
                 }>;
                 readonly content: Readonly<{
                     source: "theme";
-                    key: "text";
+                    key: "onPrimary";
                     alpha?: number;
                 }>;
                 readonly border: Readonly<{
                     source: "theme";
-                    key: "borderControl";
+                    key: "border";
                     alpha?: number;
                 }>;
             };
@@ -4334,7 +4407,7 @@ export declare const recipeRegistry: {
         readonly selectionIndicator: {
             readonly color: Readonly<{
                 source: "theme";
-                key: "text";
+                key: "onPrimary";
                 alpha?: number;
             }>;
             readonly glyph: "xs";
@@ -4861,7 +4934,7 @@ export declare const recipeRegistry: {
         };
         readonly title: {
             readonly textVariant: "title";
-            readonly fontWeight: "500";
+            readonly fontWeight: "600";
         };
         readonly transition: {
             readonly enter: {
@@ -5492,7 +5565,7 @@ export declare const recipeRegistry: {
         };
     };
     readonly emptyStateRecipe: {
-        readonly slots: readonly ["root", "icon", "title", "description", "action"];
+        readonly slots: readonly ["root", "preview", "illustration", "icon", "title", "description", "action"];
         readonly defaults: {
             readonly density: "regular";
         };
@@ -5511,18 +5584,31 @@ export declare const recipeRegistry: {
             readonly size: "lg";
             readonly color: Readonly<{
                 source: "theme";
-                key: "textWeak";
+                key: "contentBrand";
                 alpha?: number;
             }>;
+            readonly plate: {
+                readonly size: 64;
+                readonly background: Readonly<{
+                    source: "theme";
+                    key: "surfaceSelected";
+                    alpha?: number;
+                }>;
+                readonly gap: 8;
+            };
+        };
+        readonly preview: {
+            readonly opacity: 0.5;
+            readonly gap: 16;
         };
         readonly title: {
-            readonly textVariant: "body";
+            readonly textVariant: "bodyLarge";
             readonly color: Readonly<{
                 source: "theme";
                 key: "text";
                 alpha?: number;
             }>;
-            readonly fontWeight: "500";
+            readonly fontWeight: "600";
         };
         readonly description: {
             readonly textVariant: "body";
@@ -5593,6 +5679,21 @@ export declare const recipeRegistry: {
             readonly textVariant: "body";
             readonly fontWeight: "500";
             readonly gap: 8;
+        };
+        readonly inside: {
+            readonly minHeight: 56;
+            readonly corner: {
+                readonly token: "md";
+                readonly share: number;
+            };
+            readonly paddingHorizontal: 14;
+            readonly paddingVertical: 7;
+            readonly textVariant: "bodyLarge";
+            readonly label: {
+                readonly color: "textMuted";
+                readonly textVariant: "caption";
+                readonly fontWeight: "500";
+            };
         };
         readonly support: {
             readonly hintColor: "textMuted";
@@ -5681,7 +5782,7 @@ export declare const recipeRegistry: {
         readonly defaults: {
             readonly tone: "ghost";
             readonly size: "medium";
-            readonly shape: "rounded";
+            readonly shape: "circle";
         };
         readonly tones: {
             readonly primary: {
@@ -5792,7 +5893,7 @@ export declare const recipeRegistry: {
             readonly selected: {
                 readonly content: Readonly<{
                     source: "theme";
-                    key: "text";
+                    key: "contentBrand";
                     alpha?: number;
                 }>;
             };
@@ -6152,7 +6253,7 @@ export declare const recipeRegistry: {
                 }>;
                 readonly neutralContent: Readonly<{
                     source: "theme";
-                    key: "textBody";
+                    key: "contentBrand";
                     alpha?: number;
                 }>;
             };
@@ -6591,6 +6692,28 @@ export declare const recipeRegistry: {
             };
         };
         readonly tones: {
+            readonly attention: {
+                readonly foreground: Readonly<{
+                    source: "accent";
+                    key: "info";
+                    alpha?: number;
+                }>;
+                readonly background: Readonly<{
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
+                    alpha?: number;
+                }>;
+                readonly badgeBackground: Readonly<{
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
+                    alpha?: number;
+                }>;
+                readonly border: Readonly<{
+                    source: "accent";
+                    key: "info";
+                    alpha?: number;
+                }>;
+            };
             readonly info: {
                 readonly background: {
                     readonly alpha: 0.1;
@@ -6603,8 +6726,8 @@ export declare const recipeRegistry: {
                     alpha?: number;
                 }>;
                 readonly badgeBackground: Readonly<{
-                    source: "accent";
-                    key: "info";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
                 readonly border: Readonly<{
@@ -6620,13 +6743,13 @@ export declare const recipeRegistry: {
                     alpha?: number;
                 }>;
                 readonly background: Readonly<{
-                    source: "accent";
-                    key: "success";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
                 readonly badgeBackground: Readonly<{
-                    source: "accent";
-                    key: "success";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
                 readonly border: Readonly<{
@@ -6642,40 +6765,18 @@ export declare const recipeRegistry: {
                     alpha?: number;
                 }>;
                 readonly background: Readonly<{
-                    source: "accent";
-                    key: "warning";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
                 readonly badgeBackground: Readonly<{
-                    source: "accent";
-                    key: "warning";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
                 readonly border: Readonly<{
                     source: "accent";
                     key: "warning";
-                    alpha?: number;
-                }>;
-            };
-            readonly attention: {
-                readonly foreground: Readonly<{
-                    source: "accent";
-                    key: "attention";
-                    alpha?: number;
-                }>;
-                readonly background: Readonly<{
-                    source: "accent";
-                    key: "attention";
-                    alpha?: number;
-                }>;
-                readonly badgeBackground: Readonly<{
-                    source: "accent";
-                    key: "attention";
-                    alpha?: number;
-                }>;
-                readonly border: Readonly<{
-                    source: "accent";
-                    key: "attention";
                     alpha?: number;
                 }>;
             };
@@ -6686,13 +6787,13 @@ export declare const recipeRegistry: {
                     alpha?: number;
                 }>;
                 readonly background: Readonly<{
-                    source: "theme";
-                    key: "danger";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
                 readonly badgeBackground: Readonly<{
-                    source: "theme";
-                    key: "danger";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
                 readonly border: Readonly<{
@@ -6701,6 +6802,13 @@ export declare const recipeRegistry: {
                     alpha?: number;
                 }>;
             };
+        };
+        readonly surfaces: {
+            readonly info: "info";
+            readonly success: "success";
+            readonly warning: "warning";
+            readonly attention: "info";
+            readonly danger: "danger";
         };
         readonly radius: "md";
         readonly padding: 16;
@@ -6978,8 +7086,8 @@ export declare const recipeRegistry: {
         };
         readonly sizes: {
             readonly small: 4;
-            readonly medium: 8;
-            readonly large: 12;
+            readonly medium: 10;
+            readonly large: 14;
         };
         readonly segmented: {
             readonly gap: 4;
@@ -7020,9 +7128,26 @@ export declare const recipeRegistry: {
         };
         readonly track: Readonly<{
             source: "theme";
-            key: "surfaceAlt";
+            key: "surfaceSelected";
             alpha?: number;
         }>;
+        readonly trackSurfaces: {
+            readonly brand: "info";
+            readonly success: "success";
+            readonly warning: "warning";
+            readonly danger: "danger";
+        };
+        readonly value: {
+            readonly textVariant: "titleLarge";
+            readonly fontWeight: "600";
+            readonly wordedVariant: "caption";
+            readonly color: Readonly<{
+                source: "theme";
+                key: "text";
+                alpha?: number;
+            }>;
+        };
+        readonly fillRadius: "full";
         readonly radius: "full";
     };
     readonly resultRecipe: {
@@ -7038,8 +7163,8 @@ export declare const recipeRegistry: {
                     alpha?: number;
                 }>;
                 readonly iconBackground: Readonly<{
-                    source: "accent";
-                    key: "success";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
             };
@@ -7050,8 +7175,8 @@ export declare const recipeRegistry: {
                     alpha?: number;
                 }>;
                 readonly iconBackground: Readonly<{
-                    source: "theme";
-                    key: "danger";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
             };
@@ -7062,13 +7187,17 @@ export declare const recipeRegistry: {
                     alpha?: number;
                 }>;
                 readonly iconBackground: Readonly<{
-                    source: "accent";
-                    key: "info";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
             };
         };
         readonly iconSize: "xl";
+        readonly mark: {
+            readonly size: "lg";
+            readonly strokeWidth: 2.5;
+        };
         readonly glyphs: {
             readonly success: "✓";
             readonly failure: "!";
@@ -7084,7 +7213,7 @@ export declare const recipeRegistry: {
                 key: "text";
                 alpha?: number;
             }>;
-            readonly fontWeight: "500";
+            readonly fontWeight: "600";
         };
         readonly description: {
             readonly textVariant: "body";
@@ -7612,17 +7741,17 @@ export declare const recipeRegistry: {
     };
     readonly sectionRecipe: {
         readonly slots: readonly ["root", "header", "copy", "title", "description", "action", "content"];
-        readonly gap: 8;
+        readonly gap: 12;
         readonly headerGap: 12;
         readonly copyGap: 4;
         readonly title: {
-            readonly textVariant: "bodyLarge";
+            readonly textVariant: "title";
             readonly color: Readonly<{
                 source: "theme";
-                key: "textBody";
+                key: "text";
                 alpha?: number;
             }>;
-            readonly fontWeight: "500";
+            readonly fontWeight: "600";
         };
         readonly description: {
             readonly textVariant: "caption";
@@ -7680,23 +7809,23 @@ export declare const recipeRegistry: {
             readonly minHeight: 44;
             readonly background: Readonly<{
                 source: "theme";
-                key: "bg";
+                key: "surfaceSelected";
                 alpha?: number;
             }>;
             readonly border: Readonly<{
                 source: "theme";
-                key: "borderControl";
+                key: "border";
                 alpha?: number;
             }>;
             readonly borderWidth: 1;
             readonly selectedBackground: Readonly<{
                 source: "theme";
-                key: "surfaceSelected";
+                key: "primary";
                 alpha?: number;
             }>;
             readonly selectedContent: Readonly<{
                 source: "theme";
-                key: "text";
+                key: "onPrimary";
                 alpha?: number;
             }>;
             readonly largeTextLayout: "wrap";
@@ -7708,7 +7837,7 @@ export declare const recipeRegistry: {
         readonly container: {
             readonly background: Readonly<{
                 source: "theme";
-                key: "surface";
+                key: "surfaceSelected";
                 alpha?: number;
             }>;
             readonly border: Readonly<{
@@ -7717,7 +7846,7 @@ export declare const recipeRegistry: {
                 alpha?: number;
             }>;
             readonly borderWidth: 1;
-            readonly radius: "lg";
+            readonly radius: "full";
             readonly padding: 2;
             readonly gap: 4;
         };
@@ -7738,7 +7867,7 @@ export declare const recipeRegistry: {
             };
         };
         readonly item: {
-            readonly radius: "md";
+            readonly radius: "full";
             readonly gap: 4;
             readonly idleContent: Readonly<{
                 source: "theme";
@@ -7748,14 +7877,22 @@ export declare const recipeRegistry: {
             readonly fontWeight: "500";
             readonly selectedBackground: Readonly<{
                 source: "theme";
-                key: "primary";
+                key: "surface";
                 alpha?: number;
             }>;
             readonly selectedContent: Readonly<{
                 source: "theme";
-                key: "onPrimary";
+                key: "contentBrand";
                 alpha?: number;
             }>;
+            readonly selectedDarkShare: 0.18;
+            readonly thumbShadow: {
+                readonly color: "#000000";
+                readonly opacity: 0.2;
+                readonly radius: 3;
+                readonly offsetY: 1;
+                readonly elevation: 2;
+            };
             readonly selectedBorder: Readonly<{
                 source: "theme";
                 key: "contentBrand";
@@ -7812,7 +7949,7 @@ export declare const recipeRegistry: {
             readonly chips: {
                 readonly background: Readonly<{
                     source: "theme";
-                    key: "bg";
+                    key: "surfaceSelected";
                     alpha?: number;
                 }>;
                 readonly border: Readonly<{
@@ -7946,7 +8083,7 @@ export declare const recipeRegistry: {
             }>;
             readonly selectedBorder: Readonly<{
                 source: "theme";
-                key: "borderControl";
+                key: "contentBrand";
                 alpha?: number;
             }>;
             readonly hoverBackground: Readonly<{
@@ -8083,13 +8220,6 @@ export declare const recipeRegistry: {
             readonly textVariant: "body";
             readonly gap: 8;
             readonly paddingTop: 12;
-            readonly fillBelow: 480;
-            readonly narrow: {
-                readonly one: "full-width";
-                readonly two: "equal-columns";
-                readonly more: "stacked";
-                readonly columnGap: 8;
-            };
             readonly button: {
                 readonly size: "large";
             };
@@ -8158,7 +8288,7 @@ export declare const recipeRegistry: {
                 alpha?: number;
             }>;
             readonly textVariant: "title";
-            readonly fontWeight: "500";
+            readonly fontWeight: "600";
         };
         readonly body: {
             readonly color: Readonly<{
@@ -8852,7 +8982,7 @@ export declare const recipeRegistry: {
                 readonly aspectRatio: number;
             };
             readonly button: {
-                readonly radius: "md";
+                readonly radius: "full";
                 readonly defaultHeight: 44;
                 readonly aspectRatio: null;
             };
@@ -9201,7 +9331,7 @@ export declare const recipeRegistry: {
                 }>;
                 readonly complete: Readonly<{
                     source: "theme";
-                    key: "borderControl";
+                    key: "border";
                     alpha?: number;
                 }>;
                 readonly error: Readonly<{
@@ -9217,10 +9347,14 @@ export declare const recipeRegistry: {
                     key: "primary";
                     alpha?: number;
                 }>;
-                readonly complete: null;
-                readonly error: Readonly<{
+                readonly complete: Readonly<{
                     source: "theme";
-                    key: "danger";
+                    key: "surfaceSelected";
+                    alpha?: number;
+                }>;
+                readonly error: Readonly<{
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
             };
@@ -9237,7 +9371,7 @@ export declare const recipeRegistry: {
                 }>;
                 readonly complete: Readonly<{
                     source: "theme";
-                    key: "text";
+                    key: "contentBrand";
                     alpha?: number;
                 }>;
                 readonly error: Readonly<{
@@ -9510,7 +9644,7 @@ export declare const recipeRegistry: {
                 }>;
                 readonly selectedContent: Readonly<{
                     source: "theme";
-                    key: "text";
+                    key: "contentBrand";
                     alpha?: number;
                 }>;
                 readonly radius: "full";
@@ -9614,7 +9748,14 @@ export declare const recipeRegistry: {
         readonly slots: readonly ["root", "label"];
         readonly defaults: {
             readonly tone: "neutral";
-            readonly variant: "outline";
+            readonly variant: "default";
+        };
+        readonly surfaces: {
+            neutral: "info";
+            brand: "info";
+            info: "info";
+            success: "success";
+            attention: "attention";
         };
         readonly tones: {
             readonly neutral: {
@@ -9670,8 +9811,8 @@ export declare const recipeRegistry: {
             };
             readonly success: {
                 readonly background: Readonly<{
-                    source: "accent";
-                    key: "success";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
                 readonly content: Readonly<{
@@ -9687,8 +9828,8 @@ export declare const recipeRegistry: {
             };
             readonly attention: {
                 readonly background: Readonly<{
-                    source: "accent";
-                    key: "attention";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
                 readonly content: Readonly<{
@@ -9704,8 +9845,8 @@ export declare const recipeRegistry: {
             };
         };
         readonly size: {
-            readonly minHeight: 20;
-            readonly paddingHorizontal: 4;
+            readonly minHeight: 24;
+            readonly paddingHorizontal: 8;
             readonly gap: 4;
             readonly textVariant: "caption";
             readonly fontWeight: "500";
@@ -9862,9 +10003,9 @@ export declare const recipeRegistry: {
         readonly emphasis: {
             readonly regular: "400";
             readonly medium: "500";
-            readonly strong: "500";
+            readonly strong: "600";
         };
-        readonly variantWeight: readonly ["label"];
+        readonly variantWeight: readonly ["label", "title", "titleLarge", "heading"];
     };
     readonly timelineRecipe: {
         readonly slots: readonly ["root", "item", "dot", "connector", "content", "timestamp", "label", "description"];
@@ -9877,8 +10018,8 @@ export declare const recipeRegistry: {
         readonly item: {
             readonly padding: 12;
             readonly emphasisBackground: Readonly<{
-                source: "accent";
-                key: "info";
+                source: "statusSurface";
+                key: import("./status-surface.js").StatusSurfaceTone;
                 alpha?: number;
             }>;
             readonly selected: {
@@ -10054,8 +10195,8 @@ export declare const recipeRegistry: {
                     alpha?: number;
                 }>;
                 readonly badge: Readonly<{
-                    source: "accent";
-                    key: "info";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
                 readonly mark: "info";
@@ -10072,8 +10213,8 @@ export declare const recipeRegistry: {
                     alpha?: number;
                 }>;
                 readonly badge: Readonly<{
-                    source: "accent";
-                    key: "success";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
                 readonly mark: "success";
@@ -10090,8 +10231,8 @@ export declare const recipeRegistry: {
                     alpha?: number;
                 }>;
                 readonly badge: Readonly<{
-                    source: "accent";
-                    key: "warning";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
                 readonly mark: "warning";
@@ -10108,8 +10249,8 @@ export declare const recipeRegistry: {
                     alpha?: number;
                 }>;
                 readonly badge: Readonly<{
-                    source: "theme";
-                    key: "danger";
+                    source: "statusSurface";
+                    key: import("./status-surface.js").StatusSurfaceTone;
                     alpha?: number;
                 }>;
                 readonly mark: "alert";
@@ -10190,9 +10331,9 @@ export declare const recipeRegistry: {
             readonly radius: "xl";
             readonly shadow: {
                 readonly color: "#000000";
-                readonly opacity: 0.12;
-                readonly radius: 12;
-                readonly offsetY: 4;
+                readonly opacity: 0.08;
+                readonly radius: 4;
+                readonly offsetY: 1;
             };
             readonly minHeight: 56;
             readonly padding: {
@@ -10415,7 +10556,7 @@ export declare const recipeRegistry: {
                 key: "text";
                 alpha?: number;
             }>;
-            readonly fontWeight: "500";
+            readonly fontWeight: "600";
         };
         readonly titleAction: {
             readonly minHeight: 44;
@@ -10785,6 +10926,23 @@ export declare const recipeRegistry: {
         };
     };
     readonly notificationRowRecipe: {
+        readonly unreadBackground: Readonly<{
+            source: "theme";
+            key: "surfaceSelected";
+            alpha?: number;
+        }>;
+        readonly actorFontWeight: "600";
+        readonly timeTone: "subtle";
+        readonly detailLines: 1;
+        readonly badge: {
+            readonly size: 22;
+            readonly glyph: 12;
+            readonly ringWidth: 2;
+            readonly offset: -3;
+        };
+        readonly forcedColorsMark: {
+            readonly width: 3;
+        };
         readonly separatorInsetStart: number;
         readonly interaction: {
             readonly disabledOpacity: 0.5;

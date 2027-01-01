@@ -69,7 +69,7 @@ import { TextArea } from "@hjmds/react-native/inputs";
 | `value`/`defaultValue` | `string` | — | — |
 | `onChange`(Web) | `(event: ChangeEvent<HTMLTextAreaElement>) => void` | — | DOM 이벤트. 값은 `event.currentTarget.value` |
 | `onValueChange`(Native) | `(value: string) => void` | — | 다음 문자열 |
-| `minVisibleLines` · `maxVisibleLines` | 줄 수 | 최소 높이 80, 상한 없음 | 높이는 줄 수로만 정한다. 최소 높이는 `max(80, 줄 수 × typography.body 줄 높이 20 + spacing.sm 12 × 2)`라 `minVisibleLines`가 1·2여도 80(`fieldRecipe.multilineMinHeight`) 아래로 내려가지 않고 3부터 커진다(3줄 84). Web·Native 같다 |
+| `minVisibleLines` · `maxVisibleLines` | 줄 수 | 최소 높이 80, 상한 없음 | 높이는 줄 수로만 정한다. 최소 높이는 라벨이 있으면 `max(80, 줄 수 × typography.bodyLarge 줄 높이 24 + 32)`(32 = 라벨 줄 16 + 안쪽 여백 14 + 테두리 2), 없으면 `max(80, 줄 수 × typography.body 줄 높이 20 + spacing.sm 12 × 2)`라 `minVisibleLines`가 1·2여도 80(`fieldRecipe.multilineMinHeight`) 아래로 내려가지 않고 3부터 커진다(3줄 84). Web·Native 같다 |
 | `leadingAction` | `ReactNode` | — | 틀 안 글자 앞 행동 버튼. 자라는 글자의 세로 가운데에 맞추고 흐린 affix 색을 쓰지 않는다. 1.13.0 변경 |
 | `trailing` | `ReactNode` | — | 틀 안 글자 뒤 슬롯 |
 | `description` · `error` · `required` · `disabled` | Web `ReactNode`, Native `string` · `boolean` | — | Field와 같은 틀로 그려지고 보조기기 설명에 연결된다 |
@@ -85,10 +85,10 @@ Native는 제품 프로필의 `tokens.fontFamily.ui`를 실제 텍스트/입력 
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 최소 높이 80(`fieldRecipe.multilineMinHeight`)에서 시작해 입력에 따라 자란다. 좌우 안쪽 여백 `spacing.md` 16, 모서리 기본 `radius.md` 12 | `fieldRecipe`, `.hjm-field__control--multiline` |
-| 간격 | 라벨과 틀 사이 `spacing.xs` 8. 이웃 필드와의 간격은 폼이 정하고 TextArea는 바깥 여백이 없다(필요하면 `layoutStyle`로 준다) | `fieldRecipe.label.gap`, `.hjm-field` |
-| 순서·정렬 | 라벨 → 입력 틀 → 설명/오류. 폼의 세로 줄에서 폭을 꽉 채운다 | `react-native/src/inputs.tsx`(`TextArea`) |
-| 고정·스크롤 | `maxVisibleLines`에 닿으면 틀 안에서 스크롤한다. Web은 사용자가 세로로만 크기를 바꿀 수 있다(`resize: vertical`) | `.hjm-field__control--multiline textarea` |
+| 크기 | 최소 높이 80(`fieldRecipe.multilineMinHeight`)에서 시작해 입력에 따라 자란다. 80은 라벨 한 줄과 `bodyLarge` 두 줄이다. 좌우 안쪽 여백 14(라벨이 없으면 `spacing.md` 16), 모서리 기본 14(라벨이 없으면 `radius.md` 12) | `fieldRecipe.inside`, `.hjm-field__control--multiline` |
+| 간격 | 라벨은 틀 안 맨 위에 서고 값과 사이를 더 띄우지 않는다(2027-01-01, 입력칸을 한 덩어리로 보이게). 이웃 필드와의 간격은 폼이 정하고 TextArea는 바깥 여백이 없다(필요하면 `layoutStyle`로 준다) | `fieldRecipe.inside`, `.hjm-field__stack` |
+| 순서·정렬 | 입력 틀(라벨 → 값) → 글자 수 → 설명/오류. 폼의 세로 줄에서 폭을 꽉 채운다 | `react-native/src/inputs.tsx`(`TextArea`) |
+| 고정·스크롤 | `maxVisibleLines`에 닿으면 라벨은 그대로 두고 그 아래 값만 스크롤한다. Web은 사용자가 세로로만 크기를 바꿀 수 있다(`resize: vertical`) | `.hjm-field__control--multiline textarea` |
 | 좁은 폭·큰 글자 | 큰 글자에서는 줄 높이가 커져 `minVisibleLines`·`maxVisibleLines`의 실제 높이도 커진다. 픽셀 높이로 고정하지 않는다 | `.hjm-field__control--multiline textarea` |
 
 ## 꼭 지킬 것

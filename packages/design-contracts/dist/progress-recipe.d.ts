@@ -9,8 +9,8 @@ export declare const progressRecipe: {
     };
     readonly sizes: {
         readonly small: 4;
-        readonly medium: 8;
-        readonly large: 12;
+        readonly medium: 10;
+        readonly large: 14;
     };
     readonly segmented: {
         readonly gap: 4;
@@ -49,11 +49,31 @@ export declare const progressRecipe: {
             alpha?: number;
         }>;
     };
+    /** The unfilled part is a pale tint of the same meaning, never grey (2027-01-01). `resolveStatusSurface` names. */
     readonly track: Readonly<{
         source: "theme";
-        key: "surfaceAlt";
+        key: "surfaceSelected";
         alpha?: number;
     }>;
+    readonly trackSurfaces: {
+        readonly brand: "info";
+        readonly success: "success";
+        readonly warning: "warning";
+        readonly danger: "danger";
+    };
+    /** The amount is what people look for. A worded `valueText` is copy, not a number, and keeps `wordedVariant`. */
+    readonly value: {
+        readonly textVariant: "titleLarge";
+        readonly fontWeight: "600";
+        readonly wordedVariant: "caption";
+        readonly color: Readonly<{
+            source: "theme";
+            key: "text";
+            alpha?: number;
+        }>;
+    };
+    /** The filled part ends round wherever it stops. */
+    readonly fillRadius: "full";
     readonly radius: "full";
 };
 export type ProgressSize = keyof typeof progressRecipe.sizes;

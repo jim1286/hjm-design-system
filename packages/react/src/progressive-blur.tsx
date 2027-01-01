@@ -3,7 +3,10 @@
 import { resolveProgressiveBlur, type ProgressiveBlurDescriptor } from '@hjmds/design-contracts/progressive-blur';
 import { useHjmTheme } from './provider.js';
 export type ProgressiveBlurProps = Readonly<{ descriptor: ProgressiveBlurDescriptor }>;
-/** Place after the content inside a positioned, clipped host. Never wrap content. */
+/**
+ * Place after the content inside a positioned, clipped host. Never wrap content.
+ * @deprecated Use the scroll edge `ScreenLayout` draws (2027-01-01): stacked backdrop filters cost frames. Kept until the next major.
+ */
 export function ProgressiveBlur({ descriptor }: ProgressiveBlurProps) {
   const { environment } = useHjmTheme();
   const effect = resolveProgressiveBlur(descriptor, environment.direction);

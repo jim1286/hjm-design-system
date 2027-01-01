@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 2.10.0
-- 검토일: 2026-12-23
+- 검토일: 2027-01-01
 - 근거: `src/completion-screen.ts`, [Result](result.md), [BottomCTA](bottom-cta.md)
 - 스토리북: `배포/컴포넌트/상태와 알림/완료 화면`
 
@@ -41,7 +41,7 @@
 | `screenTitle` | 문자열 | 필수 | 화면의 접근성 이름. 보이지 않는다 |
 | `title` · `description` | 문자열 | `title` 필수 | 결과 문구 |
 | `status` | `success` · `failure` · `info` | `success` | Result와 같다 |
-| `icon`(Web) · `renderIcon`(Native) | Result와 같음 | 상태 기호 | 제품 그림 |
+| `icon`(Web) · `renderIcon`(Native) | Result와 같음 | Lucide `Check`·`X`·`Info` | 제품 그림 |
 | `primaryAction` · `secondaryAction` | BottomCTA의 행동 | 주 행동 필수 | 아래에 고정 |
 | `children` | ReactNode | 없음 | 결과 아래의 요약 |
 | `exit` | ScreenLayout과 같음 | 없음 | 닫기나 뒤로 |
@@ -61,6 +61,8 @@
 
 ## 꼭 지킬 것
 
+- 처음 나타날 때 한 번만 결과가 들어온다: 아이콘이 0.8에서 1로 커지며(`spring.expressive`, 투명도 120ms) 제목 → 설명 → `children`이 40ms 간격으로 8만큼 올라온다(`stagger`). 다시 그려도 재생하지 않고, 동작 줄이기에서는 투명도만 바뀐다. 아래 행동은 처음부터 누를 수 있다.
+- 제품이 등장 모션을 따로 얹지 않는다. `children`을 `EnterStagger`로 감싸지 않는다.
 - 결과가 확정된 뒤에만 연다. 처리 중이면 이전 화면의 버튼이 진행을 보인다.
 - 축하 효과는 `<Celebration eventId={…} />`를 `celebration`에 넣는다. 실패에는 넣지 않는다.
 - 닫은 뒤 뒤로 가기로 다시 이 화면이나 제출 화면에 돌아오지 않게 제품이 경로를 바꾼다.

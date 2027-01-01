@@ -24,6 +24,10 @@
 | `shadow.floating` | `#000000` 0.12 · radius 12 · offsetY 4 | `--hjm-shadow-floating` | `shadow.floating` | 떠 있는 면: Dialog·Sheet·Toast·팝오버(`floatingSurfaceContract`), Surface `tone="raised"`(Web) |
 | `shadow.overlay` | `#000000` 0.16 · radius 24 · offsetY 8 | `--hjm-shadow-overlay` | `shadow.overlay` | 화면 위에 가장 높이 뜬 면 |
 
+`Card`와 떠 있는 `List`는 위 토큰 대신 `cardRecipe.lift`를 쓴다(2027-01-01 사용자 승인). 브랜드색의 넓고 옅은 겹과 좁은
+겹 두 장이며 Native는 한 장이다. 검은 그림자는 흰 바탕에서 가장자리가 지저분해 보였다. 일반 Toast도 같은 그림자를 쓴다.
+다크에서는 그림자 대신 `surface` 면으로 구분하고, 프로필이 `shadow.raised`를 바꿨으면 그 값을 따른다(`resolveCardLift`).
+
 Web 변수는 `0 <offsetY>px <radius>px rgb(0 0 0 / <opacity>%)` box-shadow 문자열이다(blur = radius).
 
 ### 투명도
@@ -82,7 +86,7 @@ const s = shadow.floating;
 ## 하지 말 것
 
 - 새 그림자(`0 2px 6px rgba(0,0,0,.2)`)를 만들지 않는다. 세 단계 중 고른다.
-- 그림자를 겹쳐 층을 표현하지 않는다. 한 면에는 하나만 쓴다.
+- 그림자를 겹쳐 층을 표현하지 않는다. 한 면에는 하나만 쓴다. Card·`raised` Surface·`filled` List의 브랜드색 그림자(Web 두 겹)는 HJM이 소유한 예외다(`cardRecipe.lift`, 2027-01-01).
 - 뜬 면에 그림자와 테두리를 함께 쓰지 않는다(미게시). 테두리는 그림자가 보이지 않는 어두운 테마나 그림자를 끈 프로필에서만 대신 그린다(`resolveSurfaceEdge`, Web `--hjm-overlay-edge`·`--hjm-surface-raised-edge`).
 - 비활성을 투명도만으로 알리지 않는다. 컴포넌트 `disabled` prop을 써서 보조기기에도 알린다.
 - 배경막 색·세기를 제품이 바꾸지 않는다. 모달은 HJM Dialog·Sheet가 배경막을 그린다.

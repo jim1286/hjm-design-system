@@ -25,6 +25,7 @@ import { SheetScrollOwnershipContext } from "./internal/sheet-body-scroll.js";
 import { useScreenReader } from "./internal/use-screen-reader.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { useHaptics } from "./internal/haptics.js";
 
 export type { SwipeActionsRowSurface };
 
@@ -41,7 +42,7 @@ export type SwipeActionsProps = {
    */
   moreButton?: "always" | "assistive";
   onAction(id: string): void | Promise<void>; onError(error: unknown): void;
-  /** Once each time a drag crosses the open threshold or comes back under it: the product's haptic. */
+  /** Once each time a drag crosses the open threshold or comes back under it. The row plays the provider's haptic there. */
   onArmedChange?: (armed: boolean) => void;
   /** The surface the row sits on, painted under the row so the tiles never show through. Default `"canvas"`. */
   rowSurface?: SwipeActionsRowSurface;
@@ -99,6 +100,9 @@ export function SwipeActions(props: SwipeActionsProps) {
   const offset = useSharedValue(0);
   const start = useSharedValue(0);
   const armed = useSharedValue(0);
+  // The side of the threshold last felt. Seeded where the drag starts, so grabbing an open row plays nothing.
+  const felt = useSharedValue(0);
+  const haptics = useHaptics();
   // Where the last animation was sent, so a controlled `openRowId` echo of a drag release does not retime it.
   const settlingTo = useRef(0);
 
@@ -179,6 +183,7 @@ export function SwipeActions(props: SwipeActionsProps) {
     .onStart(() => {
       cancelAnimation(offset);
       start.value = offset.value;
+      felt.value = swipeActionsReveal(offset.value, panelWidth).armed ? 1 : 0;
       // Inside a Sheet the row owns this finger: the sheet body must not drag down with it.
       scheduleOnRN(keepSheetScroll);
     })
@@ -186,6 +191,10 @@ export function SwipeActions(props: SwipeActionsProps) {
       const next = resolveSwipeActionsOffset(start.value, sign * event.translationX, panelWidth);
       offset.value = next;
       const isArmed = swipeActionsReveal(next, panelWidth).armed ? 1 : 0;
+      if (isArmed !== felt.value) {
+        felt.value = isArmed;
+        scheduleOnRN(haptics, "selection");
+      }
       if (isArmed !== armed.value) {
         armed.value = isArmed;
         scheduleOnRN(armedChange, isArmed === 1);

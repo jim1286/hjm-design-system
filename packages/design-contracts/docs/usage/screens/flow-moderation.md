@@ -67,7 +67,7 @@ ModerationScreen과 같은 사유 선택·추가 설명·신고/차단 버튼과
 
 | 행동 | 연결 | 규칙 |
 | --- | --- | --- |
-| 펼친 신고 접기 | `cancel` → 마지막 ghost 버튼 | Sheet 안에서는 Sheet 닫기가 있으므로 생략 가능 |
+| 펼친 신고 접기 | `cancel` → `secondary` 버튼. 신고와 둘이면 [취소][신고하기] 같은 폭, 차단까지 셋이면 맨 아래 | Sheet 안에서는 Sheet 닫기가 있으므로 생략 가능 |
 | 제목 | `title`(구성 제목 `level3`) | 제목 줄이 있는 Sheet·Dialog 안에서는 생략한다 |
 | 화면 틀 | ModerationScreen에 `contentInset="none"`·`scroll="content"`를 주어 끄지 않는다 | 머리 띠와 footer 표면이 남는다 |
 

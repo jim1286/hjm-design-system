@@ -1,10 +1,13 @@
 import { resolveColorReference, } from "./color-references.js";
+import { resolvePaletteTheme } from "./palette-contrast.js";
 import { semanticColors } from "./semantic-colors.js";
+import { resolveStatusSurface } from "./status-surface.js";
 import { fontWeight, spacing, stroke } from "./foundations.js";
 export const tagDefaults = {
     tone: "neutral",
-    // The approved border-only capsule is the shared default (2026-10-29).
-    variant: "outline",
+    // A soft plate with small corners (2027-01-01 user decision, replacing the 2026-10-29 outline capsule): the capsule was
+    // the Chip's picture, so metadata looked pressable. `outline` and `strong` stay available.
+    variant: "default",
 };
 function assertCopy(value, field) {
     if (value.trim().length === 0) {
@@ -40,6 +43,8 @@ export function resolveTagDescriptor(descriptor) {
 export const tagRecipe = {
     slots: ["root", "label"],
     defaults: tagDefaults,
+    /** Ground of the default variant (`resolveStatusSurface`); `tones.*.background` and `border` serve the lined variants and hints. */
+    surfaces: { neutral: "info", brand: "info", info: "info", success: "success", attention: "attention" },
     tones: {
         // Same as badgeRecipe: a canvas plate without a border vanished on the canvas (2026-10-17 review E3).
         neutral: {
@@ -72,8 +77,8 @@ export const tagRecipe = {
         // Static metadata still participates in Dynamic Type. A fixed 20px frame
         // clips the label at accessibility sizes; minHeight preserves the compact
         // base shape while allowing the intrinsic line box to grow.
-        minHeight: 20,
-        paddingHorizontal: spacing.xxs,
+        minHeight: 24,
+        paddingHorizontal: spacing.xs,
         gap: spacing.xxs,
         textVariant: "caption",
         fontWeight: fontWeight.medium,
@@ -103,11 +108,16 @@ export const tagRecipe = {
     borderWidth: stroke.default,
 };
 /** Resolve the same Tag recipe for non-CSS renderers. */
-export function resolveTagPresentation(tone, palette, variant = tagDefaults.variant) {
+export function resolveTagPresentation(tone, palette, variant = tagDefaults.variant, 
+/** Read from the palette when omitted, so callers from before the soft ground stay right in both themes. */
+theme = resolvePaletteTheme(palette.theme)) {
     const contract = tagRecipe.tones[tone];
     if (variant === "strong") {
         const strong = tagRecipe.strong.tones[tone];
         return { background: resolveColorReference(tagRecipe.strong.background, palette), content: resolveColorReference(strong.content, palette), border: resolveColorReference(strong.border, palette) };
+    }
+    if (variant === "default") {
+        return { background: resolveStatusSurface(tagRecipe.surfaces[tone], theme, palette), content: resolveColorReference(contract.content, palette), border: null };
     }
     return {
         background: variant === "outline" ? "transparent" : resolveColorReference(contract.background, palette),

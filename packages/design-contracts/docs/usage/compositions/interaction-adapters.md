@@ -24,9 +24,9 @@ Web·Native stable, Native `screen-transition`도 명시한 React Navigation hos
 | `SortableCollection` | 짧은 한 열 목록의 순서 바꾸기. 드래그 + 앞/뒤 버튼 경로 | [SortableCollection](../components/sortable-collection.md) |
 | `SwipeActions` | 행 작업(보관·삭제). Native는 밀기나 행 끝 더보기로 행 뒤 타일을 드러내기만 하고 실행은 타일로 | [SwipeActions](../components/swipe-actions.md) |
 | `ContentTransition`·`TextTransition` | 상태가 바뀔 때 내용·문장 전체를 페이드 | [ContentTransition](../components/content-transition.md), [TextTransition](../components/text-transition.md) |
-| `CarouselMotion` | 카드 넘기기. 이전/다음 버튼, 반복·자동 재생 없음 | [Carousel](../components/carousel.md) |
+| `Carousel` | 카드 넘기기. 손가락 추적·이전/다음 버튼·점, 추가 peer 없음(`CarouselMotion`은 폐기 예정) | [Carousel](../components/carousel.md) |
 | `Celebration` | 제품이 확인한 성공 뒤 입자 효과(장식) | [Celebration](../components/celebration.md) |
-| `createHjmTransitionStack`·`SharedTransitionElement`·`SharedTransitionScreen`·`useSharedTransitionOptions` | Native 전용: 목록 카드 → 상세 화면 확대 전환 | [SharedTransitionScreen](../components/shared-transition-screen.md), [SharedTransitionElement](../components/shared-transition-element.md) |
+| `createHjmTransitionStack`·`SharedTransitionElement`·`SharedTransitionScreen`·`useSharedTransitionOptions` | 지원 중단 예정(Native 카드 확대 전환). 새 화면은 navigator 기본 전환 | [SharedTransitionScreen](../components/shared-transition-screen.md), [SharedTransitionElement](../components/shared-transition-element.md) |
 | `Button`·`StatusText`·`Section`·`Surface` | 상태 변경 트리거, 결과 문구, 구획 제목, 카드 틀 | [Button](../components/button.md), [StatusText](../components/text.md), [Section](../components/section.md), [Surface](../components/surface.md) |
 
 ## 배치
@@ -61,12 +61,12 @@ Native(전체 화면 host)                    Web(문서 흐름)
 | 행 작업 | `SwipeActions` + [ListRow](../components/list-row.md) | 목록 행 | 행 높이·여백은 `ListRow`(한 줄 56). Native 타일은 행 높이를 채우고 최소 폭 76, 행 끝 더보기 44 |
 | 결과 문구 | `StatusText`(Web `role="status"`, Native live region + iOS 알림) | 작업·축하 바로 아래 | 구획 안 간격은 Section이 정한다 |
 | 내용 전환 | `ContentTransition`·`TextTransition` | 바뀌는 내용 자리 | 크기 변화 없음(전환은 투명도·짧은 이동만) |
-| 카드 | `CarouselMotion` | 본문 | Native는 `onLayout`으로 잰 폭 × 제품이 정한 높이, Web은 부모 폭. 이전·다음은 슬라이드 아래 끝 정렬 아이콘 버튼(`spacing.sm` 간격) |
+| 카드 | `Carousel` | 본문 | 부모 폭, 높이는 현재 카드의 내용. 이전·점·다음은 슬라이드 아래 가운데 한 줄 |
 | 축하 | `Celebration` | Native: 스크롤 **밖** 화면 오버레이(host의 형제), Web: 자체 canvas | 입자 32/64개, 1.6/2.4초(`celebrationRecipe`) |
 
 - Native `Celebration`을 스크롤 내용 안에 두면 화면 밖에서 시작해 보이지 않는다(기기 QA 확인). 항상 화면 host의 형제로 둔다.
 - `SwipeActions`는 Web에서 버튼을 바로 보이거나(`actionsLabel` 없음) 행 끝 더보기로 접고, Native에서 밀기·행 끝 더보기·접근성 행동이 같은 타일을 드러낸다(2026-12-08). 목록 전체가 `openRowId` 하나를 공유한다.
-- 카드 높이·색·이미지는 제품 소유다. 예제 카드는 `Surface padding="lg"` 안 가운데 정렬 `Stack`의 [Heading](../components/heading.md) `level4`이고, Native 높이는 첫 카드의 실제 높이를 잰 값이다.
+- 카드 높이·색·이미지는 제품 소유다. 예제 카드는 `Surface padding="lg"` 안 가운데 정렬 `Stack`의 [Heading](../components/heading.md) `level4`이다.
 
 근거: `packages/react-native/src/sortable.tsx`, `packages/react/src/sortable.tsx`, `packages/react-native/src/swipe-actions.tsx`, `src/interaction-adapters.ts`(`celebrationRecipe`), `src/foundations.ts`(`layout`)
 
@@ -128,7 +128,7 @@ const recordKey = { start: "record.start", ready: "record.ready" } as const;
 
 ```tsx
 // Native
-import { ScrollView, View, useWindowDimensions } from "react-native";
+import { ScrollView, useWindowDimensions } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Container, Section, Stack, Text } from "@hjmds/react-native/primitives";
@@ -137,7 +137,7 @@ import { ListRow } from "@hjmds/react-native/data-display";
 import { useHjmNativeTheme } from "@hjmds/react-native/provider";
 import { SortableCollection } from "@hjmds/react-native/sortable";
 import { SwipeActions } from "@hjmds/react-native/swipe-actions";
-import { CarouselMotion } from "@hjmds/react-native/carousel-motion";
+import { Carousel } from "@hjmds/react-native/carousel";
 import { Celebration } from "@hjmds/react-native/celebration";
 import { resolveWindowClass } from "@hjmds/design-contracts/responsive";
 
@@ -161,10 +161,9 @@ const gutter = resolveWindowClass(useWindowDimensions().width) === "compact" ? "
           </SwipeActions>
           <StatusText>{t(noteStatusKey[noteStatus])}</StatusText>
         </Section>
-        <View onLayout={(e) => setCardWidth(e.nativeEvent.layout.width)}>
-          <CarouselMotion width={cardWidth} height={cardHeight} slides={slides} currentKey={slideKey} onCurrentKeyChange={setSlideKey}
-            label={t("places.label")} previousLabel={t("places.previous")} nextLabel={t("places.next")} renderSlide={renderCard} />
-        </View>
+        <Carousel slides={slides} currentKey={slideKey} onCurrentKeyChange={setSlideKey} label={t("places.label")}
+          labels={{ previous: t("places.previous"), next: t("places.next"), navigation: t("places.navigation") }}
+          composeAccessibleName={composePlaceName} renderSlide={renderCard} />
       </Stack>
     </Container>
   </ScrollView>
@@ -180,7 +179,6 @@ const gutter = resolveWindowClass(useWindowDimensions().width) === "compact" ? "
 | --- | --- | --- |
 | 순서 이동 엔진 | `@dnd-kit/react` ~0.5.0, 키보드(스페이스·화살표·Escape) | `react-native-sortables` ^1.10.1, 길게 눌러 끌기 + 조절 접근성 행동 |
 | 행 작업 | 버튼 상시 노출, `actionsLabel`을 주면 더보기로 접힘 | 밀기로 드러냄 + 행 끝 더보기, `rowId`·`openRowId`·`actionsLabel` 필수 |
-| 카드 크기 | 부모 폭 | 측정한 `width`·`height` 필수 |
 | 축하 위치 | 자체 canvas | 스크롤 밖 화면 오버레이, Skia 필요 |
 | 화면 전환 | 없음(제품 라우터) | `screen-transition`(stable, React Navigation ^7.4.1 + 문서화한 patch) |
 | 제스처 host | — | 화면 루트 `GestureHandlerRootView` |

@@ -45,14 +45,18 @@ function useProgressMotion(fraction) {
     return { driver, drawn: immediate ? fraction : settled };
 }
 const percentRange = ["0%", "100%"];
-export function ProgressBarFill({ fraction, color }) {
+/** Share over which the least width opens: any amount above zero is a round dot, zero draws nothing. */
+const dotShare = 0.001;
+export function ProgressBarFill({ fraction, color, height, radius }) {
     const { driver } = useProgressMotion(fraction);
-    return _jsx(Animated.View, { style: { backgroundColor: color, height: "100%", width: driver.interpolate({ inputRange: [0, 1], outputRange: percentRange }) } });
+    return _jsx(Animated.View, { style: { backgroundColor: color, borderRadius: radius, height: "100%",
+            minWidth: driver.interpolate({ inputRange: [0, dotShare], outputRange: [0, height], extrapolate: "clamp" }), width: driver.interpolate({ inputRange: [0, 1], outputRange: percentRange }) } });
 }
 /** One moving edge runs through the units in order, instead of every changed unit filling at once. */
 export function ProgressSegmentFills({ fraction, count, color, trackColor, height, radius }) {
     const { driver } = useProgressMotion(fraction);
-    return Array.from({ length: count }, (_, index) => (_jsx(View, { style: { flex: 1, height, borderRadius: radius, overflow: "hidden", backgroundColor: trackColor }, children: _jsx(Animated.View, { style: { height: "100%", backgroundColor: color, width: driver.interpolate({ inputRange: [index / count, (index + 1) / count], outputRange: percentRange, extrapolate: "clamp" }) } }) }, index)));
+    return Array.from({ length: count }, (_, index) => (_jsx(View, { style: { flex: 1, height, borderRadius: radius, overflow: "hidden", backgroundColor: trackColor }, children: _jsx(Animated.View, { style: { height: "100%", backgroundColor: color, borderRadius: radius,
+                minWidth: driver.interpolate({ inputRange: [index / count, index / count + dotShare], outputRange: [0, height], extrapolate: "clamp" }), width: driver.interpolate({ inputRange: [index / count, (index + 1) / count], outputRange: percentRange, extrapolate: "clamp" }) } }) }, index)));
 }
 export function ProgressRingFill({ fraction, ...ring }) {
     const { driver, drawn } = useProgressMotion(fraction);

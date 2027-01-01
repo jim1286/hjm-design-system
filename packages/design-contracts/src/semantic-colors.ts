@@ -1,6 +1,6 @@
 import { stateLayer } from "./foundations.js";
 import { accentTint } from "./colors.js";
-import { accentColor, themeColor } from "./color-references.js";
+import { accentColor, statusSurface, themeColor } from "./color-references.js";
 
 /** Outline of a secondary control: the control outline at half strength, so only the main action reads strong. */
 export const quietBorder = { color: themeColor("borderControl"), opacity: 0.5 } as const;
@@ -26,11 +26,13 @@ export const semanticColors = {
      */
     placeholder: themeColor("text", 0.12),
   },
-  // 2026-10-23: a neutral selection must not recolor brand surfaces or primary actions.
+  // 2027-01-01 user decision: what is chosen carries a pale brand tint with brand ink. The neutral grey of 2026-10-23
+  // looked switched off beside white surfaces. Primary actions keep the solid brand fill, so the two stay apart. Chips and
+  // pills own their plates (`chipRecipe.states`): tinted at rest, solid when chosen, by the later decision of the same day.
   selection: {
     background: themeColor("surfaceSelected"),
-    content: themeColor("text"),
-    border: themeColor("borderControl"),
+    content: themeColor("contentBrand"),
+    border: themeColor("contentBrand", 0.35),
   },
   content: {
     primary: themeColor("text"),
@@ -45,6 +47,8 @@ export const semanticColors = {
     statusInverse: themeColor("onStatusFill"),
   },
   border: {
+    /** No visible line, but the frame keeps its width, so nothing moves and forced-colors can still draw it. */
+    none: themeColor("border", 0),
     subtle: themeColor("border", 0.7),
     default: themeColor("border"),
     /** Resting outline of an interactive control. */
@@ -73,35 +77,36 @@ export const semanticColors = {
       content: themeColor("onDanger"),
     },
   },
+  // Grounds are owned hues, not a tenth of the dark ink, which came out as mud (2027-01-01, status-surface.ts).
   feedback: {
     info: {
       foreground: accentColor("info"),
-      background: accentColor("info", accentTint.weak),
-      badgeBackground: accentColor("info", accentTint.weak),
+      background: statusSurface("info"),
+      badgeBackground: statusSurface("info"),
       border: accentColor("info", accentTint.border),
     },
     success: {
       foreground: accentColor("success"),
-      background: accentColor("success", accentTint.weak),
-      badgeBackground: accentColor("success", accentTint.weak),
+      background: statusSurface("success"),
+      badgeBackground: statusSurface("success"),
       border: accentColor("success", accentTint.border),
     },
     warning: {
       foreground: accentColor("warning"),
-      background: accentColor("warning", accentTint.weak),
-      badgeBackground: accentColor("warning", accentTint.weak),
+      background: statusSurface("warning"),
+      badgeBackground: statusSurface("warning"),
       border: accentColor("warning", accentTint.border),
     },
     attention: {
       foreground: accentColor("attention"),
-      background: accentColor("attention", accentTint.weak),
-      badgeBackground: accentColor("attention", accentTint.weak),
+      background: statusSurface("attention"),
+      badgeBackground: statusSurface("attention"),
       border: accentColor("attention", accentTint.border),
     },
     danger: {
       foreground: themeColor("danger"),
-      background: themeColor("danger", accentTint.weak),
-      badgeBackground: themeColor("danger", accentTint.weak),
+      background: statusSurface("danger"),
+      badgeBackground: statusSurface("danger"),
       border: themeColor("danger", accentTint.border),
     },
   },

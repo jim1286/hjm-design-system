@@ -3,11 +3,15 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useCompositionAction } from "./internal/use-composition-action.js";
 import { assertDistinctIds, changeColumnSettings, collectionEditingRecipe, focusAfterRemoval, recoverableFilters, snapshotSelection, type ColumnSetting, type FilterRecoveryOption, type FocusTarget, type SelectionAction } from "@hjmds/design-contracts/collection-editing";
+import { FunnelX } from "lucide";
 import { Button, IconButton } from "./actions.js";
+import { EmptyState } from "./feedback.js";
+import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { Icon } from "./supplemental-display.js";
 import { TextField } from "./forms.js";
 import { Checkbox } from "./selection.js";
 import { Stack, Text } from "./layout.js";
+import { ActionRow } from "./internal/action-row.js";
 import { FieldGroup, type FieldGroupBinding, type FieldGroupProps } from "./field-group.js";
 
 
@@ -61,8 +65,8 @@ function InlineEditBody(props: InlineEditProps) {
             if (event.nativeEvent.isComposing || event.keyCode === 229) return;
             if (event.key === "Enter") { event.preventDefault(); void save(); }
           }} />
-        <Stack axis="inline" gap="xs" wrap><Button tone="ghost" disabled={action.pending} onClick={close}>{props.cancelLabel}</Button>
-          <Button loading={action.pending} disabled={props.disabled === true || !!error} onClick={() => void save()}>{props.saveLabel}</Button></Stack>
+        <ActionRow capped><Button tone="secondary" disabled={action.pending} onClick={close}>{props.cancelLabel}</Button>
+          <Button loading={action.pending} disabled={props.disabled === true || !!error} onClick={() => void save()}>{props.saveLabel}</Button></ActionRow>
         {action.failed ? <ErrorMessage>{props.errorLabel}</ErrorMessage> : null}
       </Stack>}
   </div>;
@@ -90,8 +94,9 @@ export function RepeatableFieldGroup({ renderField, addLabel, removeLabel, minFi
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   return <Stack gap={collectionEditingRecipe.gap}>
     {/* Remove is a row tool: a trash IconButton at the field's end whose label names the row (icon-button.md), not a
-        full-width ghost text button under the field (2026-10-17 review). End-aligned so it sits beside the input. */}
-    <FieldGroup {...props} renderField={binding => <Stack axis="inline" gap="xs" align="end">
+        full-width ghost text button under the field (2026-10-17 review). Centred on the field, whose label is inside the frame
+        (fieldRecipe.inside); the error is below the row. */}
+    <FieldGroup {...props} renderField={binding => <Stack axis="inline" gap="xs" align="center">
       <div style={{ flex: 1, minInlineSize: 0 }}>{renderField({ ...binding, focusRef: target => { if (target) targets.current.set(binding.id, target); else targets.current.delete(binding.id); } })}</div>
       <IconButton label={removeLabel(binding.id)} tone="ghost" edge="end" disabled={binding.controlProps.disabled || fields.length <= minFields || isRemoveDisabled?.(binding.id) === true} onClick={binding.guardChange(() => {
         const current = policy.current;
@@ -145,12 +150,11 @@ export type FilterRecoveryProps = Readonly<{
 export function FilterRecovery(props: FilterRecoveryProps) {
   const action = useCompositionAction(props.disabled), options = recoverableFilters(props.options);
   // Fills the result area its host gives it (flex parent) and centers there, like Native.
-  return <div role="group" aria-label={props.title} style={{ display: "grid", placeItems: "center", flexGrow: 1, textAlign: "center" }}><Stack gap="sm" align="center">
-    <Text emphasis="strong">{props.title}</Text>{props.description ? <Text tone="muted">{props.description}</Text> : null}
-    <Stack gap="xs">{options.map(option => <Button key={option.id} tone="secondary" loading={action.active === option.id} disabled={props.disabled === true || (action.pending && action.active !== option.id)}
+  return <div role="group" aria-label={props.title} style={{ display: "flex", flexDirection: "column", justifyContent: "center", flexGrow: 1 }}><EmptyState density="compact" icon={<LucideGlyph node={FunnelX} />}
+    title={props.title} {...(props.description ? { description: props.description } : {})} action={<Stack gap="sm" align="center"><Stack gap="xs">{options.map(option => <Button key={option.id} tone="secondary" loading={action.active === option.id} disabled={props.disabled === true || (action.pending && action.active !== option.id)}
       onClick={() => { if (!props.disabled) void action.run(option.id, () => props.onApply(option.id)); }}>{props.optionLabel(option)}</Button>)}</Stack>
     {action.failed ? <ErrorMessage>{props.errorLabel}</ErrorMessage> : null}
-  </Stack></div>;
+  </Stack>} /></div>;
 }
 
 export type TableColumnSettingsProps = Readonly<{

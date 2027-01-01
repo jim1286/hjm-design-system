@@ -50,7 +50,7 @@ function OverlayInsetPreview() {
   const [selected, setSelected] = useState<string>(prominentDestinationExample.initial);
   return <View style={{ flex: 1 }}>
     <BottomNavigationInsetProvider>
-      <ScreenLayout title={overlayInsetExample.title}>
+      <ScreenLayout title={overlayInsetExample.title} navigationKey={prominentDestinationExample.initial}>
         <Stack gap="sm">
           {Array.from({ length: overlayInsetExample.count }, (_, index) => <Text key={index}>{overlayInsetExample.row(index + 1)}</Text>)}
           <Text tone="muted">{overlayInsetExample.last}</Text>

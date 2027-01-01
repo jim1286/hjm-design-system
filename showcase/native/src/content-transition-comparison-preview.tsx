@@ -9,15 +9,14 @@ import { Tabs, TabPanel } from "@hjmds/react-native/navigation";
 import { ContentTransition } from "@hjmds/react-native/content-transition";
 import { OnboardingScreen } from "@hjmds/react-native/screen-flows";
 import { Notice } from "@hjmds/react-native/feedback";
-import { hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
 import { PreviewTools, PreviewToolButton } from "./preview-tools";
-import { profileOptions } from "../../shared/design-profile";
+import { ProductDesignControl, useProductDesign } from "./product-design";
 import { transitionOptions, transitionSections, transitionCopy as copy, type TransitionChoice, type ContentTransitionComparisonProps } from "../../shared/content-transition-comparison";
 import { ScrollView, View } from "react-native";
 
 export function ContentTransitionComparison({ mode = "tabs" }: ContentTransitionComparisonProps) {
   const id = useId();
-  const [profileId, setProfileId] = useState<string>(profileOptions[0].id);
+  const { product, setProduct, design } = useProductDesign();
   const [choice, setChoice] = useState<TransitionChoice>("profile");
   const [selected, setSelected] = useState<string>("plan");
   const [index, setIndex] = useState(0);
@@ -29,7 +28,6 @@ export function ContentTransitionComparison({ mode = "tabs" }: ContentTransition
   const [done, setDone] = useState(false);
   // Confirmation is a snapshot; switching to tabs may still edit the current draft.
   const [confirmed, setConfirmed] = useState("");
-  const profile = profileOptions.find(option => option.id === profileId) ?? profileOptions[0];
   const transitionProps = choice === "none" ? { motion: "none" as const }
     : choice === "profile" ? {} : { preset: choice };
   const field = <TextField label={copy.draft} value={draft} onValueChange={setDraft} />;
@@ -53,12 +51,12 @@ export function ContentTransitionComparison({ mode = "tabs" }: ContentTransition
     progressLabel={(current, total) => `${current} / ${total}`} />;
   // A bounded route plus comparison controls exceeds the canvas. Match the
   // profile study's outer scroll so the route's existing footer stays reachable.
-  return <HjmNativeProvider designProfile={hjmDesignPresets[profile.id]}><ScrollView keyboardShouldPersistTaps="handled"><Stack gap="lg">
+  return <HjmNativeProvider designProfile={design}><ScrollView keyboardShouldPersistTaps="handled"><Stack gap="lg">
     <Heading level="level4">{copy.title}</Heading><Text>{copy.intro}</Text>
     {/* 2026-10-17 composition review: the theme and failure toggles are comparison tools, not
-        product actions; one theme out of ten is a single choice, not a "next" button. */}
+        product actions. */}
     <PreviewTools>
-      <SegmentedControl label={copy.theme} presentation="pills" items={profileOptions.map(option => ({ value: option.id, label: option.label }))} value={profile.id} onValueChange={setProfileId} />
+      <ProductDesignControl label={copy.theme} value={product} onChange={setProduct} />
       {mode === "steps" && !done ? <PreviewToolButton selected={failNext} onPress={() => setFailNext(current => !current)}>{failNext ? copy.failArmed : copy.fail}</PreviewToolButton> : null}
     </PreviewTools>
     <Stack gap="xs"><Text variant="label">{copy.appearance}</Text>

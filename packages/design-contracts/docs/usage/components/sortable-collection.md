@@ -96,23 +96,17 @@ import { SortableCollection } from "@hjmds/react-native/sortable";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 핸들 터치 영역 44×44(Web 핸들 버튼, Native 핸들 줄 최소 높이 44). 이동 버튼은 ghost [Button](button.md) 기본 크기 | Web·Native `sortable.tsx` |
-| 간격 | Web 행 위아래 `spacing.xs` 8, 핸들–내용 `spacing.sm` 12, 버튼 사이 `spacing.xs` 8. Native 행 안쪽 `spacing.xs` 8, 세로 간격 `spacing.xs` 8, 버튼 사이 `spacing.xs` 8 | Web·Native `sortable.tsx` |
-| 순서·정렬 | 본문의 세로 목록 자리에 한 열. Web 행: [⠿ 핸들][`renderItem` 내용] 아래 줄에 [앞으로][뒤로]. Native 행: `[⠿ + label]`(끌기 핸들) → `renderItem` → [앞으로][뒤로]. Native는 핸들 줄에 `label`을 보여 주므로 `renderItem`에서 같은 이름을 반복하지 않는다. 행에 다른 행동 버튼을 추가하지 않는다 | Web·Native `sortable.tsx` |
+| 크기 | 핸들 터치 영역 44×44, 이동 버튼은 ghost [IconButton](icon-button.md) | Web·Native `sortable.tsx` |
+| 간격 | 행 위아래 `spacing.xs` 8, 핸들·내용·버튼 사이 `spacing.sm` 12, 이동 버튼 둘 사이 `spacing.xs` 8 | Web·Native `sortable.tsx` |
+| 순서·정렬 | 세로 목록 한 열. 행은 `[핸들][renderItem 내용][위/아래 버튼]` 한 줄이고 버튼은 끝에 세로로 쌓는다. Native `handle`은 `[내용][핸들]` | Web·Native `sortable.tsx` |
 | 고정·스크롤 | 목록 자체는 스크롤하지 않는다. 부모 스크롤 안에 두고, 고정 저장 버튼이 필요하면 [BottomCTA](bottom-cta.md) | — |
-| 좁은 폭·큰 글자 | 이동 버튼 줄을 따로 두고 줄바꿈(`flexWrap`)해 좁은 폭·200% 글자에서도 라벨을 읽게 한다 | Web `sortable.tsx` 주석 |
+| 들린 행 | 1.03배로 커지고 다른 행은 그대로 불투명하다. 집기 120ms, 놓기 200ms, 이웃 이동 200ms | `sortableRecipe` |
 
-```text
-Web 행                                   Native 행
-┌────────────────────────────────────┐   ┌────────────────────────────┐
-│ [⠿] renderItem(item)               │   │ ⠿ label          (≥ 44)    │
-│ [앞으로] [뒤로]                     │   │ renderItem(item)           │
-└────────────────────────────────────┘   │ [앞으로] [뒤로]             │
-                                         └────────────────────────────┘
-```
+이웃 이동 시간은 `react-native-sortables`가 정하므로 Native `SortableCollection`만 라이브러리 기본값을 따른다.
 
 ## 꼭 지킬 것
 
+- Native는 행을 집을 때와 자리가 바뀔 때마다 [Provider `haptics`](design-system-provider.md#진동-연결-native)로 `selection`을 울린다.
 - `items`는 고유하고 비지 않은 `id`와 번역된 `label`을 가져야 한다. 어기거나 `label`이 비면 `TypeError`를 던진다.
 - `onCommit`이 받은 `ReorderIntent.orderedIds`로 제품 상태를 갱신해야 화면 순서가 바뀐다. 저장·실패 시 되돌리기는 제품 소유다.
 - `item.disabled`인 항목은 그 자리에 고정된다. 그 항목을 가로지르는 이동은 거절된다.
@@ -126,7 +120,7 @@ Web 행                                   Native 행
 | 엔진 | `@dnd-kit` | `react-native-sortables` 1열 Grid |
 | `active` prop | 없음 | 있음. 탭 이동 뒤에도 마운트가 남는 화면은 route focus를 넘긴다 |
 | 이동 알림 | `role="status"` 영역에 `position` 문구 | `announceForAccessibility` |
-| reduced motion | 전환 애니메이션만 끈다 | 드래그 자체를 끈다(버튼·접근성 action으로만 이동) |
+| reduced motion | 커짐·이동 애니메이션만 끈다 | 드래그 자체를 끈다(버튼·접근성 action으로만 이동) |
 | 앱 백그라운드 전환 | 해당 없음 | 드래그 취소(`onCancel`) 후 엔진 상태 초기화 |
 
 ## 함정

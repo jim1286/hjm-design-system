@@ -4,8 +4,9 @@ import { createElement, type Context, type ReactNode } from "react";
 import { ButtonSizeContext } from "./button-size.js";
 import { CalendarHeaderEndContext } from "./calendar-header.js";
 import { CalendarPaintContext } from "./calendar-paint.js";
+import { NavigationReselectContext } from "./navigation-reselect.js";
 import { ScreenFooterContext } from "./screen-footer.js";
-import { AuthScreenHeroContext, AuthScreenTitledContext, BottomNavigationInsetContext, BottomNavigationInsetReporterContext, FieldDisabledOpacityContext, MediaAlbumPageContext, ProfileEditContext } from "./slot-contexts.js";
+import { AuthScreenHeroContext, AuthScreenTitledContext, BottomNavigationInsetContext, BottomNavigationInsetReporterContext, FieldDisabledOpacityContext, FieldLabelPlacementContext, MediaAlbumPageContext, PortraitSizeContext, ProfileEditContext } from "./slot-contexts.js";
 import { SurfaceFrameContext } from "./surface-frame.js";
 
 type Cut = (children: ReactNode) => ReactNode;
@@ -20,9 +21,9 @@ const cut = <T,>(Target: Context<T>, value: T): Cut => children => createElement
  */
 const cuts: readonly Cut[] = [
   cut(SurfaceFrameContext, null), cut(ScreenFooterContext, null), cut(ButtonSizeContext, null),
-  cut(FieldDisabledOpacityContext, undefined), cut(CalendarPaintContext, null), cut(CalendarHeaderEndContext, null),
-  cut(MediaAlbumPageContext, null), cut(ProfileEditContext, undefined), cut(AuthScreenHeroContext, {}), cut(AuthScreenTitledContext, false),
-  cut(BottomNavigationInsetContext, 0), cut(BottomNavigationInsetReporterContext, null),
+  cut(FieldDisabledOpacityContext, undefined), cut(FieldLabelPlacementContext, undefined), cut(CalendarPaintContext, null), cut(CalendarHeaderEndContext, null),
+  cut(MediaAlbumPageContext, null), cut(ProfileEditContext, undefined), cut(PortraitSizeContext, null), cut(AuthScreenHeroContext, {}), cut(AuthScreenTitledContext, false),
+  cut(BottomNavigationInsetContext, 0), cut(BottomNavigationInsetReporterContext, null), cut(NavigationReselectContext, null),
 ];
 
 /**

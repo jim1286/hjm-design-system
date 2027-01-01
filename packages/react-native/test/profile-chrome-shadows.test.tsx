@@ -1,7 +1,7 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Pressable, View } from "react-native";
 import { expect, it, vi } from "vitest";
-import { defineHjmDesignProfile, hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
+import { flatProduct, roundProduct } from "./fixtures/product-profile.js";
 import { bottomNavigationRecipe } from "@hjmds/design-contracts/recipes";
 import { HjmNativeProvider } from "../src/provider.js";
 import { BottomCTA } from "../src/actions.js";
@@ -10,11 +10,10 @@ import { BottomNavigation } from "../src/navigation.js";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const flatten = (style: unknown): Record<string, unknown> => Array.isArray(style) ? Object.assign({}, ...style.map(flatten)) : style && typeof style === "object" ? { ...style } : {};
 it("uses profile floating strength for navigation and none under the footer while retaining route/action ownership", () => {
-  const custom = defineHjmDesignProfile({ extends: "paper", tokens: { shadow: { floating: { color: "#123456", opacity: 0.21, radius: 19, offsetY: 7 } } } });
   const onPress = vi.fn(), onActivate = vi.fn(); let tree!: ReactTestRenderer;
   const descriptor = { accessibilityLabel: "메뉴", selectedKey: "home", items: [{ id: "home", label: "홈", icon: { name: "home" } }, { id: "saved", label: "보관함", icon: { name: "saved" } }] };
   try {
-    for (const profile of [undefined, ...Object.values(hjmDesignPresets), custom]) {
+    for (const profile of [undefined, roundProduct, flatProduct]) {
       for (const presentation of ["bar", "floating", "capsule"] as const) {
         const content = <HjmNativeProvider theme="dark" direction="rtl" textScale={1} reducedMotion {...(profile ? { designProfile: profile } : {})}>
           <BottomCTA accessibilityLabel="저장 행동" safeAreaBottom={24} primaryAction={{ label: "저장", onPress }} />

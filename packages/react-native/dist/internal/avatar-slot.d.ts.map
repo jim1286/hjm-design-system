@@ -1,1 +1,1 @@
-{"version":3,"file":"avatar-slot.d.ts","sourceRoot":"","sources":["../../src/internal/avatar-slot.ts"],"names":[],"mappings":"AAEA;;;GAGG;AACH,eAAO,MAAM,iBAAiB,wCAAqC,CAAC"}
+{"version":3,"file":"avatar-slot.d.ts","sourceRoot":"","sources":["../../src/internal/avatar-slot.ts"],"names":[],"mappings":"AAEA;;;GAGG;AACH,eAAO,MAAM,iBAAiB,wCAAqC,CAAC;AAEpE;;;GAGG;AACH,eAAO,MAAM,mBAAmB,wCAAqC,CAAC;AAEtE;;;GAGG;AACH,eAAO,MAAM,oBAAoB,wCAAqC,CAAC"}

@@ -8,7 +8,7 @@ import { SegmentedControl } from '@hjmds/react-native/inputs';
 import { CodeBlock } from '@hjmds/react-native/code-block';
 import { CommandRecordsPreview } from '../../../showcase/native/src/command-records-preview';
 import { commandRecords, commandCopy as copy } from '../../../showcase/shared/command-records';
-import { profileCopy, profileOptions } from '../../../showcase/shared/design-profile';
+import { profileCopy } from '../../../showcase/shared/design-profile';
 let tree: ReactTestRenderer;
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(() => { act(() => tree?.unmount()); });
@@ -17,7 +17,7 @@ const button = (label: string) => tree.root.findAllByType(Button).find(node => n
 const press = (label: string) => act(() => button(label).props.onPress());
 const code = () => tree.root.findByType(CodeBlock);
 const display = () => tree.root.findAllByType(SegmentedControl).find(node => node.props.label === copy.display)!;
-const nextTheme = () => act(() => { const control = tree.root.findAllByType(SegmentedControl).find(node => node.props.label === profileCopy.choose)!; const index = profileOptions.findIndex(option => option.id === control.props.value); control.props.onValueChange(profileOptions[(index + 1) % profileOptions.length]!.id); });
+const nextTheme = () => act(() => { const control = tree.root.findAllByType(SegmentedControl).find(node => node.props.label === profileCopy.choose)!; control.props.onValueChange(control.props.value === "default" ? "field-notes" : "default"); });
 
 it('keeps native record ownership and exact selectable content across tabs, display and profile changes', async () => {
   await render(); const original = code();

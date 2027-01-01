@@ -1,6 +1,7 @@
 import type { HjmDesignProfile } from "@hjmds/design-contracts/design-profile";
 import { type ProviderBrandPaletteMode, type DesignSystemDirection, type DesignSystemDensity, type DesignSystemProviderValue, type DesignSystemTextScale, type ResolveDesignSystemEnvironmentOptions } from "@hjmds/design-contracts/components/design-system-provider";
 import type { ThemePreference } from "@hjmds/design-contracts/colors";
+import type { HapticIntent } from "@hjmds/design-contracts/components/native-platform";
 import { spacing } from "@hjmds/design-contracts/foundations";
 import { type ReactNode } from "react";
 import type { NativeTextScaling } from "./internal/styles.js";
@@ -110,8 +111,15 @@ export type HjmNativeProviderProps = Readonly<{
      * Nested providers inherit it. Android number keyboards carry their own done key; Web is unaffected.
      */
     keyboardDoneLabel?: string;
+    /**
+     * Plays a haptic (the product injects expo-haptics) when a person changes a Switch, Checkbox, Chip, SegmentedControl,
+     * NumberField or liked heart, arms a row swipe, moves a sortable row, holds a menu open, or a Button confirms its
+     * completion. Without it nothing is played. Nested providers inherit the nearest one, and a new function on every
+     * render re-renders nothing. A product drops its own call on the same controls, or they play twice.
+     */
+    haptics?: (intent: HapticIntent) => void;
 }> & (HjmNativeProviderEnvironmentProps | HjmNativeProviderValueProps);
-export declare function HjmNativeProvider({ children, theme, direction, textScale, reducedMotion, minimumVisualTarget, density, brandPalette: suppliedBrandPalette, brandPaletteMode, designProfile: suppliedDesignProfile, value: suppliedValue, safeAreaInsets: suppliedInsets, surfaceEffects: suppliedSurfaceEffects, fonts: suppliedFonts, keyboardDoneLabel: suppliedKeyboardDoneLabel, }: HjmNativeProviderProps): import("react").JSX.Element;
+export declare function HjmNativeProvider({ children, theme, direction, textScale, reducedMotion, minimumVisualTarget, density, brandPalette: suppliedBrandPalette, brandPaletteMode, designProfile: suppliedDesignProfile, value: suppliedValue, safeAreaInsets: suppliedInsets, surfaceEffects: suppliedSurfaceEffects, fonts: suppliedFonts, keyboardDoneLabel: suppliedKeyboardDoneLabel, haptics: suppliedHaptics, }: HjmNativeProviderProps): import("react").JSX.Element;
 export declare function useHjmNativeTheme(): HjmNativeTheme;
 /** Insets supplied to the nearest HjmNativeProvider; `{}` when the host supplied none. */
 export declare function useHjmNativeSafeAreaInsets(): HjmNativeSafeAreaInsets;

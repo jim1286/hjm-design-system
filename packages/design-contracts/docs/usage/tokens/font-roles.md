@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Web · Native
 - 적용: 1.16.0
-- 검토일: 2026-10-17
+- 검토일: 2027-01-01
 - 근거: [서체 역할 계약](../../font-roles.md), `src/foundations.ts`, `src/design-profile.ts`, 양 renderer Text/Heading/Provider
 - 스토리북: `배포/토큰/색과 글자/표시·읽기·기술 글자`
 
@@ -49,7 +49,7 @@ import { HjmProvider } from "@hjmds/react/provider";
 import { Heading } from "@hjmds/react/heading";
 import { Text } from "@hjmds/react/layout";
 
-const design = defineHjmDesignProfile({ extends: "paper", tokens: { fontFamily: {
+const design = defineHjmDesignProfile({ tokens: { fontFamily: {
   display: ["ProductDisplay", "serif"], reading: ["ProductReading", "sans-serif"],
 } } });
 <HjmProvider designProfile={design}>
@@ -66,8 +66,8 @@ import { HjmNativeProvider } from "@hjmds/react-native/provider";
 import { Heading } from "@hjmds/react-native/heading";
 import { Text } from "@hjmds/react-native/primitives";
 
-// Product registers these names with its font loader before selecting this profile.
-const design = defineHjmDesignProfile({ extends: "paper", tokens: { fontFamily: {
+// Product registers these names with its font loader before passing this profile.
+const design = defineHjmDesignProfile({ tokens: { fontFamily: {
   display: ["ProductDisplay"], reading: ["ProductReading"],
 } } });
 <HjmNativeProvider designProfile={design}>

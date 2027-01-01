@@ -3,6 +3,9 @@ export {
   resolveButtonColors,
   resolveButtonDepth,
   resolveButtonRadius,
+  resolveDefaultButtonShape,
+  resolveFieldInsideRadius,
+  resolveFieldInsideLabelColor,
   resolveSurfaceEdge,
   fieldRecipe,
   surfaceDefaults,
@@ -28,6 +31,7 @@ export {
   resolveTextDefaultWeight,
   badgeRecipe,
   resolveBadgeCategoryColor,
+  resolveSegmentedThumb,
   validateListRowTrailingAccessory,
   validateListRowCompletion,
   resolveListRowTextSteps,
@@ -164,7 +168,8 @@ export {
 export { breadcrumbRecipe } from "./breadcrumb.js";
 export { aspectRatioRecipe } from "./aspect-ratio.js";
 export { containerRecipe } from "./container.js";
-export { cardRecipe, type CardHeadingLevel, type CardTextSize } from "./card.js";
+export { resolveStatusSurface, statusSurfaceRecipe, type StatusSurfaceTone } from "./status-surface.js";
+export { cardRecipe, resolveCardLift, resolveCardRadius, type CardHeadingLevel, type CardTextSize } from "./card.js";
 export { calendarRecipe } from "./calendar.js";
 export { dateRangeRecipe } from "./date-range.js";
 export { carouselRecipe } from "./carousel.js";

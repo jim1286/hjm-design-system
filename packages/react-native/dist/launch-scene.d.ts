@@ -1,5 +1,7 @@
 import { type ReactNode } from "react";
 import { type SharedValue } from "react-native-reanimated";
+/** A ScriptedScene's helpers, under the names launch pictures already use. */
+export { sceneBump as launchBump, sceneOvershoot as launchOvershoot, sceneSeg as launchPart } from "@hjmds/design-contracts/components/scripted-scene";
 /**
  * The launch animation's shell. The system splash can only be a still picture, so an app keeps it up, draws the same
  * picture here, and this takes over: one clock, a touch to skip, a way out once the app is ready, reduced motion.
@@ -16,12 +18,6 @@ export declare const launchTiming: {
     /** If the first picture never reports back, the system splash still goes away after this long. */
     readonly pictureLimit: 1000;
 };
-/** How far `t` is through `from`..`to`, held to 0..1. */
-export declare function launchPart(t: number, from: number, to: number): number;
-/** Up and back down once over `from`..`to`: 0 at both ends, 1 in the middle. */
-export declare function launchBump(t: number, from: number, to: number): number;
-/** Ease-out that runs a little past 1 and settles back on it. */
-export declare function launchOvershoot(p: number): number;
 /** Whether to leave now: the scene is told (or was touched away) and the app is ready, or time is up. */
 export declare function launchShouldLeave(t: number, ready: boolean, skipped: boolean): boolean;
 export type LaunchClock = Readonly<{

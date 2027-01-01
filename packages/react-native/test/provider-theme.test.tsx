@@ -145,18 +145,18 @@ describe("nested brandPalette scopes", () => {
 });
 
 describe("designProfile inheritance", () => {
-  it("inherits a reference pack through nested providers and keeps brand overrides above it", async () => {
-    const { hjmDesignPresets } = await import("@hjmds/design-contracts/design-profile");
+  it("inherits a product profile through nested providers and keeps brand overrides above it", async () => {
+    const { roundProduct } = await import("./fixtures/product-profile.js");
     const values: HjmNativeTheme[] = [];
     act(() => {
-      renderer = create(<HjmNativeProvider theme="dark" designProfile={hjmDesignPresets.forest} brandPalette={{ dark: { primary: "#123456" } }}>
+      renderer = create(<HjmNativeProvider theme="dark" designProfile={roundProduct} brandPalette={{ dark: { primary: "#123456" } }}>
         <HjmNativeProvider textScale={1.3}><Probe onRender={value => values.push(value)} /></HjmNativeProvider>
       </HjmNativeProvider>);
     });
-    expect(values[0]!.designProfile).toBe(hjmDesignPresets.forest);
-    expect(values[0]!.tokens.radius.lg).toBe(24);
+    expect(values[0]!.designProfile).toBe(roundProduct);
+    expect(values[0]!.tokens.radius.lg).toBe(39);
     expect(values[0]!.colors.primary).toBe("#123456");
-    expect(values[0]!.colors.bg).toBe(hjmDesignPresets.forest.palette.dark.bg);
+    expect(values[0]!.colors.bg).toBe(roundProduct.palette.dark.bg);
     expect(values[0]!.environment.textScale).toBe(1.3);
   });
 });

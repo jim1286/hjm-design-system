@@ -31,7 +31,7 @@ type ActionChipProps = Readonly<{
 }>;
 type SelectionChipProps = Readonly<{
     selectionMode: "single" | "multiple";
-    /** `brand` paints the selected chip with the opaque primary plate; `neutral` (default) uses the shared selection gray. */
+    /** Kept for compatibility: a selected chip is the solid primary plate in both values. */
     selectionTone?: "neutral" | "brand";
     selected: boolean;
     onSelectedChange: (selected: boolean) => void;

@@ -272,7 +272,8 @@ export function ContextMenu<Key extends string = string>({
                     returnFocusRef.current?.focus();
                   }}
                 >
-                  {item.icon ? <span className="hjm-context-menu__icon" aria-hidden="true">{item.icon}</span> : null}
+                  {/* An empty slot keeps the labels on one line when only some items have a glyph. */}
+                  {shown.items.some(({ icon }) => Boolean(icon)) ? <span className="hjm-context-menu__icon" aria-hidden="true">{item.icon}</span> : null}
                   <span className="hjm-context-menu__label">{item.label}</span>
                   {item.shortcut ? <kbd className="hjm-context-menu__shortcut">{item.shortcut}</kbd> : null}
                 </div>

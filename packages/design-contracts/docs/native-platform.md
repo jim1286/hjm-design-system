@@ -33,4 +33,5 @@ React Native 화면이 매번 다시 풀던 두 가지를 계약으로 올렸다
 사용자에게는 진동이 유일한 확인 신호일 수 있다.
 
 **네이티브 모듈은 들이지 않는다.** 실제 진동은 제품이 자기 햅틱 라이브러리로 실행하고,
-HJM은 "울릴지"와 "무슨 뜻인지"만 정한다.
+HJM은 "울릴지"와 "무슨 뜻인지"만 정한다. 제품이 `HjmNativeProvider`의 `haptics`에 함수를 한 번 주면 HJM 컨트롤이
+스스로 부른다([부르는 때](usage/components/design-system-provider.md#진동-연결-native)).

@@ -26,7 +26,10 @@ export type MorphingMenuProps = {
   layoutStyle?: HjmCompositionStyleProp;
 };
 
-/** Action-only morph presentation. Selection/async menus retain the full Menu. */
+/**
+ * Action-only morph presentation. Selection/async menus retain the full Menu.
+ * @deprecated Use `Menu` (2027-01-01): it already grows from the control that opened it, without `bloom-menu`. Kept until the next major.
+ */
 export function MorphingMenu({ label, items, onAction, disabled = false, open: controlled, onOpenChange, layoutStyle }: MorphingMenuProps) {
   const theme = useHjmTheme();
   const [localOpen, setLocalOpen] = useState(false);
@@ -39,15 +42,20 @@ export function MorphingMenu({ label, items, onAction, disabled = false, open: c
   // Bloom needs numeric closed geometry. A hidden HJM secondary Button with the same label measures it, so the
   // morph trigger and the canonical fallback trigger keep one size (2026-10-17 composition review).
   const measure = useRef<HTMLButtonElement>(null);
-  const [buttonSize, setButtonSize] = useState({ width: 160, height: 44 });
+  const [buttonSize, setButtonSize] = useState<Readonly<{ width: number; height: number }>>({ width: 160, height: 44 });
+  const [buttonRadius, setButtonRadius] = useState<number>(radius.md);
   const motionPath = !(theme.environment.reducedMotion || theme.environment.direction === "rtl");
   useLayoutEffect(() => {
     const node = measure.current;
     if (!node) return;
-    const read = () => setButtonSize(current => {
+    const read = () => {
       const width = Math.ceil(node.offsetWidth), height = Math.ceil(node.offsetHeight);
-      return width > 0 && height > 0 && (width !== current.width || height !== current.height) ? { width, height } : current;
-    });
+      if (width <= 0 || height <= 0) return;
+      setButtonSize(current => width !== current.width || height !== current.height ? { width, height } : current);
+      // A capsule is a radius of 999, which Bloom would animate down from: what is drawn is half the height.
+      const corner = Number.parseFloat(getComputedStyle(node).borderTopLeftRadius);
+      if (Number.isFinite(corner)) setButtonRadius(Math.min(corner, height / 2));
+    };
     read();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(read);
@@ -109,7 +117,7 @@ export function MorphingMenu({ label, items, onAction, disabled = false, open: c
     <Button ref={measure} tone="secondary" trailing={chevron} className="hjm-menu-morph__measure" aria-hidden="true" tabIndex={-1} inert>{label}</Button>
     {/* Open toward following content; upstream defaults upward and can cover preceding values. */}
     <Bloom.Root direction="bottom" open={open} onOpenChange={change} modal={false}>
-      <Bloom.Container buttonSize={buttonSize} buttonRadius={radius.md} menuWidth={240} className="hjm-menu-morph__surface">
+      <Bloom.Container buttonSize={buttonSize} buttonRadius={buttonRadius} menuWidth={240} className="hjm-menu-morph__surface">
         <Bloom.Trigger disabled={disabled} className="hjm-menu-morph__trigger"><span className="hjm-button__label">{label}</span>{chevron}</Bloom.Trigger>
         <Bloom.Content>
           {items.map(item => <button type="button" role="menuitem" tabIndex={-1} className="hjm-menu-morph__item" key={item.id} disabled={!open || disabled || (item.disabled ?? false)}

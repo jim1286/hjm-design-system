@@ -49,7 +49,7 @@ Native 화면(ScrollView, 위아래 spacing.lg 20) > Container gutter 16(폭 < 6
 | --- | --- | --- | --- |
 | 바깥 틀 | Web: HJM ScreenLayout의 본문. Native: `ScrollView`(`contentContainerStyle` `flexGrow: 1`) > `Container` | 이 구성은 바깥 폭·여백을 정하지 않는다(Web 스토리는 캔버스 높이를 채운 Stack만 그린다). 본문 높이를 받은 Stack 안에서 EmptyState가 남은 높이를 채운다. Native는 `ScrollView` 안 [Container](../components/container.md)에 두고 Container·Stack도 `flexGrow: 1`로 높이를 잇는다. 입력이 없어 키보드 처리는 없다. 안전 영역은 화면 골격(내비게이션 헤더·탭 바)이 맡는다 | Native ScrollView 위아래 `spacing.lg` 20, Container gutter 폭 600 미만 `compact` 16 · 이상 `regular` 20(`layout.pagePadding`) |
 | 빈 상태 | EmptyState `density="regular"` | 본문의 남은 높이를 채우고 가로·세로 가운데 | 위아래 Web `spacing.xxl` 32 / Native `spacing.xxxl` 40, 좌우 `spacing.xl` 24, 슬롯 사이 `spacing.xs` 8 |
-| 캐릭터 | Web `icon` / Native `illustration` | EmptyState 맨 위 | 96×96(12칸 × `spacing.xs` 8). Native도 그림 노드 자체의 96×96 크기를 사용한다 |
+| 캐릭터 | `illustration` | EmptyState 맨 위 | 96×96(12칸 × `spacing.xs` 8). Native도 그림 노드 자체의 96×96 크기를 사용한다 |
 | 시작 행동 | Button `primary` | EmptyState `action` | 높이 44, 하나만 |
 | 멈춤 제어 | Switch "캐릭터 움직임" | EmptyState 바로 아래, 꽉 찬 폭(`Stack` 기본 `align="stretch"`) | 묶음 사이 `spacing.md` 16 |
 | 상태 문구 | StatusText muted | 맨 아래. Web은 늘 마운트하고 비어 있으면 레이아웃에서 빠진다, Native는 문구가 있을 때만 | `spacing.md` 16 |
@@ -86,7 +86,7 @@ const statusKey = { idle: undefined, started: "records.empty.started", failed: "
 const statusText = statusKey[startState];
 
 <Stack gap="md" layoutStyle={{ flexGrow: 1 }}>{/* 본문 높이를 가진 flex 부모 안에서 채운다 */}
-  <EmptyState icon={<ProductMascot paused={paused} />} title={t("records.empty.title")}
+  <EmptyState illustration={<ProductMascot paused={paused} />} title={t("records.empty.title")}
     description={t("records.empty.description")}
     action={<Button loading={starting} onClick={startRecord}>{t("records.empty.start")}</Button>} />
   <Switch label={t("mascot.motion")} checked={!paused} onCheckedChange={(on) => setPaused(!on)} />
@@ -129,7 +129,7 @@ const gutter = resolveWindowClass(width) === "compact" ? "compact" : "regular";
 
 | 항목 | Web | Native |
 | --- | --- | --- |
-| 그림 슬롯 | `icon` | `illustration`(최소 `glyph.lg` 크기만 보장하고 캐릭터 자체 크기를 존중한다) |
+| 그림 슬롯 | `illustration` | `illustration`(최소 `glyph.lg` 크기만 보장하고 캐릭터 자체 크기를 존중한다) |
 | 세로 여백 | `.hjm-empty-state` `spacing.xxl` 32 | recipe `spacing.xxxl` 40 |
 | 일시정지 감지 | `document.hidden` | `AppState` |
 | 상태 문구 자리 | `StatusText`를 늘 마운트(비면 레이아웃에서 빠짐) | 문구가 있을 때만 마운트 |

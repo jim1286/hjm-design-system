@@ -31,6 +31,8 @@ export declare const ListItemMotionContext: import("react").Context<readonly Rea
 }>[] | null>;
 /** `Field` with an `error` marks the HJM control it wraps, so message and border never disagree. */
 export declare const FieldInvalidContext: import("react").Context<boolean>;
+/** The action slot of a danger Notice: a quiet Button in it takes the danger ink. */
+export declare const DangerActionContext: import("react").Context<boolean>;
 /** A scrollable Sheet body: takes the line of an error that has just come up, to show it (FocusedInputRevealHost.onError). */
 export declare const FieldErrorRevealContext: import("react").Context<((line: unknown) => void) | null>;
 /** Lets a page's status tell its media album frame that the page is not an image yet. */

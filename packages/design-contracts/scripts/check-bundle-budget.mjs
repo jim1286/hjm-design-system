@@ -20,8 +20,8 @@ const budgets = [
   // Finite geometry reuses stable-ID validation and foundations, not Carousel selection.
   // Reviewed 3 pure modules, 13795 raw / 4638 gzip; metadata and renderer edges stay forbidden.
   { exportPath: "./collection-rail", maxModules: 3, maxRawBytes: 13800, maxGzipBytes: 4650, forbiddenModules: metadataModules },
-  // Reference packs reuse contrast/color/effect validation including the existing noise
-  // raster. Only this opt-in entry reaches the registry; provider imports its type only.
+  // Profile validation reuses contrast/color/effect checks including the existing noise raster; provider imports
+  // its type only. The byte limits predate the removal of the built-in themes (2027-01-01): remeasure on next build.
   { exportPath: "./design-profile", maxModules: 7, maxRawBytes: 36664, maxGzipBytes: 14815, forbiddenModules: metadataModules },
   // Profile layout is pure foundation geometry, with no palette/texture registry edge.
   { exportPath: "./design-profile-layout", maxModules: 2, maxRawBytes: 7961, maxGzipBytes: 2910, forbiddenModules: metadataModules },

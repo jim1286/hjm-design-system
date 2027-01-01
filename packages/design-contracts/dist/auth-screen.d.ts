@@ -109,7 +109,7 @@ export declare const authScreenRecipe: {
     readonly title: {
         readonly fontSize: 24;
         readonly lineHeight: 32;
-        readonly fontWeight: "500";
+        readonly fontWeight: "600";
         readonly letterSpacing: -0.2;
     };
     readonly description: {

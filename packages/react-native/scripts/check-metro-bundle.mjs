@@ -49,11 +49,11 @@ const executableFamilyExports = Object.entries(packageJson.exports)
       // chart, icon-svg, media-transport, toggle-feedback, authoring-tools, data-workflows) belong to the baseline.
       // ./qr-code also needs qrcode-generator; ./sheet-panel requires Gesture Handler, Reanimated and Worklets, like ./sheet-gesture.
       // ./overlay-region needs react-native-teleport (contained overlays, 2026-12-08). ./swipe-deck needs Gesture Handler,
-      // Reanimated and Worklets like ./sheet-panel (HJM extension design §1-2, 2026-12-08). ./launch-scene needs Reanimated and Worklets (2026-12-23).
+      // Reanimated and Worklets like ./sheet-panel (HJM extension design §1-2, 2026-12-08). ./launch-scene needs Reanimated and Worklets (2026-12-23), and so does ./scripted-scene (2027-01-01).
       // The *-core entries need Gesture Handler only (2026-12-25), and so do ./swipe-area, ./drawing-pad, ./cell-trace,
       // ./piece-board, ./pattern-board, ./scratch-reveal and ./touch-picker, whose touch has to beat a scroll view's (internal/owned-touch.tsx,
       // internal/owned-touches.tsx).
-      exportPath !== "." && exportPath !== "./toast-liquid" && !(["./avatar-blobatar", "./avatar-blobatar-motion", "./sortable", "./swipe-actions", "./swipe-actions-core", "./swipe-deck-core", "./sortable-core", "./image-viewer-core", "./swipe-area", "./drawing-pad", "./cell-trace", "./piece-board", "./pattern-board", "./scratch-reveal", "./touch-picker", "./carousel-motion", "./celebration", "./screen-transition", "./qr-code", "./barcode", "./node-diagram", "./scene-backdrop", "./thinking-orb", "./image-viewer", "./keyboard-controller", "./sheet-gesture", "./sheet-panel", "./swipe-deck", "./launch-scene", "./context-menu-native", "./overlay-region"].includes(exportPath)) && typeof target === "string" && target.endsWith(".js"),
+      exportPath !== "." && exportPath !== "./toast-liquid" && !(["./avatar-blobatar", "./avatar-blobatar-motion", "./sortable", "./swipe-actions", "./swipe-actions-core", "./swipe-deck-core", "./sortable-core", "./image-viewer-core", "./swipe-area", "./drawing-pad", "./cell-trace", "./piece-board", "./pattern-board", "./scratch-reveal", "./touch-picker", "./carousel-motion", "./celebration", "./screen-transition", "./qr-code", "./barcode", "./node-diagram", "./scene-backdrop", "./scene-backdrop-core", "./flap-text", "./thinking-orb", "./image-viewer", "./keyboard-controller", "./sheet-gesture", "./sheet-panel", "./swipe-deck", "./launch-scene", "./scripted-scene", "./context-menu-native", "./overlay-region"].includes(exportPath)) && typeof target === "string" && target.endsWith(".js"),
   );
 
 const requiredRendererSources = executableFamilyExports.map(([, target]) =>

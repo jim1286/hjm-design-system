@@ -14,6 +14,7 @@ import {
   type TimerRounding,
   type TimerSnapshot,
 } from "@hjmds/design-contracts/components/timer";
+import { progressRecipe, resolveStatusSurface } from "@hjmds/design-contracts/recipes";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { ProgressRing } from "./internal/progress-ring.js";
 import { useContainerWidth } from "./internal/use-measure-before-paint.js";
@@ -178,7 +179,7 @@ export function TimerDisplay({
         <TimerRing
           size={timerRecipe.ring.sizes[size]}
           strokeWidth={timerRecipe.ring.strokeWidth[size]}
-          trackColor={resolveColorReference(timerRecipe.ring.track, palette)}
+          trackColor={resolveStatusSurface(progressRecipe.trackSurfaces[ringTone], environment.theme, palette)}
           color={resolveColorReference(timerRecipe.ring.tones[ringTone], palette)}
           snapshot={snapshot}
           durationMs={durationMs}

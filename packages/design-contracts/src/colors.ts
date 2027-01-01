@@ -48,7 +48,7 @@ const light = {
   surface: "#ffffff",
   surfaceAlt: "#ebeef2",
   surfaceAccent: "#c9e2ff",
-  surfaceSelected: "#f0f1f3",
+  surfaceSelected: "#e8f3fd",
   border: "#e5e8eb",
   // The lightest step that still reaches 3:1 on white (3.04). It was #6b7684 (4.62), and controls outlined that
   // strongly covered the screen with lines (2026-12-23).
@@ -75,7 +75,7 @@ const dark = {
   surface: "#161b22",
   surfaceAlt: "#1e232a",
   surfaceAccent: "#224159",
-  surfaceSelected: "#30343b",
+  surfaceSelected: "#163247",
   border: "#3a434f",
   borderControl: "#6b7684",
   text: "#f3f5f7",

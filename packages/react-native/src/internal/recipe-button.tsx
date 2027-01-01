@@ -11,8 +11,9 @@ import {
   resolveButtonEdgeOverhang,
   resolveButtonLabelLines,
   resolveButtonRadius,
+  resolveDefaultButtonShape,
 } from "@hjmds/design-contracts/recipes/base";
-import { Children, forwardRef, useEffect, useState, type ReactNode } from "react";
+import { Children, forwardRef, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -29,15 +30,22 @@ import Check from "lucide-react-native/icons/check";
 import { Text } from "../primitives.js";
 import { GlyphAppearanceProvider, IconInkProvider } from "./glyph-appearance.js";
 import { useHjmNativeTheme } from "../provider.js";
+import { useHaptics } from "./haptics.js";
 import { LucideGlyph } from "./lucide-glyph.js";
 import { PressableSurface, resolvePressTarget } from "./pressable-surface.js";
 import { SwapLayer } from "./swap-layer.js";
 
 import type { ButtonProps } from "../actions.js";
 import { settleValue } from "./settle-value.js";
+import { DangerActionContext } from "./slot-contexts.js";
 // Only HJM recipe compositions may override painting; package exports hide this module from products.
 type RecipeButtonProps = ButtonProps &
-  Readonly<{ style?: StyleProp<ViewStyle>; labelStyle?: StyleProp<TextStyle> }>;
+  Readonly<{
+    style?: StyleProp<ViewStyle>;
+    labelStyle?: StyleProp<TextStyle>;
+    /** Which half of a joined control this is: the corners toward the other half are square. */
+    half?: "start" | "end";
+  }>;
 // React Native cannot render a raw string outside <Text>. JSX such as `{count} shared` or
 // `Filter{suffix}` produces an array of strings/numbers, which the single-string check used to miss,
 // so the label rendered bare inside Pressable and crashed ("Text strings must be rendered within a
@@ -78,6 +86,7 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
       layoutStyle,
       style,
       labelStyle,
+      half,
 
       renderLoadingIndicator,
       accessibilityLabel,
@@ -91,7 +100,7 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
     ref,
   ) {
     const { colors, environment, tokens, textScaling, designProfile } = useHjmNativeTheme();
-    const shape = suppliedShape ?? designProfile?.controls?.button?.shape ?? buttonRecipe.defaults.shape;
+    const shape = suppliedShape ?? designProfile?.controls?.button?.shape ?? resolveDefaultButtonShape(tokens.radius);
     const appearance = suppliedAppearance ?? designProfile?.controls?.button?.appearance ?? buttonRecipe.defaults.appearance;
     const depth = resolveButtonDepth(appearance, tone, size);
     const sideColor = tone === "secondary" ? colors.borderControl : tone === "outline" ? colors.border : tone === "danger" ? colors.dangerFill : colors.primary;
@@ -114,6 +123,12 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
       throw new TypeError("Button completion requires a nonempty label, a boolean confirmed value and text-only children");
     }
     const completed = completion?.confirmed === true && !loading;
+    const haptics = useHaptics();
+    const wasCompleted = useRef(completed);
+    useEffect(() => {
+      if (completed && !wasCompleted.current) haptics("success");
+      wasCompleted.current = completed;
+    }, [completed, haptics]);
     const announcedContent = loading && loadingLabel !== undefined ? loadingLabel : completed ? completion.label : content;
     if (content === undefined || content === null || content === false) {
       throw new TypeError("Button requires children");
@@ -121,9 +136,19 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
     const toneContract = buttonRecipe.tones[tone];
     const edgeOverhang = edge === undefined ? 0 : resolveButtonEdgeOverhang(tone, size);
     const sizeContract = buttonRecipe.sizes[size];
-    const paint = resolveButtonColors(tone, colors, environment.theme, selected === true);
+    const inDangerAction = useContext(DangerActionContext);
+    const ownPaint = resolveButtonColors(tone, colors, environment.theme, selected === true);
+    // On a danger Notice brand or grey copy reads as a stray link, and a weak tint does not show, so that one takes the
+    // page's plate.
+    const paint = inDangerAction && (tone === "ghost" || tone === "weak" || tone === "link")
+      ? { ...ownPaint, content: colors.danger, background: tone === "weak" ? colors.surface : ownPaint.background }
+      : ownPaint;
     const contentColor = paint.content;
-    const radius = resolveButtonRadius(shape, size, tokens.radius);
+    const corners: ViewStyle = {
+      borderRadius: resolveButtonRadius(shape, size, tokens.radius),
+      ...(half === "start" ? { borderTopEndRadius: 0, borderBottomEndRadius: 0 } : {}),
+      ...(half === "end" ? { borderTopStartRadius: 0, borderBottomStartRadius: 0 } : {}),
+    };
     const paddingHorizontal = toneContract.paddingHorizontal ?? sizeContract.paddingHorizontal;
     const visibleHeight = visibleControlHeight(
       sizeContract.height,
@@ -190,7 +215,7 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
       alignItems: "center",
       backgroundColor: paint.background ?? "transparent",
       borderColor: paint.border ?? "transparent",
-      borderRadius: radius,
+      ...corners,
       borderWidth: buttonRecipe.frameBorderWidth,
       direction: environment.direction,
       flexDirection: "row",
@@ -221,7 +246,7 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
           ...accessibilityState,
           ...(selected === undefined ? {} : { selected }),
           disabled: disabled || loading,
-          busy: loading,
+          busy: loading || accessibilityState?.busy === true,
         }}
         disabled={unavailable}
         hitSlop={
@@ -233,7 +258,7 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
         onPress={loading ? () => undefined : onPress}
         onLongPress={loading ? () => undefined : onLongPress}
         style={({ pressed }) => depth > 0 ? [
-          { paddingBottom: depth, backgroundColor: sideColor, borderRadius: radius, opacity: inactive ? buttonRecipe.opacity.disabled : 1, ...widthStyle }, style,
+          { paddingBottom: depth, backgroundColor: sideColor, ...corners, opacity: inactive ? buttonRecipe.opacity.disabled : 1, ...widthStyle }, style,
         ] : [
           faceStyle,
           {
@@ -247,8 +272,9 @@ export const RecipeButton: ReturnType<typeof forwardRef<ComponentRef<typeof Nati
         ]}
       >
         {depth > 0 ? <>
-          <View pointerEvents="none" style={{ position: "absolute", inset: 0, borderRadius: radius, backgroundColor: "#000000", opacity: buttonRecipe.raised.sideShade }} />
-          <Animated.View style={[faceStyle, { transform: [{ translateY: pressOffset }] }]}>{slots}</Animated.View>
+          <View pointerEvents="none" style={{ position: "absolute", inset: 0, ...corners, backgroundColor: "#000000", opacity: buttonRecipe.raised.sideShade }} />
+          {/* Fills a button stretched to its neighbour's height (a two-line label beside it). */}
+          <Animated.View style={[faceStyle, { flexGrow: 1, transform: [{ translateY: pressOffset }] }]}>{slots}</Animated.View>
         </> : slots}
       </PressableSurface>
     );

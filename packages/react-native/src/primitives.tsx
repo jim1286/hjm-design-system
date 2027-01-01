@@ -61,6 +61,9 @@ import {
 import { FilledSlotContext } from "./internal/filled-slot.js";
 import { drawsSurfaceEdge, FrameContentContext, OpenGroundContext, resolveFrameContent, shadowSeparates, SurfaceFrameContext } from "./internal/surface-frame.js";
 import { RaisedSurfaceContext } from "./internal/raised-surface.js";
+import { SurfaceFillContext } from "./internal/surface-fill.js";
+import { resolveNativeCardLift } from "./internal/card-lift.js";
+import { resolveCardRadius } from "@hjmds/design-contracts/components/card";
 import { GridCellWidthContext, useContainerWidth } from "./internal/use-measure-before-paint.js";
 import {
   Children,
@@ -318,7 +321,7 @@ export type SurfaceProps = Omit<ViewProps, "style"> &
   Readonly<{
     tone?: SurfaceTone;
     padding?: SurfacePadding;
-    /** Omitted, the tone's radius (`surfaceRecipe[tone].radius`: `filled` xl, the others lg). */
+    /** Omitted, the card corner (`cardRecipe.corner`) for every tone. */
     radius?: SurfaceRadius;
     bordered?: boolean;
     /**
@@ -346,7 +349,8 @@ export function Surface({
   ...props
 }: SurfaceProps) {
   if (elevation !== undefined) validateElevationStep(elevation, "Surface");
-  const { colors, tokens, designProfile, environment, surfaceEffects, reducedTransparency, surfaceMaterial: material } = useHjmNativeTheme();
+  const theme = useHjmNativeTheme();
+  const { colors, tokens, designProfile, environment, surfaceEffects, reducedTransparency, surfaceMaterial: material } = theme;
   const renderBackdrop = !reducedTransparency && material?.blurStrength ? surfaceEffects?.renderBackdrop : undefined;
   // The core supports RN 0.81's old architecture too: inset boxShadow must be
   // explicitly confirmed by the product host, never inferred from a theme name.
@@ -355,8 +359,9 @@ export function Surface({
     : undefined;
   const normalizedTone = tone;
   const contract = surfaceRecipe[normalizedTone];
-  // The tone owns its corner when the caller omits one: `filled` is a grouped card at `xl`, the rest `lg`.
-  const radiusValue = radius ?? contract.radius;
+  // Without a chosen radius every surface takes the card corner, so neighbouring cards line up whatever their tone and
+  // choosing one does not change its shape.
+  const cornerRadius = radius === undefined ? resolveCardRadius(tokens.radius) : tokens.radius[radius];
   const borderColor = resolveThemeColor(colors, contract.border);
   // A `filled` card on a ground of its own colour (a white canvas, or a raised overlay's `surface`) draws its hairline
   // so it does not vanish (surfaceRecipe.filled `edgeOnMatchingGround`, cardEdge).
@@ -364,56 +369,60 @@ export function Surface({
   const fillsSlot = useContext(FilledSlotContext);
   const groundEdge = "edgeOnMatchingGround" in contract
     && cardEdge(resolveThemeColor(colors, contract.background), raised ? colors.surface : colors.bg, borderColor) !== null;
-  // Raised cards use the low elevation token; floating is reserved for floating controls and overlays.
+  // The raised step is the card lift; floating and overlay stay with floating controls and overlays.
   const step = elevation ?? (contract.elevated ? "raised" : "none");
-  const shadowVisible = shadowSeparates(step === "none" ? null : tokens.shadow[step], environment.theme);
+  const lift = step === "raised" ? resolveNativeCardLift(theme, raised) : null;
+  const separated = lift ? lift.separates : shadowSeparates(step === "none" ? null : tokens.shadow[step], environment.theme);
+  const fill = contract.background === "bg" ? lift?.plate ?? colors.bg : resolveThemeColor(colors, contract.background);
   const shouldDrawBorder = drawsSurfaceEdge({
     bordered,
     edge: surfaceDefaults.bordered || contract.borderAlways || contract.elevated || groundEdge,
     meaningful: contract.border !== surfaceRecipe.default.border,
-    shadowVisible,
+    shadowVisible: separated,
   });
   const openGround = useContext(OpenGroundContext);
   // A card inside this one keeps its own edge only when it is asked for; a `filled` List does not (SurfaceFrameContext).
   const outerFrame = useContext(SurfaceFrameContext);
-  const framed = !openGround && (shouldDrawBorder || shadowVisible || resolveThemeColor(colors, contract.background) !== (raised ? colors.surface : colors.bg));
+  const framed = !openGround && (shouldDrawBorder || separated || fill !== (raised ? colors.surface : colors.bg));
   const innerFrame = framed ? surfaceGeometry.paddings[padding] : outerFrame;
+  const outerFill = useContext(SurfaceFillContext), innerFill = openGround ? outerFill : fill;
   const extraEdge = shouldDrawBorder && "borderWidth" in contract ? contract.borderWidth - 1 : 0;
-  const elevatedStyle = resolveNativeElevationStyle(step, tokens.shadow, designProfile !== undefined);
+  const elevatedStyle = lift ? lift.style : resolveNativeElevationStyle(step, tokens.shadow, designProfile !== undefined);
   return (
     <View
       {...props}
       style={[
         {
-          backgroundColor: openGround || renderBackdrop ? "transparent" : resolveThemeColor(colors, contract.background),
+          backgroundColor: openGround || renderBackdrop ? "transparent" : fill,
           borderColor: shouldDrawBorder
             ? contract.borderAlpha === 1
               ? borderColor
               : withAlpha(borderColor, contract.borderAlpha)
             : "transparent",
-          borderRadius: tokens.radius[radiusValue],
+          borderRadius: cornerRadius,
           borderWidth: 1,
           // A child image would otherwise spill past the rounded corner. An
           // elevated tone opts out because clipping cuts off its own shadow.
           overflow: contract.clipsContent && step === "none" ? "hidden" : "visible",
           padding: surfaceGeometry.paddings[padding],
         },
-        elevatedStyle,
+        // An open ground paints nothing; on iOS a shadow without a fill would fall behind the text instead.
+        openGround ? null : elevatedStyle,
         openGround ? null : insetStyle,
         fillsSlot ? { flexGrow: 1 } : null,
         layoutStyle,
       ]}
     >
       {renderBackdrop && material && !openGround ? <View key="material" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-        style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: tokens.radius[radiusValue], overflow: "hidden" }}>
-        <SurfaceBackdropBoundary key={`${designProfile?.id}:${material.blurStrength}:${material.fillOpacity}`} renderBackdrop={renderBackdrop} background={colors.bg}>
-          <SurfaceBackdrop renderBackdrop={renderBackdrop} strength={material.blurStrength} theme={environment.theme} opacity={material.fillOpacity} background={colors.bg} />
+        style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: cornerRadius, overflow: "hidden" }}>
+        <SurfaceBackdropBoundary key={`${designProfile?.id}:${material.blurStrength}:${material.fillOpacity}`} renderBackdrop={renderBackdrop} background={fill}>
+          <SurfaceBackdrop renderBackdrop={renderBackdrop} strength={material.blurStrength} theme={environment.theme} opacity={material.fillOpacity} background={fill} />
         </SurfaceBackdropBoundary>
       </View> : null}
       {/* Stable keyed content remains a sibling of optional decoration. */}
-      <Fragment key="content"><SurfaceFrameContext.Provider value={innerFrame}><FrameContentContext.Provider value={framed ? resolveFrameContent(children, surfaceGeometry.paddings[padding]) : null}><OpenGroundContext.Provider value={false}>{fillsSlot ? <FilledSlotContext.Provider value={false}>{children}</FilledSlotContext.Provider> : children}</OpenGroundContext.Provider></FrameContentContext.Provider></SurfaceFrameContext.Provider></Fragment>
+      <Fragment key="content"><SurfaceFillContext.Provider value={innerFill}><SurfaceFrameContext.Provider value={innerFrame}><FrameContentContext.Provider value={framed ? resolveFrameContent(children, surfaceGeometry.paddings[padding]) : null}><OpenGroundContext.Provider value={false}>{fillsSlot ? <FilledSlotContext.Provider value={false}>{children}</FilledSlotContext.Provider> : children}</OpenGroundContext.Provider></FrameContentContext.Provider></SurfaceFrameContext.Provider></SurfaceFillContext.Provider></Fragment>
       {/* The rest of a wider line, over the content edge: a wider `borderWidth` would move the content. */}
-      {extraEdge > 0 ? <View key="edge" pointerEvents="none" style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderWidth: extraEdge, borderColor, borderRadius: Math.max(0, tokens.radius[radiusValue] - 1) }} /> : null}
+      {extraEdge > 0 ? <View key="edge" pointerEvents="none" style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderWidth: extraEdge, borderColor, borderRadius: Math.max(0, cornerRadius - 1) }} /> : null}
     </View>
   );
 }

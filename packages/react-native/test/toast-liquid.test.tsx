@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToastRegion, useToastRegion, type ToastRegionController } from "../src/feedback.js";
 import { HjmNativeProvider } from "../src/provider.js";
 import { createLiquidToastPresentation } from "../src/toast-liquid.js";
-import { defineHjmDesignProfile, hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
+import { defineHjmDesignProfile } from "@hjmds/design-contracts/design-profile";
+import { flatProduct, roundProduct } from "./fixtures/product-profile.js";
 import { shadow } from "@hjmds/design-contracts/foundations";
 import { withAlpha } from "@hjmds/design-contracts/colors";
 
@@ -133,9 +134,9 @@ it.each(["light", "dark"] as const)("retains the settled card fill alongside its
 });
 
 it.each(["light", "dark"] as const)("updates liquid shape/depth through profiles without replaying or replacing the %s toast", async theme => {
-  const custom = defineHjmDesignProfile({ extends: "paper", tokens: { radius: { lg: 48 }, shadow: { raised: { color: "#123456", opacity: 0.24, radius: 24, offsetY: -80 } } } });
+  const custom = defineHjmDesignProfile({ tokens: { radius: { lg: 48 }, shadow: { raised: { color: "#123456", opacity: 0.24, radius: 24, offsetY: -80 } } } });
   const onAction = vi.fn(), onDismiss = vi.fn();
-  const profiles = [undefined, ...Object.values(hjmDesignPresets), custom];
+  const profiles = [undefined, roundProduct, flatProduct, custom];
   const render = (designProfile = profiles[0]) => <HjmNativeProvider theme={theme} reducedMotion={false} {...(designProfile ? { designProfile } : {})}>
     <ToastRegion placement="top" presentationAdapter={adapter}><Capture /></ToastRegion>
   </HjmNativeProvider>;

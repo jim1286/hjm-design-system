@@ -7,6 +7,7 @@ import { GlyphAppearanceContext, GlyphAppearanceProvider, IconInkContext, IconIn
 import { InheritedTextColorContext } from "./internal/text-colors.js";
 import { SelectionMark } from "./internal/selection-mark.js";
 import { PhysicalLayer } from "./internal/physical-layer.js";
+import { useHaptics } from "./internal/haptics.js";
 import { RailChipWidthContext } from "./internal/rail-chip.js";
 import { physicalScrollOffset, readingScrollOffset, scrollToX } from "./internal/reading-scroll.js";
 import { useSelectionIndicator, type SelectionRect } from "./internal/selection-indicator.js";
@@ -23,6 +24,8 @@ import {
   useFieldControlFrame,
   webEditorReset,
   fieldActionOverhang,
+  FieldInsideColumn,
+  fieldFramePress,
 } from "./internal/field-frame.js";
 import type { FieldPrivateProps } from "./internal/field-private.js";
 import { HELD_TEXT_APPLY_MS, wasMadeOnHeldText, type HeldText } from "./internal/held-text.js";
@@ -45,7 +48,9 @@ import {
 import {
   chipRecipe,
   searchFieldRecipe,
+  resolveSegmentedThumb,
   segmentedControlRecipe,
+  resolveOptionCorners,
   selectionControlRecipe,
   selectionGroupRecipe,
   resolveSwitchThumbColor,
@@ -346,6 +351,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
       hjmCompactMultiline = false,
       hjmHeld = false,
       hjmDescriptionAlign = "start",
+      hjmLabelAbove = false,
       initialFocusTarget,
       onBlur,
       onChange,
@@ -418,6 +424,9 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
       label,
       accessibilityLabel,
     );
+    // fieldRecipe.inside: a visible label stands inside the frame. A search and a composer are one line by design.
+    const insideLabel = !search && !hjmCompactMultiline && !hjmLabelAbove && visibleLabel ? visibleLabel : undefined;
+    const inside = insideLabel !== undefined;
     const resolvedShape =
       shape ??
       (search ? searchFieldRecipe.defaults.shape : fieldRecipe.defaults.shape);
@@ -432,7 +441,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
         )
       : colors[fieldRecipe.placeholder.color];
     const textStyle =
-      theme.tokens.typography[search ? searchSizing.textVariant : recipeTextVariant ?? fieldRecipe.textVariant];
+      theme.tokens.typography[search ? searchSizing.textVariant : inside ? fieldRecipe.inside.textVariant : recipeTextVariant ?? fieldRecipe.textVariant];
     // Native TextInput scales its text without enlarging a fixed frame (BT-QA-020).
     // Size the one-line frame for the same scale instead of capping accessible text.
     const frameTextScale = textScaling.mode === "controlled"
@@ -440,7 +449,13 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
       : allowFontScaling === false
       ? 1
       : Math.min(textScaling.scale, props.maxFontSizeMultiplier && props.maxFontSizeMultiplier > 0 ? props.maxFontSizeMultiplier : Infinity);
-    const singleLineMinHeight = Math.ceil(textStyle.lineHeight * frameTextScale + fieldRecipe.singleLinePaddingVertical * 2 + borderWidth * 2);
+    // What the frame takes around the editor. With a label inside, the frame holds the padding and the label line, and the
+    // editor is the value's lines alone.
+    const editorPadding = inside ? 0 : multiline ? fieldRecipe.paddingVertical : fieldRecipe.singleLinePaddingVertical;
+    const frameChrome = borderWidth * 2 + (inside
+      ? fieldRecipe.inside.paddingVertical * 2 + theme.tokens.typography[fieldRecipe.inside.label.textVariant].lineHeight * textScaling.scale
+      : 0);
+    const singleLineMinHeight = Math.ceil(textStyle.lineHeight * frameTextScale + editorPadding * 2 + frameChrome);
     // iOS RCTUITextView updates typingAttributes/placeholder but leaves existing
     // attributed text at its old scale (BT-QA-025). Refresh only the native editor,
     // keeping the field's draft state and restoring focus/selection instead of capping text.
@@ -465,9 +480,10 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
         : Math.max(
             hjmCompactMultiline ? fieldRecipe.minHeight : fieldRecipe.multilineMinHeight,
             textStyle.lineHeight * minVisibleLines +
-              fieldRecipe.paddingVertical * 2,
+              (inside ? frameChrome : editorPadding * 2),
           )
-      : Math.max(search ? searchSizing.minHeight : recipeMinHeight ?? fieldRecipe.minHeight, singleLineMinHeight);
+      : Math.max(search ? searchSizing.minHeight : recipeMinHeight ?? fieldRecipe.minHeight, inside ? fieldRecipe.inside.minHeight : 0, singleLineMinHeight);
+    const editorMinHeight = minHeight - frameChrome;
     const frame = useFieldControlFrame({
       focused: focused && !disabled,
       invalid: Boolean(error) || invalidState,
@@ -475,6 +491,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
       radius: search ? searchFieldRecipe.shapes[resolvedShape] : fieldRecipe.shapes[resolvedShape],
       background: colors[fieldRecipe.variants[variant].background],
       paddingHorizontal: search ? searchSizing.paddingHorizontal : recipePaddingHorizontal ?? fieldRecipe.paddingHorizontal,
+      inside,
     });
     const inputTextScaleProps = resolveNativeTextScaleProps(
       textScaling,
@@ -486,28 +503,29 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
                 theme.palette,
               )
             : colors.text,
-          flex: 1,
+          // In the label's column a zero basis would be the height; the editor is as wide as the column by itself.
+          ...(inside && !(multiline && minVisibleLines !== undefined) ? { flexGrow: 1 } : { flex: 1 }),
           ...(contentFontFamily ? { fontFamily: contentFontFamily } : resolveNativeFontStyle(theme.tokens.fontFamily.ui)),
           fontSize: textStyle.fontSize,
           // A product face ships one weight; a synthesized bold would distort the handwriting.
           ...(contentFontFamily ? {} : { fontWeight: textStyle.fontWeight }),
           ...(multiline ? { lineHeight: textStyle.lineHeight } : singleLineEditorLineHeight(textStyle.lineHeight)),
-          minHeight: minHeight - borderWidth * 2,
+          minHeight: editorMinHeight,
           // Explicit line bounds opt into content-driven composer sizing, without changing ordinary editors.
           // The frame's border comes out of the content's height as it does out of the minimum: left in, the first letter
           // typed made a one-line composer 2pt taller than the empty one (2026-12-31 오늘야구 chat).
-          ...(multiline && minVisibleLines !== undefined ? { height: Math.max(minHeight - borderWidth * 2, Math.min(currentValue ? contentHeight : 0, textStyle.lineHeight * (resolvedMaxVisibleLines ?? 1000) + fieldRecipe.paddingVertical * 2) - borderWidth * 2) } : {}),
+          ...(multiline && minVisibleLines !== undefined ? { height: Math.max(editorMinHeight, Math.min(currentValue ? contentHeight : 0, textStyle.lineHeight * (resolvedMaxVisibleLines ?? 1000) + editorPadding * 2) - (inside ? 0 : borderWidth * 2)) } : {}),
           ...(multiline &&
           resolvedMaxVisibleLines !== null &&
           resolvedMaxVisibleLines !== undefined
             ? {
                 maxHeight:
                   textStyle.lineHeight * resolvedMaxVisibleLines +
-                  fieldRecipe.paddingVertical * 2,
+                  editorPadding * 2,
               }
             : {}),
           paddingHorizontal: 0,
-          paddingVertical: multiline ? fieldRecipe.paddingVertical : fieldRecipe.singleLinePaddingVertical,
+          paddingVertical: editorPadding,
           textAlign:
             align === "center"
               ? "center"
@@ -547,7 +565,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
             // frame lays every line out, and with nothing left over there is nothing to scroll.
             {...(multiline && minVisibleLines !== undefined ? { onLayout: () => setLaidOutHeight(contentHeight) } : {})}
             scrollEnabled={multiline && minVisibleLines !== undefined
-              ? !!currentValue && Platform.OS === "ios" && contentHeight > minHeight && laidOutHeight === contentHeight || !!currentValue && contentHeight > textStyle.lineHeight * (resolvedMaxVisibleLines ?? 1000) + fieldRecipe.paddingVertical * 2
+              ? !!currentValue && Platform.OS === "ios" && contentHeight > (inside ? editorMinHeight : minHeight) && laidOutHeight === contentHeight || !!currentValue && contentHeight > textStyle.lineHeight * (resolvedMaxVisibleLines ?? 1000) + editorPadding * 2
               : props.scrollEnabled}
             onBlur={(event) => {
               setFocused(false);
@@ -581,11 +599,26 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
           />
     );
 
+    const entry = multiline && minVisibleLines !== undefined ? <View style={{ ...(inside ? { flexGrow: 1 } : { flex: 1 }), flexDirection: "row" }}>
+            {/* iOS reports the constrained editor viewport as content height. Measure the same
+                text at its actual width without height constraints; this also preserves trailing newlines. */}
+            {/* Same face as the editor: another one breaks lines elsewhere and the height is wrong. */}
+            <NativeText {...resolveNativeTextScaleProps(textScaling, [{
+              ...(contentFontFamily ? { fontFamily: contentFontFamily } : { ...resolveNativeFontStyle(theme.tokens.fontFamily.ui), fontWeight: textStyle.fontWeight }), fontSize: textStyle.fontSize,
+              lineHeight: textStyle.lineHeight,
+              position: "absolute", left: 0, right: 0, opacity: 0,
+              paddingVertical: editorPadding,
+            }], allowFontScaling)} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+              pointerEvents="none" onTextLayout={event => setContentHeight(
+                event.nativeEvent.lines.reduce((height, line) => height + Math.max(line.height, textStyle.lineHeight), 0) + editorPadding * 2
+              )}>{currentValue + "\u200b"}</NativeText>
+            {editor}
+          </View> : editor;
     return (
       <NativeFieldFrame
         frameRef={fieldFrameRef}
         descriptionAlign={hjmDescriptionAlign}
-        {...(visibleLabel === undefined ? {} : { label: visibleLabel })}
+        {...(visibleLabel === undefined || inside ? {} : { label: visibleLabel })}
         required={required}
         {...(error === undefined ? {} : { error })}
         {...(supportText === undefined ? {} : { description: supportText })}
@@ -596,6 +629,7 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
         style={layoutStyle}
       >
         <View
+          {...fieldFramePress(inside && !disabled, inputRef)}
           style={{
             ...frame.style,
             opacity: disabled ? resolvedDisabledOpacity : 1,
@@ -612,22 +646,8 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
               {leading}
             </View>
           ) : null}
-          {leadingAction ? <View style={{ alignSelf: "center", marginVertical: -fieldRecipe.borderWidth }}>{leadingAction}</View> : null}
-          {multiline && minVisibleLines !== undefined ? <View style={{ flex: 1, flexDirection: "row" }}>
-            {/* iOS reports the constrained editor viewport as content height. Measure the same
-                text at its actual width without height constraints; this also preserves trailing newlines. */}
-            {/* Same face as the editor: another one breaks lines elsewhere and the height is wrong. */}
-            <NativeText {...resolveNativeTextScaleProps(textScaling, [{
-              ...(contentFontFamily ? { fontFamily: contentFontFamily } : { ...resolveNativeFontStyle(theme.tokens.fontFamily.ui), fontWeight: textStyle.fontWeight }), fontSize: textStyle.fontSize,
-              lineHeight: textStyle.lineHeight,
-              position: "absolute", left: 0, right: 0, opacity: 0,
-              paddingVertical: fieldRecipe.paddingVertical,
-            }], allowFontScaling)} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-              pointerEvents="none" onTextLayout={event => setContentHeight(
-                event.nativeEvent.lines.reduce((height, line) => height + Math.max(line.height, textStyle.lineHeight), 0) + fieldRecipe.paddingVertical * 2
-              )}>{currentValue + "\u200b"}</NativeText>
-            {editor}
-          </View> : editor}
+          {leadingAction ? <View style={{ alignSelf: "center", marginVertical: frame.affixMargin }}>{leadingAction}</View> : null}
+          {insideLabel === undefined ? entry : <FieldInsideColumn label={insideLabel} color={frame.labelColor} required={required}>{entry}</FieldInsideColumn>}
           {trailing}
           {frame.ring}
         </View>
@@ -899,8 +919,9 @@ export const PasswordField: ReturnType<typeof forwardRef<ComponentRef<typeof Tex
             height: metrics.toggleDiameter,
             justifyContent: "center",
             marginEnd: -fieldActionOverhang(metrics.toggleDiameter, appearance.size),
-            // The 44 target lies over the frame's border; beside it the frame drew 46 (2026-12-24).
-            marginVertical: -fieldRecipe.borderWidth,
+            // The 44 target lies over the frame's border, and its padding when the label is inside; beside them the frame
+            // drew 46 (2026-12-24).
+            marginVertical: -(fieldRecipe.borderWidth + (props.label?.trim() ? fieldRecipe.inside.paddingVertical : 0)),
             opacity: pressed ? opacityToken.pressed : 1,
             width: metrics.toggleDiameter,
           })}
@@ -1216,7 +1237,7 @@ function ChoiceRow({
   leading,
   renderLeading,
   renderIndicator,
-  onActivate,
+  onActivate: suppliedActivate,
   webTabIndex,
   layoutStyle,
   onRailLayout,
@@ -1225,6 +1246,8 @@ function ChoiceRow({
   inFlow = false,
 }: ChoiceRowProps) {
   const theme = useHjmNativeTheme();
+  const haptics = useHaptics();
+  const onActivate = () => { if (kind === "checkbox") haptics("selection"); suppliedActivate(); };
   const metrics = selectionControlRecipe.sizes[size];
   const chips = presentation === "chips", chipMetrics = chipRecipe.sizes[size];
   const hugsLabel = chips && !fillCell;
@@ -1234,11 +1257,12 @@ function ChoiceRow({
   const plate = selectionControlRecipe.presentations[presentation];
   const selected = checked === true || checked === "mixed";
   const chipState = chipRecipe.states[selected ? "selected" : "idle"];
-  const brandSelected = selected && selectionTone === "brand";
   const outlineSelected = selected && selectionTone === "brand-outline";
+  // A chosen chip is the solid plate in every tone but `brand-outline` (chipRecipe.states.selected).
+  const brandSelected = selected && !outlineSelected && (chips || selectionTone === "brand");
   const selectedContent = brandSelected ? resolveColorReference(selectionControlRecipe.states.selectedBrand.content, theme.palette) : undefined;
   const brandGlyph = useMemo(() => selectedContent === undefined ? null : { color: selectedContent, size: glyph.md }, [selectedContent]);
-  const indicatorColor = resolveColorReference(
+  const indicatorColor = chips && outlineSelected ? theme.colors.contentBrand : resolveColorReference(
     chips ? chipState.content : selectionControlRecipe.states.indicator,
     theme.palette,
   );
@@ -1330,7 +1354,7 @@ function ChoiceRow({
         // The same mark as a selected Chip, so one choice looks the same in either component (2026-12-23).
         <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <LucideGlyph icon={checked === "mixed" ? Minus : Check} size={glyph[chipRecipe.selectionIndicator.glyph]}
-            color={selectedContent ?? resolveColorReference(chipRecipe.selectionIndicator.color, theme.palette)} />
+            color={selectedContent ?? indicatorColor} />
         </View>
       ) : !chips && indicator === "default" ? (
         <SelectionMark kind={kind} checked={checked} size={size} invalid={invalid ?? false} onBrand={brandSelected}>
@@ -1360,7 +1384,7 @@ function ChoiceRow({
           {...(railChip ? { numberOfLines: 1 } : {})}
           style={[
             {
-              color: selectedContent ?? resolveColorReference(chips ? chipState.content : selectionControlRecipe.label.color, theme.palette),
+              color: selectedContent ?? (chips ? indicatorColor : resolveColorReference(selectionControlRecipe.label.color, theme.palette)),
               fontWeight: selected
                 ? selectionControlRecipe.label.checkedFontWeight
                 : selectionControlRecipe.label.fontWeight,
@@ -2142,6 +2166,8 @@ export function Switch({
       ? {}
       : { onChange: onCheckedChange }),
   });
+  const haptics = useHaptics();
+  const toggle = () => { haptics("selection"); setEnabled(!enabled); };
   return (
     <Pressable
       testID={testID}
@@ -2150,9 +2176,9 @@ export function Switch({
       accessibilityRole="switch"
       accessibilityState={{ checked: enabled, disabled }}
       {...webOnly(webChoiceProps({ kind: "checkbox", checked: enabled, disabled, readOnly: false,
-        onActivate: () => setEnabled(!enabled) }))}
+        onActivate: toggle }))}
       disabled={disabled}
-      onPress={() => setEnabled(!enabled)}
+      onPress={toggle}
       style={({ pressed }) => [
         minimumTargetStyle,
         {
@@ -2224,7 +2250,7 @@ export type SegmentedControlProps<Value extends string = string> =
     onValueChange?: (value: Value) => void;
     size?: SegmentedControlSize;
     presentation?: "connected" | "pills" | "text";
-    /** Opaque primary/onPrimary selection, independent of presentation geometry. */
+    /** Ink of the chosen connected label: `brand` (default) or the text colour. Pills wear the chosen Chip's plate in both. */
     selectionTone?: "neutral" | "brand";
     textEmphasis?: "regular" | "strong";
     /** `slide` (default) moves one selection mark between the options, never labels or hit targets; `none` swaps it in place. */
@@ -2259,7 +2285,7 @@ function FilledSegmentedControl<Value extends string = string>(props: SegmentedC
   onValueChange,
   size = segmentedControlRecipe.defaults.size,
   presentation = "connected",
-  // Match Web's brand-filled default (2026-10-23 user review); neutral remains opt-in.
+  // `brand` writes the chosen label in the brand colour; `neutral` keeps the same thumb with the text colour (2027-01-01).
   selectionTone = "brand",
   textEmphasis = "strong",
   selectionMotion: suppliedSelectionMotion,
@@ -2320,6 +2346,8 @@ function FilledSegmentedControl<Value extends string = string>(props: SegmentedC
   useEffect(() => {
     if (!controlled && !storedValueValid) setSelected(collectionFallback);
   }, [collectionFallback, controlled, setSelected, storedValueValid]);
+  const haptics = useHaptics();
+  const choose = (next: Value) => { if (next !== selected) haptics("selection"); setSelected(next); };
   const borderWidth = pills || textOnly ? 0 : segmentedControlRecipe.container.borderWidth;
   const selectionMotion = textOnly ? "none" : suppliedSelectionMotion ?? theme.designProfile?.interactions.selectionMotion ?? segmentedControlRecipe.defaults.selectionMotion;
   // Items report from the track's outer edge; an absolute mark inside PhysicalLayer starts inside its border.
@@ -2336,6 +2364,7 @@ function FilledSegmentedControl<Value extends string = string>(props: SegmentedC
   const rail = useChipRail(scrollRow, { selected, order: resolvedItems.map(item => item.value).join("\n"), inset: 0, waitsForContent: false });
   const hostRailWidth = useContext(RailChipWidthContext);
   const pillRailWidth = !pills ? null : scrollRow ? chipRecipe.railMaxWidth : hostRailWidth;
+  const optionCorners = resolveOptionCorners(theme.tokens.radius);
   const containerStyle = {
           backgroundColor: pills || textOnly ? "transparent" : resolveColorReference(
             segmentedControlRecipe.container.background,
@@ -2345,7 +2374,10 @@ function FilledSegmentedControl<Value extends string = string>(props: SegmentedC
             segmentedControlRecipe.container.border,
             theme.palette,
           ),
-          borderRadius: theme.tokens.radius[segmentedControlRecipe.container.radius],
+          // A capsule around stacked rows would round like a lozenge: the corner is that of one row.
+          borderRadius: stacked
+            ? Math.min(optionCorners.container, itemMinHeight / 2 + segmentedControlRecipe.container.padding + borderWidth)
+            : optionCorners.container,
           borderWidth,
           direction: environment.direction,
   } as const;
@@ -2356,11 +2388,13 @@ function FilledSegmentedControl<Value extends string = string>(props: SegmentedC
           padding: pills || textOnly ? 0 : segmentedControlRecipe.container.padding,
   } as const;
   const connectedRing = textOnly || pills ? 0 : segmentedControlRecipe.item.selectedBorderWidth;
-  // `pills.selected*` are the neutral selection roles for both shapes; `item.selected*` are the brand thumb's.
-  const selectedBackground = resolveColorReference(
-    selectionTone === "brand" ? segmentedControlRecipe.selectedBrand.background : segmentedControlRecipe.pills.selectedBackground,
-    theme.palette,
-  );
+  // Connected: a raised thumb in the groove. Pills: the plate of a chosen Chip, the same in both tones.
+  const thumb = resolveSegmentedThumb(environment.theme, theme.palette.theme);
+  const selectedBackground = pills ? resolveColorReference(segmentedControlRecipe.pills.selectedBackground, theme.palette) : thumb.background;
+  const selectedContent = pills ? resolveColorReference(segmentedControlRecipe.pills.selectedContent, theme.palette)
+    : selectionTone === "neutral" ? theme.colors.text : thumb.content;
+  // Android draws an elevation shadow through a faded view, so a disabled thumb lies flat.
+  const thumbLift = pills || textOnly || disabled ? null : resolveNativeThumbStyle(segmentedControlRecipe.item.thumbShadow);
   const pillPlate = (filled: boolean) => ({
     position: "absolute", borderRadius: segmentedControlRecipe.pills.radius, borderWidth: segmentedControlRecipe.pills.borderWidth,
     backgroundColor: filled ? selectedBackground : resolveColorReference(segmentedControlRecipe.pills.background, theme.palette),
@@ -2378,9 +2412,10 @@ function FilledSegmentedControl<Value extends string = string>(props: SegmentedC
       })}
         <Animated.View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{
           ...indicator.style,
+          ...thumbLift,
           backgroundColor: selectedBackground,
           borderColor: resolveColorReference(segmentedControlRecipe.item.selectedBorder, theme.palette),
-          borderRadius: pills ? segmentedControlRecipe.pills.radius : theme.tokens.radius[segmentedControlRecipe.item.radius],
+          borderRadius: pills ? segmentedControlRecipe.pills.radius : optionCorners.item,
           borderWidth: connectedRing,
           opacity: disabled ? segmentedControlRecipe.item.disabledOpacity : 1,
         }} />
@@ -2388,12 +2423,9 @@ function FilledSegmentedControl<Value extends string = string>(props: SegmentedC
       {resolvedItems.map((item) => {
         const isSelected = item.value === selected;
         const optionDisabled = disabled || item.disabled === true;
-        const contentColor = resolveColorReference(
-          indicator.isPainted(item.value)
-            ? (selectionTone === "brand" && !textOnly ? segmentedControlRecipe.selectedBrand.content : segmentedControlRecipe.pills.selectedContent)
-            : segmentedControlRecipe.item.idleContent,
-          theme.palette,
-        );
+        const contentColor = indicator.isPainted(item.value)
+          ? selectedContent
+          : resolveColorReference(segmentedControlRecipe.item.idleContent, theme.palette);
         const leadingColor = textOnly ? (isSelected ? theme.colors.text : theme.colors.textMuted) : contentColor;
         const leading = item.leading ?? item.renderLeading?.({
           selected: isSelected,
@@ -2413,13 +2445,14 @@ function FilledSegmentedControl<Value extends string = string>(props: SegmentedC
             // existing choice adapter so filter rails expose selection and one keyboard entry.
             {...webOnly(webChoiceProps({ kind: "radio", checked: isSelected, disabled: optionDisabled,
               readOnly: false, tabIndex: isSelected && !optionDisabled ? 0 : -1,
-              onActivate: () => setSelected(item.value) }))}
+              onActivate: () => choose(item.value) }))}
             disabled={optionDisabled}
             hitSlop={pills || textOnly ? undefined : { top: itemHitSlop, bottom: itemHitSlop }}
-            onPress={() => setSelected(item.value)}
+            onPress={() => choose(item.value)}
             style={({ pressed }) => [
               {
                 alignItems: "center",
+                ...(isSelected && !indicator.measured ? thumbLift : null),
                 backgroundColor: !textOnly && !pills && isSelected && !indicator.measured ? selectedBackground : "transparent",
                 borderColor: isSelected && !indicator.measured
                   ? resolveColorReference(
@@ -2427,7 +2460,7 @@ function FilledSegmentedControl<Value extends string = string>(props: SegmentedC
                       theme.palette,
                     )
                   : "transparent",
-                borderRadius: theme.tokens.radius[segmentedControlRecipe.item.radius],
+                borderRadius: optionCorners.item,
                 // Every connected option reserves the ring inside its inset (Web draws it as an inset shadow), so
                 // choosing one never widens it and moves the others.
                 borderWidth: connectedRing,
@@ -2556,7 +2589,7 @@ type ActionChipProps = Readonly<{
 
 type SelectionChipProps = Readonly<{
   selectionMode: "single" | "multiple";
-  /** `brand` paints the selected chip with the opaque primary plate; `neutral` (default) uses the shared selection gray. */
+  /** Kept for compatibility: a selected chip is the solid primary plate in both values. */
   selectionTone?: "neutral" | "brand";
   /** Product-owned controlled selection. */
   selected: boolean;
@@ -2588,6 +2621,7 @@ export const Chip: ReturnType<typeof forwardRef<ComponentRef<typeof View>, ChipP
   pressMotion,
 }, ref) {
   const theme = useHjmNativeTheme();
+  const haptics = useHaptics();
   const railWidth = useContext(RailChipWidthContext);
 
   const selectable = selectionMode !== "action";
@@ -2595,10 +2629,9 @@ export const Chip: ReturnType<typeof forwardRef<ComponentRef<typeof View>, ChipP
   const metrics = chipRecipe.sizes[size];
   const presentation = chipRecipe.states[active ? (selectionTone === "brand" ? "selectedBrand" : "selected") : "idle"];
   const contentColor = resolveColorReference(presentation.content, theme.palette);
-  const indicatorColor = resolveColorReference(
-    active && selectionTone === "brand" ? presentation.content : chipRecipe.selectionIndicator.color,
-    theme.palette,
-  );
+  const indicatorColor = resolveColorReference(chipRecipe.selectionIndicator.color, theme.palette);
+  // On the solid plate a bare glyph takes the label's ink; at rest it keeps its own colour.
+  const glyphInk = useMemo(() => active ? { color: contentColor, size: glyph.md } : null, [active, contentColor]);
   const role = selectionMode === "single" ? "radio" : selectionMode === "multiple" ? "checkbox" : "button";
   return (
     <PressableSurface
@@ -2630,6 +2663,8 @@ export const Chip: ReturnType<typeof forwardRef<ComponentRef<typeof View>, ChipP
         if (selectionMode === "action") {
           (onPress as (event: GestureResponderEvent) => void)(event);
         } else {
+          // Pressing the chosen chip of a single choice changes nothing.
+          if (selectionMode === "multiple" || !active) haptics("selection");
           (onPress as (selected: boolean, event: GestureResponderEvent) => void)(
             !active,
             event,
@@ -2665,6 +2700,7 @@ export const Chip: ReturnType<typeof forwardRef<ComponentRef<typeof View>, ChipP
         },
       ]}
     >
+      <GlyphAppearanceContext.Provider value={glyphInk}><IconInkContext.Provider value={glyphInk?.color ?? null}>
       {leading ? <View accessible={false} style={leadingStyle}>{leading}</View> : null}
       {active ? (
         <View accessible={false} style={indicatorStyle}>
@@ -2700,6 +2736,7 @@ export const Chip: ReturnType<typeof forwardRef<ComponentRef<typeof View>, ChipP
         {label}
       </Text>
       {trailing ? <View accessible={false} style={trailingStyle}>{trailing}</View> : null}
+      </IconInkContext.Provider></GlyphAppearanceContext.Provider>
     </PressableSurface>
   );
 });

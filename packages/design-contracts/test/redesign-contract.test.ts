@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ACCENTS, THEMES, accentFill } from "../src/colors.js";
 import { fixedColor, resolveColorReference } from "../src/color-references.js";
 import { chartBarPath, chartRecipe, resolveBarGeometry } from "../src/chart.js";
-import { hjmDesignPresets } from "../src/design-profile.js";
+import { defineHjmDesignProfile } from "../src/design-profile.js";
 import { motion, pressScale, resolvePressScale, resolveSpringCurve, sampleSpring, spring, springSettleDuration } from "../src/foundations.js";
 import { contrastRatio } from "../src/palette-contrast.js";
 import { resolveButtonColors, resolveButtonDepth, resolveButtonRadius, resolveSurfaceEdge } from "../src/base-recipes.js";
@@ -10,8 +10,10 @@ import { resolveSwitchThumbColor, switchRecipe } from "../src/component-recipes.
 import { resolveNumberFieldHoldInterval } from "../src/number-field.js";
 import * as contracts from "../src/index.js";
 import { resolveSheetOverdrag, sheetDragRecipe, sheetPanelBehavior } from "../src/sheet.js";
+import { productProfileInput } from "./fixtures/product-profile.js";
 
 const themes = ["light", "dark"] as const;
+const product = defineHjmDesignProfile(productProfileInput);
 const paletteOf = (theme: "light" | "dark", colors = THEMES[theme]) =>
   ({ theme: colors, statusAccents: ACCENTS[theme], statusAccentFills: accentFill });
 
@@ -67,9 +69,9 @@ it("keeps the full size when a press may not scale", () => {
 });
 
 describe("tinted buttons", () => {
-  it("keeps weak labels readable in every preset", () => {
-    for (const [name, preset] of Object.entries(hjmDesignPresets)) for (const theme of themes) for (const tone of ["weak", "dangerWeak"] as const) {
-      const paint = resolveButtonColors(tone, preset.palette[theme], theme);
+  it("keeps weak labels readable in the default and a product palette", () => {
+    for (const [name, palette] of Object.entries({ default: THEMES, product: product.palette })) for (const theme of themes) for (const tone of ["weak", "dangerWeak"] as const) {
+      const paint = resolveButtonColors(tone, palette[theme], theme);
       expect(contrastRatio(paint.content, paint.background!), `${name} ${theme} ${tone}`).toBeGreaterThanOrEqual(4.5);
     }
   });
@@ -78,7 +80,7 @@ describe("tinted buttons", () => {
     expect(resolveButtonDepth("raised", "weak", "medium")).toBe(0);
     expect(resolveButtonDepth("raised", "primary", "medium")).toBeGreaterThan(0);
     expect((["small", "medium", "large"] as const).map((size) => resolveButtonRadius("rounded", size))).toEqual([10, 12, 16]);
-    expect(resolveButtonRadius("rounded", "large", hjmDesignPresets.brutalist.tokens.radius)).toBe(0);
+    expect(resolveButtonRadius("rounded", "large", product.tokens.radius)).toBe(6);
   });
 });
 

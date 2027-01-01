@@ -9,14 +9,14 @@ import { Tabs, TabPanel } from "@hjmds/react/navigation";
 import { ContentTransition } from "@hjmds/react/content-transition";
 import { OnboardingScreen } from "@hjmds/react/screen-flows";
 import { Notice } from "@hjmds/react/feedback";
-import { hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
 import { PreviewTools, PreviewToolButton } from "./preview-tools";
-import { profileOptions } from "../../../shared/design-profile";
+import { productDesignOptions } from "../../../shared/product-design";
+import { previewProfiles } from "./preview-profiles";
 import { transitionOptions, transitionSections, transitionCopy as copy, type TransitionChoice, type ContentTransitionComparisonProps } from "../../../shared/content-transition-comparison";
 
 export function ContentTransitionComparison({ mode = "tabs" }: ContentTransitionComparisonProps) {
   const id = useId();
-  const [profileId, setProfileId] = useState<string>(profileOptions[0].id);
+  const [profileId, setProfileId] = useState<string>(productDesignOptions[0].id);
   const [choice, setChoice] = useState<TransitionChoice>("profile");
   const [selected, setSelected] = useState<string>("plan");
   const [index, setIndex] = useState(0);
@@ -37,7 +37,7 @@ export function ContentTransitionComparison({ mode = "tabs" }: ContentTransition
     if (done) restartRef.current?.focus();
     else if (resumeDraft.current) { resumeDraft.current = false; draftRef.current?.focus(); }
   }, [done, mode]);
-  const profile = profileOptions.find(option => option.id === profileId) ?? profileOptions[0];
+  const profile = productDesignOptions.find(option => option.id === profileId) ?? productDesignOptions[0];
   const transitionProps = choice === "none" ? { motion: "none" as const }
     : choice === "profile" ? {} : { preset: choice };
   const field = <TextField ref={draftRef} label={copy.draft} value={draft} onValueChange={setDraft} />;
@@ -60,12 +60,12 @@ export function ContentTransitionComparison({ mode = "tabs" }: ContentTransition
     index={index} onIndexChange={setIndex} nextLabel={copy.next} backLabel={copy.back}
     complete={{ label: copy.complete, onAction: complete }}
     progressLabel={(current, total) => `${current} / ${total}`} />;
-  return <HjmProvider designProfile={hjmDesignPresets[profile.id]} style={{ padding: "var(--hjm-space-md)" }}><Stack gap="lg">
+  return <HjmProvider designProfile={previewProfiles[profile.id]} style={{ padding: "var(--hjm-space-md)" }}><Stack gap="lg">
     <Heading level="level4" semanticLevel={2}>{copy.title}</Heading><Text>{copy.intro}</Text>
-    {/* 2026-10-17 composition review: the theme and failure toggles are comparison tools, not
-        product actions; one theme out of ten is a single choice, not a "next" button. */}
+    {/* 2026-10-17 composition review: the profile and failure toggles are comparison tools, not
+        product actions. */}
     <PreviewTools>
-      <SegmentedControl label={copy.theme} presentation="pills" items={profileOptions.map(option => ({ value: option.id, label: option.label }))} value={profile.id} onValueChange={setProfileId} />
+      <SegmentedControl label={copy.theme} presentation="pills" items={productDesignOptions.map(option => ({ value: option.id, label: option.label }))} value={profile.id} onValueChange={setProfileId} />
       {mode === "steps" && !done ? <PreviewToolButton selected={failNext} onClick={() => setFailNext(current => !current)}>{failNext ? copy.failArmed : copy.fail}</PreviewToolButton> : null}
     </PreviewTools>
     <Stack gap="xs"><Text variant="label">{copy.appearance}</Text>

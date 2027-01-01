@@ -34,7 +34,8 @@ beforeEach(() => {
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.useRealTimers(); await page.viewport(1280, 720); });
 const button = (text: string) => [...host.querySelectorAll("button")].find((node) => node.textContent === text || node.getAttribute("aria-label") === text)!;
-const current = () => host.querySelector('.hjm-carousel__slide:not([hidden])')?.getAttribute("aria-label");
+// A neighbour is drawn while the slides settle, so the current slide is the one that is not inert.
+const current = () => host.querySelector('.hjm-carousel__slide:not([data-inert])')?.getAttribute("aria-label");
 async function render(props: Partial<Omit<CarouselProps, "currentKey" | "defaultCurrentKey" | "onCurrentKeyChange">> & CarouselSelection = {}, direction: "ltr" | "rtl" = "ltr", reducedMotion = false) {
   await act(async () => root.render(<HjmProvider direction={direction} reducedMotion={reducedMotion}><Carousel {...base} {...props} /></HjmProvider>));
 }
@@ -240,10 +241,10 @@ async function touch(from: Element, dx: number, dy: number) {
     await send("touchStart", [at(0)]);
     if (dx !== 0 || dy !== 0) for (let step = 1; step <= 8; step += 1) await send("touchMove", [at(step)]);
     await send("touchEnd", []);
-    await new Promise(resolve => setTimeout(resolve, 80));
+    await new Promise(resolve => setTimeout(resolve, 400));
   });
 }
-const shown = () => host.querySelector<HTMLElement>(".hjm-carousel__slide:not([hidden])")!;
+const shown = () => host.querySelector<HTMLElement>(".hjm-carousel__slide:not([data-inert])")!;
 
 describe("Carousel touch swipe", () => {
   const card = ({ id, label }: { id: string; label: string }) => <div style={{ blockSize: 240 }}><a href={`#${id}`} style={{ display: "block", blockSize: 200 }}>{label}</a></div>;
@@ -256,9 +257,30 @@ describe("Carousel touch swipe", () => {
     await touch(shown(), -160 * sign, 0); expect(current()).toBe("3/3 마지막 소식");
     await touch(shown(), -160 * sign, 0); expect(current()).toBe("3/3 마지막 소식");
     await touch(shown(), 160 * sign, 0); expect(current()).toBe("2/3 둘째 소식");
-    // Shorter than the 44 a swipe needs.
+    // Shorter than the 44 a swipe needs under reduced motion.
     await touch(shown(), 36 * sign, 0); expect(current()).toBe("2/3 둘째 소식");
     expect(change).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([["ltr", 1], ["rtl", -1]] as const)("follows the finger, shows the neighbour beside it and settles on it (%s)", async (direction, sign) => {
+    await page.viewport(390, 760);
+    await render({ renderSlide: card }, direction);
+    const pointer = (type: string, clientX: number) => new PointerEvent(type, { pointerId: 7, isPrimary: true, pointerType: "touch", clientX, clientY: 300, bubbles: true });
+    const track = host.querySelector<HTMLElement>(".hjm-carousel__track")!;
+    const start = track.getBoundingClientRect().left, width = track.clientWidth;
+    const [first, second] = [...track.children] as [HTMLElement, HTMLElement];
+    const left = (slide: HTMLElement) => slide.getBoundingClientRect().left - start;
+    await act(async () => { first.dispatchEvent(pointer("pointerdown", 200)); });
+    await act(async () => { first.dispatchEvent(pointer("pointermove", 200 - 10 * sign)); });
+    await act(async () => { first.dispatchEvent(pointer("pointermove", 200 - 90 * sign)); });
+    expect(left(first)).toBeCloseTo(-80 * sign, 0); expect(left(second)).toBeCloseTo((width - 80) * sign, 0);
+    expect(track.scrollWidth).toBe(track.clientWidth); expect(second.inert).toBe(true);
+    await act(async () => { first.dispatchEvent(pointer("pointermove", 200 + 90 * sign)); });
+    expect(Math.abs(left(first))).toBeGreaterThan(0); expect(Math.abs(left(first))).toBeLessThan(80);
+    await act(async () => { first.dispatchEvent(pointer("pointermove", 200 - (width * 0.7) * sign)); first.dispatchEvent(pointer("pointerup", 200 - (width * 0.7) * sign)); });
+    expect(current()).toBe("2/3 둘째 소식");
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 400)); });
+    expect(left(second)).toBeCloseTo(0, 0); expect(track.dataset.moving).toBeUndefined(); expect(first.hidden).toBe(true);
   });
 
   it("leaves a link's tap to the link, and does not follow it after a swipe", async () => {
@@ -267,7 +289,7 @@ describe("Carousel touch swipe", () => {
     await render({ renderSlide: ({ id, label }) => <a href={`#${id}`} onClick={follow} style={{ display: "block", blockSize: 200 }}>{label}</a> });
     await touch(shown().querySelector("a")!, 0, 0);
     expect(follow).toHaveBeenCalledOnce(); expect(current()).toBe("1/3 첫 소식");
-    await touch(shown().querySelector("a")!, -160, 10);
+    await touch(shown().querySelector("a")!, -180, 10);
     expect(follow).toHaveBeenCalledOnce(); expect(current()).toBe("2/3 둘째 소식");
   });
 
@@ -281,7 +303,7 @@ describe("Carousel touch swipe", () => {
       await touch(target, -60, -150);
       expect(slideMaxHeight === undefined ? window.scrollY - before : shown().scrollTop).toBeGreaterThan(50);
       expect(current()).toBe("1/3 첫 소식");
-      await touch(target, -160, 0); expect(current()).toBe("2/3 둘째 소식");
+      await touch(target, -180, 0); expect(current()).toBe("2/3 둘째 소식");
     } finally { document.body.style.minBlockSize = ""; window.scrollTo(0, 0); }
   });
 
@@ -292,13 +314,13 @@ describe("Carousel touch swipe", () => {
       <input type="range" aria-label={`${id} 크기`} />
       <Carousel {...base} label="안쪽" renderSlide={inner => <div data-inner style={{ blockSize: 60 }}>{inner.label}</div>} />
     </div> });
-    const outer = () => host.querySelector(".hjm-carousel__track")!.querySelector(":scope > :not([hidden])")!.getAttribute("aria-label");
+    const outer = () => host.querySelector(".hjm-carousel__track")!.querySelector(":scope > :not([data-inert])")!.getAttribute("aria-label");
     const slide = host.querySelector(".hjm-carousel__slide")!;
     const rail = slide.querySelector("[data-rail]")!;
     await touch(rail, -150, 0); expect(rail.scrollLeft).toBeGreaterThan(50); expect(outer()).toBe("1/3 첫 소식");
     await touch(slide.querySelector("input")!, -60, 0); expect(outer()).toBe("1/3 첫 소식");
-    await touch(slide.querySelector("[data-inner]")!, -160, 0); expect(outer()).toBe("1/3 첫 소식");
-    expect(slide.querySelector(".hjm-carousel__slide:not([hidden])")!.getAttribute("aria-label")).toBe("2/3 둘째 소식");
+    await touch(slide.querySelector("[data-inner]")!, -180, 0); expect(outer()).toBe("1/3 첫 소식");
+    expect(slide.querySelector(".hjm-carousel__slide:not([data-inert])")!.getAttribute("aria-label")).toBe("2/3 둘째 소식");
   });
 
   it("leaves a drag to content that handles its own, whatever its role", async () => {
@@ -314,7 +336,7 @@ describe("Carousel touch swipe", () => {
       await touch(shown().querySelector(own)!, -100, 0); expect(current()).toBe("1/3 첫 소식");
     }
     expect(color).toHaveBeenCalled();
-    await touch(shown().querySelector("[data-plain]")!, -100, 0); expect(current()).toBe("2/3 둘째 소식");
+    await touch(shown().querySelector("[data-plain]")!, -180, 0); expect(current()).toBe("2/3 둘째 소식");
   });
 
   it("stops autoplay at the first touch, ignores a mouse drag, and turns off with swipeEnabled", async () => {

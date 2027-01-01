@@ -1,6 +1,9 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import * as ContextMenu from "zeego/context-menu";
-/** OS-owned long-press actions; the default Menu remains free of native modules. */
+/**
+ * OS-owned long-press actions; the default Menu remains free of native modules.
+ * @deprecated Use `ContextMenu` (2027-01-01): one long-press menu, without the `zeego` peer. Kept until the next major.
+ */
 export function NativeContextMenu({ children, items, onAction, onOpenChange }) {
     if (!items.length || new Set(items.map(item => item.id)).size !== items.length ||
         items.some(item => !item.id.trim() || !item.label.trim()))

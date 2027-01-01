@@ -93,6 +93,44 @@ export function isCarouselAutoplayActive(autoplay, inputs) {
     validateCarouselAutoplayConfig(autoplay);
     return !inputs.reducedMotion && !inputs.paused;
 }
+/**
+ * How far content moves for a finger `over` px past its end. Each px moves it less than the last and it never passes
+ * `size`, so an end feels held rather than stuck. Keeps the sign of `over`.
+ */
+export function rubberBand(over, size, resistance = carouselRecipe.drag.edgeResistance) {
+    if (size <= 0)
+        return 0;
+    return (over * size * resistance) / (size + resistance * Math.abs(over));
+}
+/** Where a drag at `distance` px would glide to if it kept its `velocity` (px/s), as a decelerating scroll view does. */
+export function projectRelease(distance, velocity) {
+    return distance + velocity * carouselRecipe.drag.projectionSeconds;
+}
+/** Whose drag this is, decided once at the lock distance; null while the finger has not moved that far. */
+export function resolveCarouselDragAxis(dx, dy) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < carouselRecipe.drag.lockDistance)
+        return null;
+    return Math.abs(dx) > Math.abs(dy) ? "horizontal" : "vertical";
+}
+/** Where the slides stand for a finger: with it up to the neighbour, then held back, since only the neighbours are drawn. */
+export function resolveCarouselDragOffset({ distance, size, hasPrevious, hasNext }) {
+    const bounded = Math.min(hasPrevious ? size : 0, Math.max(hasNext ? -size : 0, distance));
+    return bounded + rubberBand(distance - bounded, size);
+}
+/**
+ * The slide a released drag goes to, relative to the current one: 1 next, -1 previous, 0 stays. Never further than one.
+ * Under reduced motion nothing followed the finger, so the distance alone decides, at the length of a deliberate swipe.
+ */
+export function resolveCarouselRelease({ distance, velocity, size, hasPrevious, hasNext, reducedMotion }) {
+    const { pageFraction, reducedMotionDistance } = carouselRecipe.drag;
+    const pages = reducedMotion ? Math.abs(distance) >= reducedMotionDistance : Math.abs(projectRelease(distance, velocity)) > size * pageFraction;
+    if (!pages)
+        return 0;
+    const towardNext = (reducedMotion ? distance : projectRelease(distance, velocity)) < 0;
+    if (towardNext)
+        return hasNext ? 1 : 0;
+    return hasPrevious ? -1 : 0;
+}
 export const carouselBehaviorDefaults = {
     autoplay: false,
 };
@@ -222,6 +260,19 @@ export const carouselRecipe = {
     states: {
         focus: focusIndicatorContract,
         draggedOpacity: opacity.dragged,
+    },
+    /** The slides follow the finger and settle with its speed (2027-01-01; a 44px swipe used to swap them on release). */
+    drag: {
+        /** Travel that decides between this carousel and the page's vertical scroll. */
+        lockDistance: 10,
+        edgeResistance: 0.55,
+        /** Seconds of release speed added to the distance: a scroll view's 0.99 per ms deceleration, 0.99 / (1 - 0.99) ms. */
+        projectionSeconds: 0.099,
+        /** Share of a slide the projected release has to pass. */
+        pageFraction: 0.5,
+        /** Reduced motion swaps the slide without tracking; this is the swipe it takes. */
+        reducedMotionDistance: control.minTouchTarget,
+        settleSpring: "responsive",
     },
     /**
      * Manual slide-to-slide movement crossfades rather than snapping under

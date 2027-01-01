@@ -23,6 +23,8 @@ type FieldFrameProps = HTMLAttributes<HTMLDivElement> & FieldCopyProps & Readonl
     align?: FieldAlign;
     /** Component recipe override of fieldRecipe.disabledOpacity (OtpField). */
     disabledOpacity?: number;
+    /** The control draws the label inside its own frame (fieldRecipe.inside), so this frame does not draw it above. */
+    labelInside?: boolean;
     children: ReactNode;
     /** Canonical layout-only placement on the field frame (`.hjm-field`), not the input. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
@@ -34,7 +36,7 @@ export type FieldControlProps = Readonly<{
     "aria-invalid"?: true;
     "aria-describedby"?: string;
 }>;
-export type FieldProps = Omit<FieldFrameProps, "children" | "descriptionId" | "errorId" | "disabledOpacity"> & Readonly<{
+export type FieldProps = Omit<FieldFrameProps, "children" | "descriptionId" | "errorId" | "disabledOpacity" | "labelInside"> & Readonly<{
     label: ReactNode;
     children: ReactNode | ((props: FieldControlProps) => ReactNode);
 }>;
@@ -257,7 +259,7 @@ export type PasswordFieldProps = Omit<TextFieldProps, "autoComplete" | "characte
     renderToggleIcon?: (props: PasswordFieldToggleRenderProps) => ReactNode;
 }>;
 /** Password input with an independently controlled, selection-safe reveal action. */
-export declare const PasswordField: import("react").ForwardRefExoticComponent<Omit<TextFieldProps, "size" | "type" | "value" | "defaultValue" | "trailing" | "characterCount" | "autoComplete"> & Readonly<{
+export declare const PasswordField: import("react").ForwardRefExoticComponent<Omit<TextFieldProps, "size" | "type" | "value" | "defaultValue" | "trailing" | "autoComplete" | "characterCount"> & Readonly<{
     value?: string;
     defaultValue?: string;
     onValueChange?: (value: string) => void;
@@ -281,7 +283,7 @@ export type OtpFieldProps = Omit<TextFieldProps, "autoComplete" | "characterCoun
     busy?: boolean;
 }>;
 /** One accessible numeric input rendered as decorative OTP slots. */
-export declare const OtpField: import("react").ForwardRefExoticComponent<Omit<TextFieldProps, "size" | "type" | "value" | "defaultValue" | "variant" | "leading" | "trailing" | "shape" | "maxLength" | "characterCount" | "autoComplete"> & Readonly<{
+export declare const OtpField: import("react").ForwardRefExoticComponent<Omit<TextFieldProps, "size" | "type" | "value" | "defaultValue" | "shape" | "variant" | "leading" | "trailing" | "maxLength" | "autoComplete" | "characterCount"> & Readonly<{
     length: number;
     value?: string;
     defaultValue?: string;

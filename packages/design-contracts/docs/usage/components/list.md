@@ -92,21 +92,21 @@ import { Text } from "@hjmds/react-native/primitives";
 
 ## 배치
 
-Native `grouped`·`filled` 프레임은 `listRecipe.appearances`의 색 역할과 Provider의 `tokens.radius`(`lg`)를 읽는다.
-`filled`는 `bg`와 `surface`가 다른 테마(회색 묶음 바탕, dark)에서만 카드로 보인다. 같은 테마에서는 `grouped`를 쓴다
+`grouped`·`filled` 프레임은 `listRecipe.appearances`의 색 역할과 카드 모서리 20(`resolveCardRadius`)을 쓴다. `filled`는 [Card](card.md#축과-기본값)와 같은 그림자로 떠서 나란한 카드와 한 벌로 보인다(2027-01-01 사용자 결정, 미게시).
+`filled`는 흰 캔버스에서도 그림자로 카드로 보인다
 ([Surface `filled`](surface.md#filled-회색-바탕-위-흰-카드-미게시-2026-12-07-사용자-승인)). `filled` 목록을 다시 Surface로 감싸지 않는다. plain 목록과 separator 의미는 변하지 않는다.
 여백이 있는 Card·Surface의 첫 내용이나 마지막 내용이 List이면 바깥쪽 행의 위·아래 여백이 카드 여백과 겹쳐 두 번 쌓이지 않는다(Native, 2026-12-23 미게시). 행 높이와 누르는 영역은 그대로다. List를 카드의 직접 자식(Fragment는 가능)으로 둔다. View나 제품 컴포넌트로 감싸면 적용되지 않는다.
 
-`filled`의 테두리 굵기는 선 카드(Card `tone="default"`)와 같은 1(`stroke.subtle`)이다. 기본 Card는 2026-12-31부터 선 대신 그림자다(2026-12-23 미게시. Native는 기기 최소 굵기라 더 옅어 보였다).
+선을 그릴 때 `filled`의 테두리 굵기는 선 카드(Card `tone="default"`)와 같은 1(`stroke.subtle`)이다.
 
 카드 안에서 고른 행은 [ListRow `selected`](list-row.md#축과-기본값)의 끝 체크로 보인다. 행 배경·테두리를 칠하지 않으므로 둥근 카드 안에 각진 상자가 생기지 않는다(2026-12-08 사용자 결정).
-`filled` 카드는 바탕이 카드와 같은 색이면 가는 `border` 선(`listRecipe.appearances.filled.edge`, `cardEdge`)을 두른다(개발 소스·미게시): `surface="elevated"` Sheet·Dialog·AlertDialog 안(Web·Native, 시트 자기 색 `surface`)과, 2026-12-09부터 `bg`가 `surface`와 같은 흰 캔버스(HJM 기본 light, 유틸버스)다. 회색 묶음 바탕이나 dark처럼 색이 다르면 선이 없다. 2026-12-07 Utilverse 프로필 사진 시트에서 행이 카드 없이 시트 위에 떠 보여 `surfaceAlt`로 한 단계 올렸으나, 2026-12-08 포트폴리오 규칙 "회색 채움을 배경색으로 쓰지 않는다"(유틸버스 FLOW_QA_UX_IMPROVEMENTS C13 H1)에 따라 회색 면 대신 선으로 바꿨다. 오버레이가 자기 `surface`로 정하므로 제품은 따로 넘기지 않는다. `canvas` 시트 안에서는 그대로 `surface`다.
+`filled`의 선은 그림자도 면 차이도 보이지 않을 때만 그린다: 어두운 테마에서 `bg`와 `surface`가 같거나 `surface="elevated"` Sheet·Dialog·AlertDialog 안일 때다(개발 소스·미게시). 2026-12-07 Utilverse 프로필 사진 시트에서 행이 카드 없이 시트 위에 떠 보여 `surfaceAlt`로 한 단계 올렸으나, 2026-12-08 포트폴리오 규칙 "회색 채움을 배경색으로 쓰지 않는다"(유틸버스 FLOW_QA_UX_IMPROVEMENTS C13 H1)에 따라 회색 면 대신 선으로 바꿨다. 오버레이가 자기 `surface`로 정하므로 제품은 따로 넘기지 않는다. `canvas` 시트 안에서는 그대로 `surface`다.
 
 2026-10-19 오늘야구 순위 행은 공개 `leadingStyle`로 순위+사진 슬롯을 넓혔지만 Native 구분선은 기본 40+12만 사용해 사진 아래에서 시작했다. Native는 앞쪽 프레임의 실제 layout 폭+recipe gap을 항목에 전달해 구분선을 글자 열에 맞춘다(checkout 변경·미게시). 기본 40폭은 여전히52이며 leading 없는 행은0이다. RTL은 논리적 시작 쪽에 적용하고 `full`/`none`은 변하지 않는다. Web은 고정된 기본 leading 프레임을 사용하므로 기존 CSS를 유지한다.
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 화면 본문 폭을 채우는 세로 묶음이다. `plain`은 자르지 않으므로 행 표면이 부모 여백 쪽으로 8씩 넓어진다(행 글자는 목록 콘텐츠 가장자리). `grouped`는 배경 `--hjm-color-bg`와 모서리 `radius.lg` 16으로 한 덩어리가 되고 그 모양으로 자르므로, 좌우 안쪽 여백 `listRecipe.grouped.paddingInline`(= `listRowRecipe.surfaceBleed` 8)을 두어 행 표면이 잘리지 않고 행 글자는 이전처럼 덩어리 끝에서 8 안쪽에 온다 | `design-contracts/src/component-recipes.ts`(`listRecipe`), `react/src/styles.css`(`.hjm-list`), `react-native/src/data-display.tsx`(List) |
+| 크기 | 화면 본문 폭을 채우는 세로 묶음이다. `plain`은 자르지 않으므로 행 표면이 부모 여백 쪽으로 8씩 넓어진다(행 글자는 목록 콘텐츠 가장자리). `grouped`는 배경 `--hjm-color-bg`와 카드 모서리 20으로 한 덩어리가 되고 그 모양으로 자르므로, 좌우 안쪽 여백 `listRecipe.grouped.paddingInline`(= `listRowRecipe.surfaceBleed` 8)을 두어 행 표면이 잘리지 않고 행 글자는 이전처럼 덩어리 끝에서 8 안쪽에 온다 | `design-contracts/src/component-recipes.ts`(`listRecipe`), `react/src/styles.css`(`.hjm-list`), `react-native/src/data-display.tsx`(List) |
 | 간격 | 행 사이 간격은 없고 구분선 1px(`--hjm-color-border`)만 들어간다. 구분선 위치는 목록 콘텐츠 가장자리(= leading 없는 행의 글자 시작) 기준이고, 각 구분선은 바로 위 행에 속한다(iOS 셀 구분선과 같다). `indented`는 위 행의 글자 열에서 시작한다: leading이 있으면 `leadingInsetStart` 52(leading 40 + `spacing.sm` 12), 없으면 `insetStart` 0. 끝은 행의 trailing 끝과 같은 콘텐츠 가장자리 0이다. `full`은 위 행과 무관하게 시작·끝 모두 −8로 행 표면 폭과 같다(`listRecipe.separators`, 두 플랫폼, Web `--hjm-list-separator-*`). 위 행의 leading 여부는 ListRow가 알린다: Web은 행 루트의 `data-leading`, Native는 List 항목 context. 덩어리 바깥 여백·섹션 사이 간격은 감싸는 Stack이 준다(페이지 좌우 여백은 `layout.pagePadding`, 섹션 간격은 `layout.sectionGap` = `spacing.xl` 24) | `design-contracts/src/component-recipes.ts`(`listRecipe`), `design-contracts/src/foundations.ts`(`layout`), `react/src/styles.css`(`.hjm-list`), `react-native/src/data-display.tsx`(List) |
 | 순서·정렬 | 다음 페이지 요청은 목록 바로 아래에 [LoadMore](load-more.md)를 둔다 | — |
 | 고정·스크롤 | List 자체는 스크롤하지 않는다. 화면 스크롤 안에 둔다 | `react-native/src/data-display.tsx`(List) |

@@ -1,5 +1,5 @@
 import { emptyStateRecipe, noticeRecipe, skeletonRecipe, type NoticeTone, type ProgressShape, type ProgressSize, type ProgressTone } from "@hjmds/design-contracts/recipes";
-import { type ResultDescriptor } from "@hjmds/design-contracts/components/result";
+import { type ResultDescriptor, type ResultStatus } from "@hjmds/design-contracts/components/result";
 import { type HTMLAttributes, type ProgressHTMLAttributes, type ReactNode } from "react";
 import { type ButtonShape } from "@hjmds/design-contracts/recipes/base";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
@@ -32,7 +32,12 @@ export type EmptyStateProps = Omit<HTMLAttributes<HTMLDivElement>, "title"> & Re
     title: ReactNode;
     description?: ReactNode;
     action?: ReactNode;
+    /** One glyph on the shared pale brand disc; HJM sizes and tints it. For artwork at its own size use `illustration`. */
     icon?: ReactNode;
+    /** Product artwork at its own size, without the disc. */
+    illustration?: ReactNode;
+    /** First use only: one or two example rows showing what will stand here. Hidden from assistive tech and input. */
+    preview?: ReactNode;
     density?: EmptyStateDensity;
     /** Canonical layout-only placement on the root element. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
@@ -41,7 +46,12 @@ export declare const EmptyState: import("react").ForwardRefExoticComponent<Omit<
     title: ReactNode;
     description?: ReactNode;
     action?: ReactNode;
+    /** One glyph on the shared pale brand disc; HJM sizes and tints it. For artwork at its own size use `illustration`. */
     icon?: ReactNode;
+    /** Product artwork at its own size, without the disc. */
+    illustration?: ReactNode;
+    /** First use only: one or two example rows showing what will stand here. Hidden from assistive tech and input. */
+    preview?: ReactNode;
     density?: EmptyStateDensity;
     /** Canonical layout-only placement on the root element. Controlled visual keys are excluded. */
     layoutStyle?: HjmCompositionStyleProp;
@@ -55,7 +65,7 @@ export type ResultProps = Omit<HTMLAttributes<HTMLDivElement>, "children" | "tit
 }>;
 /** A terminal flow outcome. EmptyState remains reserved for fillable content. */
 export declare const Result: import("react").ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLDivElement>, "children" | "title"> & Readonly<{
-    status: import("@hjmds/design-contracts/components/result").ResultStatus;
+    status: ResultStatus;
     title: string;
     description?: string;
     actions?: readonly import("@hjmds/design-contracts/components/result").ResultActionDescriptor[];

@@ -9,6 +9,9 @@ export type GravityLettersProps = Readonly<{
      */
     level?: HeadingLevel;
 }>;
-/** Decorative only; keep a readable, static heading outside this hidden view. */
+/**
+ * Decorative only; keep a readable, static heading outside this hidden view.
+ * @deprecated Use `Heading` (2027-01-01): falling letters delay reading the title. Kept until the next major.
+ */
 export declare function GravityLetters({ glyphs, active, replayKey, level }: GravityLettersProps): import("react").JSX.Element;
 //# sourceMappingURL=gravity-letters.d.ts.map

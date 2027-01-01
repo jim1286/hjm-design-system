@@ -842,6 +842,15 @@
         "role": "canonical"
       },
       {
+        "name": "EnterStagger",
+        "source": "packages/react/src/enter-stagger.tsx",
+        "entries": [
+          "./content-transition"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "EntryFocusBoundary",
         "source": "packages/react/src/screens.tsx",
         "entries": [
@@ -915,6 +924,15 @@
         ],
         "canonicalComponent": "SearchScreen",
         "role": "companion-or-alternative"
+      },
+      {
+        "name": "FlapText",
+        "source": "packages/react/src/flap-text.tsx",
+        "entries": [
+          "./flap-text"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
       },
       {
         "name": "FloatingActionButton",
@@ -1188,6 +1206,15 @@
         ],
         "canonicalComponent": "Layout",
         "role": "canonical"
+      },
+      {
+        "name": "LikeButton",
+        "source": "packages/react/src/like-button.tsx",
+        "entries": [
+          "./like-button"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
       },
       {
         "name": "LineChart",
@@ -1552,6 +1579,15 @@
         "role": "canonical"
       },
       {
+        "name": "PaperPiece",
+        "source": "packages/react/src/paper-piece.tsx",
+        "entries": [
+          "./paper-piece"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "PasswordField",
         "source": "packages/react/src/forms.tsx",
         "entries": [
@@ -1831,6 +1867,15 @@
         "role": "companion-or-alternative"
       },
       {
+        "name": "SceneBackdrop",
+        "source": "packages/react/src/scene-backdrop.tsx",
+        "entries": [
+          "./scene-backdrop"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "ScreenLayout",
         "source": "packages/react/src/screens.tsx",
         "entries": [
@@ -1838,6 +1883,15 @@
         ],
         "canonicalComponent": "ScreenLayout",
         "role": "canonical"
+      },
+      {
+        "name": "ScriptedScene",
+        "source": "packages/react/src/scripted-scene.tsx",
+        "entries": [
+          "./scripted-scene"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
       },
       {
         "name": "ScrollProgress",
@@ -3380,6 +3434,15 @@
         "role": "companion-or-alternative"
       },
       {
+        "name": "FlapText",
+        "source": "packages/react-native/src/flap-text.tsx",
+        "entries": [
+          "./flap-text"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "FlipCard",
         "source": "packages/react-native/src/flip-card.tsx",
         "entries": [
@@ -3764,6 +3827,15 @@
         "role": "canonical"
       },
       {
+        "name": "LikeButton",
+        "source": "packages/react-native/src/like-button.tsx",
+        "entries": [
+          "./like-button"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "LineChart",
         "source": "packages/react-native/src/chart.tsx",
         "entries": [
@@ -4143,6 +4215,15 @@
         "role": "canonical"
       },
       {
+        "name": "PaperPiece",
+        "source": "packages/react-native/src/paper-piece.tsx",
+        "entries": [
+          "./paper-piece"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
+      },
+      {
         "name": "PasswordField",
         "source": "packages/react-native/src/inputs.tsx",
         "entries": [
@@ -4457,6 +4538,16 @@
         "role": "supplemental"
       },
       {
+        "name": "SceneBackdropCore",
+        "source": "packages/react-native/src/scene-backdrop-core.tsx",
+        "entries": [
+          "./scene-backdrop-core"
+        ],
+        "canonicalComponent": null,
+        "partOf": "SceneBackdrop",
+        "role": "supplemental"
+      },
+      {
         "name": "ScratchReveal",
         "source": "packages/react-native/src/scratch-reveal.tsx",
         "entries": [
@@ -4491,6 +4582,15 @@
         ],
         "canonicalComponent": "ScreenLayout",
         "role": "companion-or-alternative"
+      },
+      {
+        "name": "ScriptedScene",
+        "source": "packages/react-native/src/scripted-scene.tsx",
+        "entries": [
+          "./scripted-scene"
+        ],
+        "canonicalComponent": null,
+        "role": "supplemental"
       },
       {
         "name": "ScrollProgress",

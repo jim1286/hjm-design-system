@@ -1,7 +1,7 @@
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { Platform, Pressable, ScrollView, View } from "react-native";
 import { expect, it, vi } from "vitest";
-import { defineHjmDesignProfile, hjmDesignPresets, type HjmDesignProfile } from "@hjmds/design-contracts/design-profile";
+import { defineHjmDesignProfile, type HjmDesignProfile } from "@hjmds/design-contracts/design-profile";
 import { HjmNativeProvider } from "../src/provider.js";
 import { Top } from "../src/top.js";
 import { Text } from "../src/primitives.js";
@@ -9,8 +9,10 @@ import { topRecipe } from "@hjmds/design-contracts/components/top";
 import { FilePicker } from "../src/file-picker.js";
 import { UploadItem } from "../src/upload-item.js";
 import { TransferList } from "../src/transfer-list.js";
+import { flatProduct, roundProduct } from "./fixtures/product-profile.js";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const defaultProfile = defineHjmDesignProfile();
 // The shared Native host mock keeps style arrays intact; inspect the host cascade here.
 const flatten = (style: unknown): Record<string, unknown> => Array.isArray(style) ? Object.assign({}, ...style.map(flatten)) : (style ?? {}) as Record<string, unknown>;
 
@@ -24,16 +26,15 @@ it("follows nearest corners across theme changes without resetting upload action
     <UploadItem descriptor={{ id: "archive", name: "archive.zip", state: { status: "error", message: "Failed" } }} labels={{ pending: "Pending", uploading: "Uploading", success: "Done", cancel: "Cancel", retry: "Retry" }} onRetry={retry} />
     <TransferList items={[{ id: "one", label: "Permission", textValue: "Permission" }]} labels={{ source: "Available", target: "Selected", toTarget: "Add", toSource: "Remove", selectAll: "All", empty: "Empty" }} onMove={move} />
   </>;
-  const render = (profile: HjmDesignProfile | undefined, theme: "light" | "dark") => <HjmNativeProvider designProfile={hjmDesignPresets.forest} theme={theme} textScale={1} reducedMotion>
-    <HjmNativeProvider designProfile={profile ?? hjmDesignPresets.neutral}><HjmNativeProvider>{content}</HjmNativeProvider></HjmNativeProvider>
+  const render = (profile: HjmDesignProfile | undefined, theme: "light" | "dark") => <HjmNativeProvider designProfile={roundProduct} theme={theme} textScale={1} reducedMotion>
+    <HjmNativeProvider designProfile={profile ?? defaultProfile}><HjmNativeProvider>{content}</HjmNativeProvider></HjmNativeProvider>
   </HjmNativeProvider>;
   const action = (label: string) => tree.root.findAllByType(Pressable).find(node => node.props.accessibilityLabel === label)!;
   try {
     act(() => { tree = create(render(undefined, "light")); });
     act(() => action("Permission").props.onPress());
     const permission = action("Permission"); const trigger = action("Pick");
-    const product = defineHjmDesignProfile({ id: "product-corners", tokens: { radius: { md: 29 } } });
-    for (const theme of ["light", "dark"] as const) for (const profile of [...Object.values(hjmDesignPresets), product, undefined]) {
+    for (const theme of ["light", "dark"] as const) for (const profile of [flatProduct, roundProduct, undefined]) {
       act(() => tree.update(render(profile, theme)));
       const expected = profile?.tokens.radius.md ?? 12;
       expect(action("Permission")).toBe(permission);
@@ -61,9 +62,10 @@ it("resolves Top visual metrics and display family from the closest profile with
   let tree!: ReactTestRenderer; const actionPress = vi.fn();
   let actionHost: ReturnType<ReactTestRenderer["root"]["find"]> | undefined;
   const product = defineHjmDesignProfile({ id: "top-product", tokens: { heading: { level3: { fontSize: 23, lineHeight: 31, fontWeight: "500" } }, typography: { titleLarge: { fontSize: 21, lineHeight: 29, fontWeight: "600" } }, fontFamily: { display: ["Georgia"] } } });
+  const serif = defineHjmDesignProfile({ id: "serif-product", tokens: { fontFamily: { display: ["ui-serif", "serif"] } } });
   const content = <><Top descriptor={{ title: "Large title", size: "large", headingLevel: 3 }} trailing={<Pressable accessibilityLabel="Title action" onPress={actionPress}><Text>Action</Text></Pressable>} /><Top descriptor={{ title: "Medium title", size: "medium", headingLevel: 2 }} /></>;
   try {
-    for (const profile of [product, hjmDesignPresets.editorial, hjmDesignPresets.neutral, undefined]) {
+    for (const profile of [product, serif, defaultProfile, undefined]) {
       const ui = <HjmNativeProvider textScale={1}><HjmNativeProvider {...(profile ? { designProfile: profile } : {})}>{content}</HjmNativeProvider></HjmNativeProvider>;
       act(() => { if (tree) tree.update(ui); else tree = create(ui); });
       const currentAction = tree.root.findAllByType(Pressable).find(node => node.props.accessibilityLabel === "Title action")!;
@@ -74,7 +76,7 @@ it("resolves Top visual metrics and display family from the closest profile with
         const metrics = profile ? size === "large" ? profile.tokens.heading.level3 : profile.tokens.typography.titleLarge : topRecipe.sizes[size as "large" | "medium"].title;
         expect(flatten(titles[index]!.props.style)).toMatchObject(metrics);
       }
-      expect(tree.root.findAll(node => typeof node.type === "string" && node.props.accessibilityRole === "header").map(node => flatten(node.props.style).fontFamily)).toEqual(profile === hjmDesignPresets.editorial ? Array(2).fill(Platform.OS === "ios" ? "Georgia" : "serif") : profile?.tokens.fontFamily.display ? ["Georgia", "Georgia"] : [undefined, undefined]);
+      expect(tree.root.findAll(node => typeof node.type === "string" && node.props.accessibilityRole === "header").map(node => flatten(node.props.style).fontFamily)).toEqual(profile === serif ? Array(2).fill(Platform.OS === "ios" ? "Georgia" : "serif") : profile?.tokens.fontFamily.display ? ["Georgia", "Georgia"] : [undefined, undefined]);
     }
     const action = tree.root.findAllByType(Pressable).find(node => node.props.accessibilityLabel === "Title action")!;
     act(() => action.props.onPress()); expect(actionPress).toHaveBeenCalledOnce();

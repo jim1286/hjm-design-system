@@ -29,7 +29,7 @@ Expo Go가 아니라 호환 개발 클라이언트에서만 확인된다. 이 �
 | `KeyboardDock` | 하단 행동(완료 등)이 키보드를 따라 올라감 | [KeyboardDock](../components/keyboard-dock.md) |
 | `GestureSheet` + `GestureSheetInput` | 끌어서 snap(기본 `["50%", "90%"]`)·닫기, 시트 안 입력 | [Sheet](../components/sheet.md) |
 | `ImageViewer` | 전체 화면 이미지 확대·넘기기, 실패 시 다시 시도 | [Image](../components/image.md) |
-| `NativeContextMenu` | 길게 눌러 OS 메뉴. 자식은 접근 가능한 native 요소 하나 | [ContextMenu](../components/context-menu.md) |
+| `NativeContextMenu` | 지원 중단 예정(OS 메뉴). 새 화면은 `ContextMenu` | [ContextMenu](../components/context-menu.md) |
 | `Button`·`Text` | 트리거·결과 문구 | [Button](../components/button.md), [Text](../components/text.md) |
 
 ## 배치

@@ -87,6 +87,7 @@ export declare const publicExportEntries: {
     readonly EditorScreen: readonly ["./screen-flows"];
     readonly EffectSurface: readonly ["./effect-surface"];
     readonly EmptyState: readonly ["./feedback"];
+    readonly EnterStagger: readonly ["./content-transition"];
     readonly EntryFocusBoundary: readonly ["./screens"];
     readonly EventAttendanceCard: readonly ["./social-compositions"];
     readonly ExpandableSearch: readonly ["./communication"];
@@ -95,6 +96,7 @@ export declare const publicExportEntries: {
     readonly FilePicker: readonly ["./file-picker", "./forms"];
     readonly FilterRecovery: readonly ["./collection-editing"];
     readonly FilterSheet: readonly ["./screen-flows"];
+    readonly FlapText: readonly ["./flap-text"];
     readonly FloatingActionButton: readonly ["./floating-action-button"];
     readonly FolderPreview: readonly ["./folder-preview"];
     readonly FollowListScreen: readonly ["./follow-list"];
@@ -124,6 +126,7 @@ export declare const publicExportEntries: {
     readonly ItemSummary: readonly ["./item-summary"];
     readonly JourneyProgress: readonly ["./journey-progress"];
     readonly Layout: readonly ["./layout"];
+    readonly LikeButton: readonly ["./like-button"];
     readonly LineChart: readonly ["./chart"];
     readonly LineScore: readonly ["./data-table"];
     readonly Link: readonly ["./actions"];
@@ -162,6 +165,7 @@ export declare const publicExportEntries: {
     readonly OverviewScreen: readonly ["./design-profile"];
     readonly PageIndicator: readonly ["./carousel"];
     readonly Pagination: readonly ["./pagination", "./navigation"];
+    readonly PaperPiece: readonly ["./paper-piece"];
     readonly PasswordField: readonly ["./password-field", "./forms"];
     readonly PasswordRulesField: readonly ["./task-controls"];
     readonly PendingContent: readonly ["./feedback"];
@@ -192,7 +196,9 @@ export declare const publicExportEntries: {
     readonly Result: readonly ["./feedback"];
     readonly SavedItemsScreen: readonly ["./saved-items"];
     readonly ScatterChart: readonly ["./chart"];
+    readonly SceneBackdrop: readonly ["./scene-backdrop"];
     readonly ScreenLayout: readonly ["./screens"];
+    readonly ScriptedScene: readonly ["./scripted-scene"];
     readonly ScrollProgress: readonly ["./scroll-progress"];
     readonly SearchField: readonly ["./forms"];
     readonly SearchScreen: readonly ["./screen-flows"];

@@ -1,52 +1,44 @@
-import { profileOptions } from "./design-profile";
-
 export const productDesignOptions = [
-  { id: "reference", label: "참고 테마" },
-  { id: "field-notes", label: "산책 노트" },
-  { id: "reading-room", label: "문장 모음" },
+  { id: "default", label: "기본" },
+  { id: "field-notes", label: "제품 예시" },
 ] as const;
 export type PreviewProductDesign = typeof productDesignOptions[number]["id"];
-export type ReferenceDesignPreset = typeof profileOptions[number]["id"];
 
-// Fixture brands reuse forest/editorial ink roles, not a real product's assets.
-// Each light/dark combination is checked by the injected public profile helper;
-// a theme's remaining surfaces, material and type hierarchy still inherit.
-const productDesignOverrides = {
-  "field-notes": {
-    palette: { light: { primary: "#285c35", contentBrand: "#23512d" }, dark: { primary: "#477c54", contentBrand: "#a8d994" } },
-    compositions: { collection: "cards", toolbar: "collapsible" },
-    screens: { overview: "landscape" },
-    interactions: { selectionMotion: "slide", contentTransition: "rise" },
+// One fixture brand, not a real product's assets. It names every axis a product usually owns, so the
+// two choices differ in colour, corners and elevation at a glance.
+const fieldNotes = {
+  id: "field-notes",
+  palette: {
+    light: {
+      bg: "#faf6ec", surface: "#fffdf7", surfaceAlt: "#efe8d6", surfaceAccent: "#d9e8cd", border: "#ddd3bd", borderControl: "#857a60",
+      text: "#26231a", textBody: "#3a3628", textMuted: "#544e3c", textSub: "#686049", textWeak: "#857a60",
+      primary: "#285c35", contentBrand: "#23512d",
+    },
+    dark: {
+      bg: "#12170f", surface: "#1b2217", surfaceAlt: "#252d20", surfaceAccent: "#2f4a2f", border: "#3d4735", borderControl: "#7c8870",
+      text: "#f2f5ec", textBody: "#e0e5d8", textMuted: "#c9d0be", textSub: "#a3ad97", textWeak: "#8b967e",
+      primary: "#477c54", contentBrand: "#a8d994",
+    },
   },
-  "reading-room": {
-    palette: { light: { primary: "#59435f", contentBrand: "#513a57" }, dark: { primary: "#846b8e", contentBrand: "#ead0f2" } },
-    // Quiet reading uses a linear collection and stationary selection, without
-    // replacing the inherited texture or the existing business state engine.
-    compositions: { collection: "rows", toolbar: "inline" },
-    screens: { overview: "editorial" },
-    interactions: { selectionMotion: "none", contentTransition: "fade" },
+  tokens: {
+    radius: { sm: 2, md: 4, lg: 6, xl: 10 },
+    shadow: {
+      raised: { color: "#3b2f16", opacity: 0.18, radius: 0, offsetY: 3 },
+      floating: { color: "#3b2f16", opacity: 0.26, radius: 6, offsetY: 6 },
+    },
   },
+  controls: { button: { appearance: "raised", shape: "rounded" } },
+  material: {
+    canvas: { layers: ["grain"], seed: "field-notes", intensity: 0.08, active: false },
+    surface: { blurStrength: 0.5, fillOpacity: 0.9 },
+  },
+  interactions: { contentTransition: "rise", selectionMotion: "slide" },
+  compositions: { collection: "cards", toolbar: "collapsible" },
+  screens: { overview: "landscape" },
 } as const;
 
-function productDesignInput(preset: ReferenceDesignPreset, product: Exclude<PreviewProductDesign, "reference">) {
-  return { extends: preset, id: `${product}-${preset}`, ...productDesignOverrides[product] };
-}
-
-// Shared fixture files have no renderer/package dependency installation. Inject
-// the real public helper from each consuming workspace rather than adding root
-// peers or TypeScript path aliases (see docs/design-profile.md).
-export function createPreviewProductResolver<Profile>(
-  reference: (preset: ReferenceDesignPreset) => Profile,
-  define: (input: ReturnType<typeof productDesignInput>) => Profile,
-) {
-  const products = new Map(profileOptions.map(({ id: preset }) => [preset, {
-    "field-notes": define(productDesignInput(preset, "field-notes")),
-    "reading-room": define(productDesignInput(preset, "reading-room")),
-  }] as const));
-  return (preset: ReferenceDesignPreset, product: PreviewProductDesign): Profile => {
-    if (product === "reference") return reference(preset);
-    const profiles = products.get(preset);
-    if (!profiles) throw new TypeError("Unknown reference preset for product preview");
-    return profiles[product];
-  };
+/** Input for `defineHjmDesignProfile`. Shared fixtures carry no package dependency, so each showcase resolves it;
+ * `undefined` is the HJM default. */
+export function previewProductInput(id: PreviewProductDesign) {
+  return id === "default" ? undefined : fieldNotes;
 }

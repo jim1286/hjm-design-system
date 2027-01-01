@@ -113,6 +113,15 @@ export type AlertDialogProps = NativeModalProps & ReasonedOpenProps<AlertDialogO
     request: AlertDialogRequest;
     /** Product eligibility (for example a retry cooldown); cancel remains available. */
     confirmDisabled?: boolean;
+    /**
+     * The action's own glyph (trash, log out) in the tinted circle above the title. Decorative: the title says it. A glyph
+     * given no colour or size takes the slot's (`useGlyphAppearance`); a bare Lucide component reads none, so draw it with the
+     * function form. Left out, `danger` shows an alert mark; `null` shows none.
+     */
+    icon?: ReactNode | ((glyph: Readonly<{
+        size: number;
+        color: string;
+    }>) => ReactNode);
     size?: DialogSize;
     returnFocusRef?: RefObject<ComponentRef<typeof View> | null>;
     /** The callback rendered when the question was answered, so a later target cannot receive its answer. */
@@ -127,7 +136,7 @@ export type AlertDialogProps = NativeModalProps & ReasonedOpenProps<AlertDialogO
     surface?: "canvas" | "elevated";
 }>;
 /** Contract session owns duplicate confirms, busy dismissal, error and settlement. */
-export declare function AlertDialog({ open, defaultOpen, onOpenChange, request, confirmDisabled, size, returnFocusRef, onResult, contentStyle, onShow, surface, ...modalProps }: AlertDialogProps): import("react").JSX.Element;
+export declare function AlertDialog({ open, defaultOpen, onOpenChange, request, confirmDisabled, icon, size, returnFocusRef, onResult, contentStyle, onShow, surface, ...modalProps }: AlertDialogProps): import("react").JSX.Element;
 export type SheetPlacement = "bottom" | "start" | "end";
 export type SheetSize = keyof typeof sheetRecipe.sizes;
 export type SheetMinSize = keyof typeof sheetRecipe.minSizes;
@@ -179,6 +188,12 @@ export type SheetProps = NativeModalProps & ReasonedOpenProps<SheetOpenChangeDet
      */
     surface?: "canvas" | "elevated";
     /**
+     * Product material in place of the sheet's opaque surface, edge and shadow, such as a system glass view
+     * (unreleased, 2027-01-01 Unairplane). As SheetPanel's: clipped to the top corners, and the product owns legibility
+     * over it. There is no colour to fade into, so the footer's scroll fade is left out.
+     */
+    renderSurface?: () => ReactNode;
+    /**
      * `hidden` (default) keeps the 2026-10-17 rule: the title is the accessible name only. `visible` draws it as a small
      * start-aligned muted line under the handle (sheetRecipe.visibleTitle), the action-sheet title, for a sheet whose
      * rows do not say on their own what they choose. Products no longer draw their own titles into the body.
@@ -186,7 +201,7 @@ export type SheetProps = NativeModalProps & ReasonedOpenProps<SheetOpenChangeDet
     titleVisibility?: "hidden" | "visible";
 }>;
 /** Native Sheet applies policy before emitting a concrete dismissal reason. */
-export declare function Sheet({ open, defaultOpen, onOpenChange, title, accessibilityTitle, description, children, footer, placement, size, minSize, busy, dismissPolicy, swipeDirection, closeLabel, returnFocusRef, safeAreaInsets: suppliedSafeAreaInsets, onDismissComplete, contentStyle, keyboardAvoidance, scrollable, showClose, onShow, initialFocus, surface, titleVisibility, ...modalProps }: SheetProps): import("react").JSX.Element;
+export declare function Sheet({ open, defaultOpen, onOpenChange, title, accessibilityTitle, description, children, footer, placement, size, minSize, busy, dismissPolicy, swipeDirection, closeLabel, returnFocusRef, safeAreaInsets: suppliedSafeAreaInsets, onDismissComplete, contentStyle, keyboardAvoidance, scrollable, showClose, onShow, initialFocus, surface, renderSurface, titleVisibility, ...modalProps }: SheetProps): import("react").JSX.Element;
 /** `programmatic`: as DialogOpenChangeReason. */
 export type ImmersiveOverlayOpenChangeReason = "exit-action" | "back" | "programmatic";
 export type ImmersiveOverlayProps = Readonly<{

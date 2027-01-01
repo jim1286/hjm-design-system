@@ -40,17 +40,17 @@ export declare const toggleGroupRecipe: {
             readonly textVariant: "body";
         };
     };
-    readonly radius: 12;
-    readonly gap: 4;
+    readonly radius: 999;
+    readonly gap: 8;
     readonly idle: {
         readonly background: Readonly<{
             source: "theme";
-            key: "bg";
+            key: "surfaceSelected";
             alpha?: number;
         }>;
         readonly color: Readonly<{
             source: "theme";
-            key: "textBody";
+            key: "textMuted";
             alpha?: number;
         }>;
         readonly border: Readonly<{
@@ -63,17 +63,17 @@ export declare const toggleGroupRecipe: {
     readonly pressed: {
         readonly background: Readonly<{
             source: "theme";
-            key: "surfaceSelected";
+            key: "primary";
             alpha?: number;
         }>;
         readonly color: Readonly<{
             source: "theme";
-            key: "text";
+            key: "onPrimary";
             alpha?: number;
         }>;
         readonly border: Readonly<{
             source: "theme";
-            key: "borderControl";
+            key: "border";
             alpha?: number;
         }>;
         readonly fontWeight: "600";

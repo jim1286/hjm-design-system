@@ -5,7 +5,8 @@ import { counterBadgeRecipe } from "./counter-badge-recipe.js";
 export const iconButtonEdges = ["start", "end", "both"];
 export const iconButtonRecipe = {
     slots: ["root", "icon", "spinner"],
-    defaults: { tone: "ghost", size: "medium", shape: "rounded" },
+    /** A circle beside capsule buttons (2027-01-01). Themes with tighter corners keep `rounded` (`resolveDefaultIconButtonShape`). */
+    defaults: { tone: "ghost", size: "medium", shape: "circle" },
     tones: {
         primary: {
             background: semanticColors.action.brand.background,
@@ -72,6 +73,10 @@ export const iconButtonRecipe = {
         disabledOpacity: opacity.disabled,
     },
 };
+/** Shape of an IconButton nobody gave a shape, by the same rule as Button's. */
+export function resolveDefaultIconButtonShape(radii = radius) {
+    return radii.md < radius.md ? "rounded" : iconButtonRecipe.defaults.shape;
+}
 /** Resolve one recipe tone for non-CSS renderers without a second tone table. */
 export function resolveIconButtonPresentation(tone, palette, selected = false) {
     const contract = iconButtonRecipe.tones[tone];

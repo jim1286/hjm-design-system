@@ -27,7 +27,7 @@ export function resolveToggleFeedbackFrame(effect, progress) {
         return `M${20 + Math.cos(a) * inner} ${20 + Math.sin(a) * inner}L${20 + Math.cos(a) * outer} ${20 + Math.sin(a) * outer}`;
     }).join(" ");
     const pulse = p === 1 ? 0 : Math.sin(Math.PI * p);
-    return Object.freeze({ radius: 2 + p * 16, opacity: effect === "ribbon" ? 0 : opacity,
-        rays, translateY: effect === "ribbon" && pulse !== 0 ? -6 * pulse : 0, scale: effect === "ripple" ? 1 : 1 + .12 * pulse });
+    const moves = effect === "burst";
+    return Object.freeze({ radius: 2 + p * 16, opacity: moves ? opacity : 0, rays, translateY: 0, scale: moves ? 1 + .12 * pulse : 1 });
 }
 //# sourceMappingURL=toggle-feedback.js.map

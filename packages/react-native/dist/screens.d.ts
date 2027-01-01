@@ -19,8 +19,9 @@ import type { ReactionPickerProps } from "./reaction-picker.js";
 import { type Ref, type ReactNode } from "react";
 import { Animated, ScrollView, TextInput, type RefreshControlProps, type ScrollViewProps } from "react-native";
 import { type ScreenExit } from "./internal/screen-exit.js";
-import { type MessageAttachmentDescriptor, type CompositionStateHeight, type ChatMediaLayout, type ChatReactionSummary, type ScreenHostEdge, type ScreenHostSurface, type ChatMessageDescriptor, type MessageComposerDescriptor, type ScreenContentState, type ScreenContentInset, type ScreenInitialFocus } from "@hjmds/design-contracts/screen-patterns";
+import { type MessageAttachmentDescriptor, type CompositionStateHeight, type ChatMediaLayout, type ChatReactionSummary, type ScreenLeadTone, type ScreenHostEdge, type ScreenHostSurface, type ChatMessageDescriptor, type MessageComposerDescriptor, type ScreenContentState, type ScreenContentInset, type ScreenInitialFocus } from "@hjmds/design-contracts/screen-patterns";
 import { type ListRowProps } from "./data-display.js";
+import { type NotificationBadgeContent } from "./internal/notification-parts.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 /** Internal: lets ChatScreen narrow only the timeline gutter without a public spacing escape hatch. */
 /**
@@ -33,6 +34,7 @@ type ScreenLayoutPrivateProps = Readonly<{
     hjmBodyInlinePadding?: number;
     hjmExitSlot?: boolean;
     hjmBodyFollowsKeyboard?: boolean;
+    hjmSingleLineTitle?: boolean;
 }>;
 export type ScreenRefreshPull = Readonly<{
     /** How far the body is dragged below its top (pt, 0 at rest). iOS only: Android's control does not move the body, so it stays 0. */
@@ -78,9 +80,14 @@ export type ScreenLayoutProps = Readonly<{
         onPress(): void;
         disabled?: boolean;
     }>;
-    /** Hide duplicate route names; retain titles that identify a subject or a task. */
+    /**
+     * Hide names the bottom or top navigation already shows; retain titles that identify a subject or a task.
+     */
     titleVisibility?: "visible" | "hidden";
-    /** Centered by default (2026-10-17 user rule); `start` remains available. Extra actions sit at the trailing edge. */
+    /**
+     * `center` (default, 2027-01-01 user decision): small in the middle of the bar, leaving with the content as the body scrolls
+     * (`screenHeaderRecipe.titleAway`). `start`: 24 at the bar's start, for a pane of a wide desktop page.
+     */
     headerAlignment?: "start" | "center";
     /** Host navigation can supply its existing header while the shared shell owns scrolling and state. */
     header?: ReactNode;
@@ -107,6 +114,13 @@ export type ScreenLayoutProps = Readonly<{
      * The leading edge has no free slot (2026-10-17): every product use was a hand-made back button.
      */
     exit?: ScreenExit;
+    /**
+     * The one thing this screen shows first (photo, large number, profile, the product's own object), edge to edge at the
+     * top of the scrolling body. Needs `scroll="screen"`; a list that scrolls itself puts its lead in its own header.
+     */
+    lead?: ReactNode;
+    /** `brand` tints the lead and the bar above it as one region; `plain` (default) leaves the ground to the picture. */
+    leadTone?: ScreenLeadTone;
     actions?: ReactNode;
     notice?: ReactNode;
     footer?: ReactNode;
@@ -136,6 +150,8 @@ export type ScreenLayoutProps = Readonly<{
     safeAreaTop?: number;
     testID?: string;
     scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
+    /** The BottomNavigation destination this screen is: pressing it again while selected scrolls the body to the top. Needs BottomNavigationInsetProvider. */
+    navigationKey?: string;
     /** Native reading route: handle or a new downward pull at the top calls the existing close exit. */
     pullToDismiss?: boolean;
     /**
@@ -165,7 +181,12 @@ export type ScreenLayoutProps = Readonly<{
     refreshLabel?: string;
     scrollProps?: Pick<ScrollViewProps, "refreshControl" | "keyboardDismissMode" | "showsVerticalScrollIndicator" | "showsHorizontalScrollIndicator" | "onScroll" | "onScrollBeginDrag" | "onScrollEndDrag" | "scrollEventThrottle" | "alwaysBounceVertical" | "automaticallyAdjustKeyboardInsets">;
 }>;
-export declare function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility, headerAlignment, header, headerPosition, scrollEdgeEffect, contentInset, contentAlignment, surface, presentation: suppliedPresentation, exit, actions, notice, footer, state, stateAction, loadingIndicator, loadingPlaceholder, children, scroll, layoutStyle, testID, scrollRef, scrollProps, pullToDismiss, keyboardAvoidance, safeAreaBottom, safeAreaTop, initialFocus, onRefresh, refreshing, refreshLabel, hjmBodyInlinePadding, hjmExitSlot, hjmBodyFollowsKeyboard }: ScreenLayoutProps & ScreenLayoutPrivateProps): import("react").JSX.Element;
+/**
+ * For a product's own list in a `scroll="content"` ScreenLayout, so that the title leaves with the content:
+ * `<FlatList renderScrollComponent={renderScreenBodyScroll} />`. VirtualList and a screen-scrolled body need nothing.
+ */
+export declare function renderScreenBodyScroll(props: ScrollViewProps): import("react").JSX.Element;
+export declare function ScreenLayout({ title, titleBadge, titleLeading, titleLeadingAction, titleVisibility, headerAlignment, header, headerPosition, scrollEdgeEffect, contentInset, contentAlignment, surface, presentation: suppliedPresentation, exit, lead, leadTone, actions, notice, footer, state, stateAction, loadingIndicator, loadingPlaceholder, children, scroll, layoutStyle, testID, scrollRef, navigationKey, scrollProps, pullToDismiss, keyboardAvoidance, safeAreaBottom, safeAreaTop, initialFocus, onRefresh, refreshing, refreshLabel, hjmBodyInlinePadding, hjmExitSlot, hjmBodyFollowsKeyboard, hjmSingleLineTitle }: ScreenLayoutProps & ScreenLayoutPrivateProps): import("react").JSX.Element;
 export type { ScreenHostEdge, ScreenHostSurface } from "@hjmds/design-contracts/screen-patterns";
 export type ScreenHostProps = Readonly<{
     children?: ReactNode;
@@ -226,22 +247,29 @@ export type ConversationListScreenProps = Omit<ScreenLayoutProps, "contentInset"
     search?: ReactNode;
     notice?: ReactNode;
 }>;
-export declare function ConversationListScreen({ search, notice, ...props }: ConversationListScreenProps): import("react").JSX.Element;
+export declare function ConversationListScreen({ search, notice, initialFocus, ...props }: ConversationListScreenProps): import("react").JSX.Element;
 export type NotificationInboxScreenProps = Omit<ScreenLayoutProps, "children"> & Readonly<{
     filters?: ReactNode;
     rowPresentation?: "item" | "preview";
     children: ReactNode;
 }>;
 export declare function NotificationInboxScreen({ filters, children, notice, rowPresentation, ...props }: NotificationInboxScreenProps): import("react").JSX.Element;
+/** Read/unread is the ground for the eye and localized copy for assistive technology; rendering never marks an item read. */
 export type NotificationItemProps = Omit<ListRowProps, "description" | "selected" | "titleStyle"> & Readonly<{
+    /** The member's name inside `title`, drawn strong. With `leadingAction`, pressing it opens the same profile as the picture (2026-12-31). */
+    actorName?: string;
     read: boolean;
+    /** Localized state, and the kind where the product adds it. Spoken with the row, not drawn (2027-01-01). */
     statusLabel: string;
+    /** Drawn right after the title. */
     timestamp: string;
     description?: string;
-    /** Localized name of the unread dot. When given, an unread item draws the dot after the status·time line. */
+    /** Localized name of the unread state, spoken with an unread row unless `statusLabel` already says it. */
     unreadLabel?: string;
+    /** Kind of the notification on the corner of `leading`; same contract as NotificationRow `avatarBadge`. */
+    avatarBadge?: NotificationBadgeContent;
 }>;
-export declare function NotificationItem({ read, statusLabel, timestamp, description, unreadLabel, ...props }: NotificationItemProps): import("react").JSX.Element;
+export declare function NotificationItem({ actorName, read, statusLabel, timestamp, description, unreadLabel, avatarBadge, leading, ...props }: NotificationItemProps): import("react").JSX.Element;
 export type ChatScreenProps = Omit<ScreenLayoutProps, "footer" | "titleLeading" | "titleLeadingAction"> & Readonly<{
     composer: ReactNode;
     /** Shown while the reader is away from the latest message; the host owns scroll position and visibility. */
@@ -448,18 +476,28 @@ export type CompositionLayoutProps = Readonly<{
 }>;
 export declare function CompositionLayout({ title, titleSize, headingLevel, description, badge, leading, actions, notice, children, footer, aside, footerAside, state, stateAction, stateHeight, loadingIndicator, loadingPlaceholder, layoutStyle }: CompositionLayoutProps): import("react").JSX.Element;
 export type NotificationRowProps = Readonly<{
+    /** The member's name inside a string `preview`, drawn strong. With `avatarAction`, pressing it opens the same profile as the picture (2026-12-31). */
+    actorName?: string;
     /** Text and inline emphasis only; interactive content belongs outside the row. */
     preview: ReactNode;
+    /** Localized time, drawn right after the sentence; a long sentence is cut before it, never the time. */
     metadata: string;
+    /** What the notification is about (the reply, the comment), on one line under the sentence. */
+    detail?: string;
     avatar: ReactNode;
     avatarAction?: Readonly<{
         label: string;
         onPress(): void;
         disabled?: boolean;
     }>;
-    avatarBadge?: ReactNode;
+    /** Kind of the notification: `{ render, tone }` for a Lucide glyph on a tone (a like is `danger`), or any node. HJM owns size, place and ring. */
+    avatarBadge?: NotificationBadgeContent;
     thumbnail?: ReactNode;
+    /** One control of its own, such as a small 팔로우 Button. It never activates the row. Use it with `action`, not inside an outer Pressable. */
+    trailing?: ReactNode;
     unread?: boolean;
+    /** Localized name of the unread state. The ground shows it; assistive technology hears this after `action.label`. */
+    unreadLabel?: string;
     /** The section/list supplies the boundary; HJM aligns its divider with the preview column. */
     separator?: boolean;
     /** One optional command around the passive preview; the product retains routing/permission decisions. */
@@ -470,7 +508,7 @@ export type NotificationRowProps = Readonly<{
     }>;
 }>;
 /** Optional shared command host; passive previews remain compatible with existing router/gesture hosts. */
-export declare function NotificationRow({ preview, metadata, avatar, avatarAction, avatarBadge, thumbnail, unread, separator, action }: NotificationRowProps): import("react").JSX.Element;
+export declare function NotificationRow({ preview, actorName, metadata, detail, avatar, avatarAction, avatarBadge, thumbnail, trailing, unread, unreadLabel, separator, action }: NotificationRowProps): import("react").JSX.Element;
 export type IconTileProps = Readonly<{
     /**
      * Icon artwork. A function receives the rendered edge (`IconTileArtwork`) so fixed-size artwork such as an image
@@ -542,11 +580,20 @@ export type ChatDateSeparatorProps = Readonly<{
     label: string;
     /** Machine-readable value for the Web `<time>` element; Native ignores it. */
     dateTime?: string;
+    /**
+     * Members named in a system line ("A invited B"), each opening their profile (2026-12-31, Instagram). List them in the
+     * order the label names them; a name the label does not carry is left out.
+     */
+    links?: readonly Readonly<{
+        text: string;
+        label: string;
+        onPress(): void;
+    }>[];
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /**
  * Centered date (or time) row between ChatScreen timeline groups (2026-10-18 Utilverse chat drew a caption). Grouping
  * rules stay with the product; the next message keeps its own group gap, so this row adds only the space before it.
  */
-export declare function ChatDateSeparator({ label, layoutStyle }: ChatDateSeparatorProps): import("react").JSX.Element;
+export declare function ChatDateSeparator({ label, links, layoutStyle }: ChatDateSeparatorProps): import("react").JSX.Element;
 //# sourceMappingURL=screens.d.ts.map

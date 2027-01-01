@@ -14,6 +14,9 @@ export type MorphingMenuProps = {
      */
     layoutStyle?: HjmCompositionStyleProp;
 };
-/** Action-only morph presentation. Selection/async menus retain the full Menu. */
+/**
+ * Action-only morph presentation. Selection/async menus retain the full Menu.
+ * @deprecated Use `Menu` (2027-01-01): it already grows from the control that opened it, without `bloom-menu`. Kept until the next major.
+ */
 export declare function MorphingMenu({ label, items, onAction, disabled, open: controlled, onOpenChange, layoutStyle }: MorphingMenuProps): import("react").JSX.Element;
 //# sourceMappingURL=menu-morph.d.ts.map

@@ -3,10 +3,12 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CollectionRail } from "../src/collection-rail.js";
 import { HjmProvider } from "../src/provider.js";
-import { hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
+import { defineHjmDesignProfile } from "@hjmds/design-contracts/design-profile";
+import { productProfile } from "./fixtures/product-profile.js";
 import "../src/styles.css";
 
 const items = Array.from({ length: 5 }, (_, index) => ({ id: `item-${index}`, label: `기록 ${index + 1}` }));
+const defaultProfile = defineHjmDesignProfile();
 let host: HTMLDivElement, root: Root;
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -15,8 +17,8 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
 const viewport = () => host.querySelector<HTMLElement>("[data-collection-rail-viewport]")!;
 const button = (text: string) => [...host.querySelectorAll("button")].find(node => node.textContent === text || node.getAttribute("aria-label") === text)!;
-async function render(direction: "ltr" | "rtl" = "ltr", profile: "paper" | "forest" = "paper", collection = items, reducedMotion = true) {
-  await act(async () => root.render(<HjmProvider direction={direction} reducedMotion={reducedMotion} designProfile={hjmDesignPresets[profile]}>
+async function render(direction: "ltr" | "rtl" = "ltr", profile = defaultProfile, collection = items, reducedMotion = true) {
+  await act(async () => root.render(<HjmProvider direction={direction} reducedMotion={reducedMotion} designProfile={profile}>
     <CollectionRail label="기록 모음" items={collection} labels={{ previous: "이전", next: "다음", navigation: "기록 탐색" }}
       renderItem={item => <div><button>{item.label}</button><input aria-label={`${item.id} 메모`} /></div>} />
   </HjmProvider>));
@@ -24,7 +26,7 @@ async function render(direction: "ltr" | "rtl" = "ltr", profile: "paper" | "fore
 
 describe("CollectionRail real scroll host", () => {
   it("does not report a requested smooth destination as an observed viewport", async () => {
-    await render("ltr", "paper", items, false);
+    await render("ltr", defaultProfile, items, false);
     // Delay host movement to distinguish command delivery from viewport arrival.
     const delayedHost = vi.spyOn(viewport(), "scrollTo").mockImplementation(() => undefined);
     try {
@@ -63,7 +65,7 @@ describe("CollectionRail real scroll host", () => {
     await act(async () => input.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true })));
     expect(viewport().scrollLeft).toBe(offset);
     const anchor = host.querySelector('[data-collection-rail]')!.getAttribute('data-start-key');
-    await render("rtl", "forest");
+    await render("rtl", productProfile);
     expect(host.querySelectorAll("input")[3]).toBe(input); expect(input.value).toBe("수정 중 기록");
     expect(host.querySelector('[data-collection-rail]')!.getAttribute('data-start-key')).toBe(anchor);
     await act(async () => {
@@ -82,10 +84,10 @@ describe("CollectionRail real scroll host", () => {
   it("reconciles removed anchors and empty collections without stale navigation", async () => {
     await render();
     await act(async () => viewport().dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })));
-    await render("ltr", "paper", items.slice(0, 1));
+    await render("ltr", defaultProfile, items.slice(0, 1));
     expect(button("이전").getAttribute("aria-disabled")).toBe("true");
     expect(button("다음").getAttribute("aria-disabled")).toBe("true");
-    await render("ltr", "paper", []);
+    await render("ltr", defaultProfile, []);
     expect(host.querySelectorAll('[role=listitem]')).toHaveLength(0);
     expect(button("다음").getAttribute("aria-disabled")).toBe("true");
   });
@@ -93,11 +95,11 @@ describe("CollectionRail real scroll host", () => {
 
 it("keeps a keyboard origin when the focused card is removed without stealing outside focus", async () => {
  await render();const active=host.querySelectorAll<HTMLInputElement>('input')[2]!;
- await act(async()=>active.focus());await render('ltr','paper',items.filter(item=>item.id!=='item-2'));
+ await act(async()=>active.focus());await render('ltr',defaultProfile,items.filter(item=>item.id!=='item-2'));
  expect(document.activeElement).toBe(viewport());
- await act(async()=>host.querySelector('input')!.focus());await render('ltr','paper',[]);
+ await act(async()=>host.querySelector('input')!.focus());await render('ltr',defaultProfile,[]);
  expect(document.activeElement).toBe(viewport());
  const outside=document.createElement('button');document.body.append(outside);
- try {await render();await act(async()=>outside.focus());await render('ltr','paper',[]);expect(document.activeElement).toBe(outside);}
+ try {await render();await act(async()=>outside.focus());await render('ltr',defaultProfile,[]);expect(document.activeElement).toBe(outside);}
  finally {outside.remove();}
 });

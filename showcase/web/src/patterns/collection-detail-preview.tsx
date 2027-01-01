@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { CollectionRail } from "@hjmds/react/collection-rail";
 import { HjmProvider } from "@hjmds/react/provider";
-import { hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
 import { Button } from "@hjmds/react/actions";
 import { Card } from "@hjmds/react/display";
 import { Dialog } from "@hjmds/react/overlays";
@@ -9,7 +8,9 @@ import { TextField } from "@hjmds/react/forms";
 import { Section, Stack, Text } from "@hjmds/react/layout";
 import { ScreenLayout } from "@hjmds/react/screens";
 import { PreviewTools, PreviewToolButton } from "./preview-tools.js";
-import { profileCopy, profileOptions } from "../../../shared/design-profile";
+import { profileCopy } from "../../../shared/design-profile";
+import { productDesignOptions } from "../../../shared/product-design";
+import { previewProfiles } from "./preview-profiles";
 import { collectionRecords, collectionCopy as copy, type CollectionDetailProps } from "../../../shared/collection-detail";
 
 function RecordCard({ label, description }: { label: string; description: string }) {
@@ -28,9 +29,9 @@ function RecordCard({ label, description }: { label: string; description: string
 
 export function CollectionDetailPreview({ empty = false }: CollectionDetailProps) {
   const [themeIndex, setThemeIndex] = useState(0);
-  const profile = profileOptions[themeIndex]!;
-  const nextTheme = () => setThemeIndex(current => (current + 1) % profileOptions.length);
-  return <HjmProvider designProfile={hjmDesignPresets[profile.id]}>
+  const profile = productDesignOptions[themeIndex]!;
+  const nextTheme = () => setThemeIndex(current => (current + 1) % productDesignOptions.length);
+  return <HjmProvider designProfile={previewProfiles[profile.id]}>
   {/* ScreenLayout owns the gutter; the rail bleeds across it to the screen edges (1.28.1 bleed, spint home 2026-10-17). */}
   <ScreenLayout title={copy.title} titleVisibility="hidden"><Section title={copy.title} description={copy.description}>
     <Stack gap="md">

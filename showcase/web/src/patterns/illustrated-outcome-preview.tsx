@@ -39,7 +39,7 @@ export function IllustratedOutcomePreview() {
  // The story fills the canvas (hjm.fillCanvas) so EmptyState centers in the body as on Native.
  return <Container size="reading"><Stack ref={host} gap="lg" layoutStyle={{ flexGrow: 1 }} onBlurCapture={event => { if (event.target === transitionFocus.current && event.target.isConnected) transitionFocus.current = null; }}>
   <PreviewTools><PreviewToolButton selected={!showArtwork} onClick={()=>setShowArtwork(v=>!v)}>그림 없이 보기</PreviewToolButton></PreviewTools>
-  {stage === "empty" ? <EmptyState title="첫 기록을 기다리고 있어요" description="기록을 시작하는 두 단계를 체험해 보세요." icon={notebook} action={<Button ref={start} onClick={()=>{rememberFocus();setIndex(0);setStage("intro");}}>기록 시작하기</Button>}/> : stage === "intro" ?
+  {stage === "empty" ? <EmptyState title="첫 기록을 기다리고 있어요" description="기록을 시작하는 두 단계를 체험해 보세요." illustration={notebook} action={<Button ref={start} onClick={()=>{rememberFocus();setIndex(0);setStage("intro");}}>기록 시작하기</Button>}/> : stage === "intro" ?
    <OnboardingScreen steps={[
     {id:"welcome",title:"작은 장면부터 기록해요",description:"그림은 분위기를 더하고, 제목과 버튼은 할 일을 안내해요.",content:notebook},
     {id:"draft",title:"기록에 이름을 붙여요",description:"앞 단계로 돌아가도 입력한 제목은 유지돼요.",content:<TextField ref={input} label="기록 제목" value={draft} onValueChange={setDraft}/>}

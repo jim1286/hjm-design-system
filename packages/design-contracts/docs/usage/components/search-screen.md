@@ -214,7 +214,7 @@ import { SearchScreen } from "@hjmds/react-native/screen-flows";
 
 - `onSearch`는 첫 렌더 뒤와 빈 `query`에도 불린다. 빈 검색어 처리(요청 생략)는 제품이 한다.
 - 응답을 반영하기 전에 `signal.aborted`를 확인한다. 취소는 신호만 줄 뿐 늦은 응답을 막지 않는다.
-- 실패와 0건을 구분한다. 오류는 이전 결과를 남기고 본문 위 `Notice tone="danger"` + 다시 시도, 0건은 `EmptyState`로 그린다.
+- 실패와 0건을 구분한다. 오류는 이전 결과를 남기고 본문 위 `Notice tone="danger"` + 다시 시도, 0건은 `EmptyState`로 그린다. 아이콘은 원인에 따라 HJM이 고른다(필터면 `funnel-x`, 검색어면 `search-x`, 2027-01-01).
 - 문구(`title`, `queryLabel`, 상태 제목)는 i18n 키로 넣는다.
 - 최근 검색은 `onSubmit`에서만 저장한다. SearchScreen은 모든 확정(키·제안·최근·추천)을 `onSubmit`으로 보내고 debounce된
   `onSearch`는 보내지 않는다. `onSearch`에서 저장하면 "산", "산책"이 따로 쌓인다(2026-10-06 개편 전 공통 검색 예제의 결함).

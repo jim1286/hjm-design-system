@@ -5,6 +5,7 @@ import { Steps, type StepsProps } from "./steps.js";
 import { Progress } from "./feedback.js";
 import { Button } from "./actions.js";
 import { Stack } from "./layout.js";
+import { ActionRow } from "./internal/action-row.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 
 export type StepPlayerProps = Readonly<{
@@ -33,9 +34,9 @@ export function StepPlayer({ descriptor, statusLabels, composeAccessibleName, pr
     <Steps descriptor={descriptor} statusLabels={statusLabels} composeAccessibleName={composeAccessibleName} />
     {children}
     <Progress label={labels.progress} value={progress} max={1} />
-    <Stack axis="inline" gap="xs">
+    <ActionRow capped>
       <Button disabled={disabled} onClick={() => onPlayingChange(!playing)}>{playing ? labels.pause : labels.play}</Button>
-      <Button disabled={disabled} tone="ghost" onClick={onReplay}>{labels.replay}</Button>
-    </Stack>
+      <Button disabled={disabled} tone="secondary" onClick={onReplay}>{labels.replay}</Button>
+    </ActionRow>
   </Stack>;
 }

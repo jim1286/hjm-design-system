@@ -67,11 +67,13 @@ import { FilterRecovery } from "@hjmds/react-native/collection-editing";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | 기존 Button(secondary)·Text 규격 | 양 renderer |
-| 간격 | 세로 sm | 양 renderer |
-| 순서·정렬 | 제목 → 설명 → 제안 버튼들(`options` 순서) → 오류, 모두 가로·세로 중앙 | 양 renderer, VQ-09 |
+| 크기 | 아이콘·제목·설명은 [EmptyState](empty-state.md) `compact`, 제안은 Button(secondary) | 양 renderer |
+| 간격 | EmptyState 간격, 제안 버튼 사이 `spacing.xs` 8 | 양 renderer |
+| 순서·정렬 | 필터 아이콘(Lucide `funnel-x`, HJM 소유) → 제목 → 설명 → 제안 버튼들(`options` 순서) → 오류, 모두 가로·세로 중앙 | 양 renderer, VQ-09 |
 | 고정·스크롤 | 결과 영역 host 소유 | 별도 scroller 없음 |
 | 좁은 폭·큰 글자 | 버튼을 세로로 쌓아 각 행 전체 문구 유지 | 양 renderer |
+
+2027-01-01: 글자만 떠 있던 빈 결과를 다른 빈 화면과 같은 모양으로 맞췄다.
 
 빈 결과 영역 안에 그대로 넣는다. 앱이 임의 상단 여백으로 위치를 맞추지 않는다.
 

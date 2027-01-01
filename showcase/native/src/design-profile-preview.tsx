@@ -20,9 +20,9 @@ import { Notice, Skeleton, Toast } from "@hjmds/react-native/feedback";
 import { spacing } from "@hjmds/design-contracts/foundations";
 import { Card } from "@hjmds/react-native/data-display";
 import { Heading } from "@hjmds/react-native/heading";
-import { defineHjmDesignProfile, hjmDesignPresets } from "@hjmds/design-contracts/design-profile";
-import { profileCopy as copy, profileOptions, profileHeadingSamples } from "../../shared/design-profile";
-import { productDesignOptions, createPreviewProductResolver, type PreviewProductDesign, type ReferenceDesignPreset } from "../../shared/product-design";
+import { profileCopy as copy, profileHeadingSamples } from "../../shared/design-profile";
+import { productDesignOptions, type PreviewProductDesign } from "../../shared/product-design";
+import { ProductDesignControl, productDesigns, useProductDesign } from "./product-design";
 import { ToastPreview } from "./toast-preview";
 
 import { useDemoAction } from "./action-recovery-previews";
@@ -30,10 +30,6 @@ import { PreviewInset } from "./preview-inset";
 import { PreviewTools, PreviewToolButton } from "./preview-tools";
 import { semanticGlyph } from "./semantic-glyphs";
 import { PatternStatus } from "./pattern-status";
-
-// Resolve immutable app configurations once; profile changes never key or replace
-// the record, input, tab, overlay or pending-action owners.
-const resolvePreviewProductDesign = createPreviewProductResolver(preset => hjmDesignPresets[preset], defineHjmDesignProfile);
 
 export function RecordSample() {
   const [name, setName] = useState<string>(copy.initial);
@@ -148,49 +144,45 @@ function ProfileAssetSample({ onNextTheme }: { onNextTheme: () => void }) {
   </Stack></Collapsible>;
 }
 
-export function DesignProfileComparison({ initialProduct = "reference" }: { initialProduct?: PreviewProductDesign }) {
-  const [preset, setPreset] = useState<ReferenceDesignPreset>("retro");
-  const [product, setProduct] = useState<PreviewProductDesign>(initialProduct);
-  const design = resolvePreviewProductDesign(preset, product);
+export function DesignProfileComparison({ initialProduct = "default" }: { initialProduct?: PreviewProductDesign }) {
+  // Profile changes never key or replace the record, input, tab, overlay or pending-action owners.
+  const { product, setProduct, design, next } = useProductDesign(initialProduct);
   return <ScrollView keyboardShouldPersistTaps="handled"><Stack gap="xl"><Heading level="level3">{copy.title}</Heading><Text>{copy.intro}</Text>
-    {/* SegmentedControl's label is the accessibility name only; each choice gets a visible name above it. */}
+    {/* SegmentedControl's label is the accessibility name only; the choice gets a visible name above it. */}
     <Stack gap="xs"><Text variant="label">{copy.product}</Text>
-      <SegmentedControl label={copy.product} presentation="pills" items={productDesignOptions.map(option => ({ value: option.id, label: option.label }))} value={product} onValueChange={value => { const option = productDesignOptions.find(option => option.id === value); if (option) setProduct(option.id); }} />
+      <ProductDesignControl label={copy.product} value={product} onChange={setProduct} />
       <Text tone="muted">{copy.productNote}</Text></Stack>
-    <Stack gap="xs"><Text variant="label">{copy.choose}</Text>
-      <SegmentedControl label={copy.choose} presentation="pills" items={profileOptions.map(option => ({ value: option.id, label: option.label }))} value={preset} onValueChange={value => { const option = profileOptions.find(option => option.id === value); if (option) setPreset(option.id); }} /></Stack>
     <View style={{ height: 640 }}>{/* A comparison tile supplies a bounded route viewport; ScreenLayout owns its inner scrolling. */}<HjmNativeProvider designProfile={design}><RecordSample /></HjmNativeProvider></View>
     <HjmNativeProvider designProfile={design}><Collapsible trigger={copy.headingScale} defaultOpen><Stack gap="sm">{profileHeadingSamples.map(sample => <Heading key={sample.level} level={sample.level} semanticLevel={3}>{sample.label}</Heading>)}</Stack></Collapsible></HjmNativeProvider>
-    <HjmNativeProvider designProfile={design}><ProfileMaterialSample onNextTheme={() => setPreset(profileOptions[(profileOptions.findIndex(option => option.id === preset) + 1) % profileOptions.length]!.id)} /></HjmNativeProvider>
-    <HjmNativeProvider designProfile={design}><ProfileTabsSample onNextTheme={() => setPreset(profileOptions[(profileOptions.findIndex(option => option.id === preset) + 1) % profileOptions.length]!.id)} /></HjmNativeProvider>
-    <HjmNativeProvider designProfile={design}><ProfileAssetSample onNextTheme={() => setPreset(profileOptions[(profileOptions.findIndex(option => option.id === preset) + 1) % profileOptions.length]!.id)} /></HjmNativeProvider>
+    <HjmNativeProvider designProfile={design}><ProfileMaterialSample onNextTheme={next} /></HjmNativeProvider>
+    <HjmNativeProvider designProfile={design}><ProfileTabsSample onNextTheme={next} /></HjmNativeProvider>
+    <HjmNativeProvider designProfile={design}><ProfileAssetSample onNextTheme={next} /></HjmNativeProvider>
     <HjmNativeProvider designProfile={design}><CodeBlock label={copy.codeTitle} code={copy.codeSource} wrap /></HjmNativeProvider>
-    <HjmNativeProvider designProfile={design}><ProfileChromeSample onNextTheme={() => setPreset(profileOptions[(profileOptions.findIndex(option => option.id === preset) + 1) % profileOptions.length]!.id)} /></HjmNativeProvider>
-    <HjmNativeProvider designProfile={design}><Collapsible trigger={copy.liquidToast}><View style={{ height: 520 }}>{/* A bounded region keeps the optional canvas out of other comparison sections. */}<ToastPreview enhanced onNextTheme={() => setPreset(profileOptions[(profileOptions.findIndex(option => option.id === preset) + 1) % profileOptions.length]!.id)} /></View></Collapsible></HjmNativeProvider>
+    <HjmNativeProvider designProfile={design}><ProfileChromeSample onNextTheme={next} /></HjmNativeProvider>
+    <HjmNativeProvider designProfile={design}><Collapsible trigger={copy.liquidToast}><View style={{ height: 520 }}>{/* A bounded region keeps the optional canvas out of other comparison sections. */}<ToastPreview enhanced onNextTheme={next} /></View></Collapsible></HjmNativeProvider>
     <Text tone="muted">{copy.limitation}</Text>
-    <Collapsible trigger={copy.compare} defaultOpen>{profileOptions.map(option => <HjmNativeProvider key={option.id} designProfile={resolvePreviewProductDesign(option.id, product)}><Stack gap="md"><Heading level="level4">{option.label}</Heading><View style={{ height: 640 }}><RecordSample /></View></Stack></HjmNativeProvider>)}</Collapsible>
+    <Collapsible trigger={copy.compare} defaultOpen>{productDesignOptions.map(option => <HjmNativeProvider key={option.id} designProfile={productDesigns[option.id]}><Stack gap="md"><Heading level="level4">{option.label}</Heading><View style={{ height: 640 }}><RecordSample /></View></Stack></HjmNativeProvider>)}</Collapsible>
   </Stack></ScrollView>;
 }
 
 export function OverviewPreview() {
-  return <HjmNativeProvider designProfile={hjmDesignPresets.forest}><RecordSample /></HjmNativeProvider>;
+  return <HjmNativeProvider designProfile={productDesigns["field-notes"]}><RecordSample /></HjmNativeProvider>;
 }
 
 
 // A separate study keeps one floating action in a bounded route, rather than
 // pinning additional FABs over every tile in the full profile comparison.
 export function DesignProfileFloatingActionComparison() {
-  const [preset, setPreset] = useState<ReferenceDesignPreset>("retro");
+  const { product, setProduct, design, next } = useProductDesign();
   const [count, setCount] = useState(0);
   const [clearance, setClearance] = useState(0);
   const { layoutMode, onScroll } = useFloatingActionButtonScroll();
-  return <HjmNativeProvider designProfile={hjmDesignPresets[preset]}><View style={{ height: 640 }}>
+  return <HjmNativeProvider designProfile={design}><View style={{ height: 640 }}>
     <ScrollView onScroll={onScroll} scrollEventThrottle={16 /* Match frame cadence so the existing scroll-direction action responds promptly. */} contentContainerStyle={{ paddingBottom: clearance }}><Stack gap="md">
       <Heading level="level4">{copy.floatingAction}</Heading>
-      <SegmentedControl label={copy.choose} presentation="pills" items={profileOptions.map(option => ({ value: option.id, label: option.label }))}
-        value={preset} onValueChange={value => { const option = profileOptions.find(option => option.id === value); if (option) setPreset(option.id); }} />
+      <ProductDesignControl label={copy.choose} value={product} onChange={setProduct} />
       <PatternStatus>{`${copy.floatingActivated}: ${count}`}</PatternStatus>
-      <Button onPress={() => setPreset(profileOptions[(profileOptions.findIndex(option => option.id === preset) + 1) % profileOptions.length]!.id)}>{copy.nextTheme}</Button>
+      <Button onPress={next}>{copy.nextTheme}</Button>
       <Text>{copy.limitation}</Text>
     </Stack></ScrollView>
     <FloatingActionButton descriptor={{ label: copy.floatingCreate, icon: { name: "add" }, layoutMode }}

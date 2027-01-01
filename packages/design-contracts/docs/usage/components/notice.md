@@ -81,7 +81,7 @@ import { Notice } from "@hjmds/react-native/feedback";
 
 2026-10-07 테마 소비 경로 점검에서 고정 foundation/recipe 값이 남은 곳을 보완했다.
 모서리의 recipe 역할은 유지하고 값은 가장 가까운 Provider의 `designProfile.tokens.radius`를
-읽는다. Dialog/AlertDialog/Sheet/일반 Toast의 그림자는 `tokens.shadow.floating`을 읽으며
+읽는다. Dialog/AlertDialog/Sheet의 그림자는 `tokens.shadow.floating`을 읽으며
 프로필 없는 소비자의 기본값은 유지한다. 상태·초안·선택·Modal teardown은 이 축의 소유가 아니다.
 플랫폼 근사와 미검증 범위는 [프로필 계약](../../design-profile.md#오버레이선택-입력의-프로필-연결-보완)을 따른다.
 
@@ -92,15 +92,14 @@ import { Notice } from "@hjmds/react-native/feedback";
 오류 한 줄이 화면에서 가장 시끄러운 블록이 됐다(사용자 지적). 테두리를 없애고 tone은 면 tint·아이콘에만 둔다(앞쪽 막대는 2026-12-23에 뺐다, 미게시).
 제목은 본문색으로 읽히고, 행동은 Native도 Web처럼 같은 줄 끝에 둔다.
 
-2026-10-20 선택의창 지도 위에서 Native 안내 배경의 alpha가 지도 지명·도로를 그대로 비춰 문구와 겹쳤다.
-`panel`은 불투명한 테마 바탕 위에 tone tint를 합성한다(Web의 기존 color-mix와 같은 방식).
-지도·사진 위에서도 아래 콘텐츠가 비치지 않는다. `status`는 기존처럼 배경 없이 유지한다.
+`panel`의 면은 불투명해서 지도·사진 위에서도 아래 콘텐츠가 비치지 않는다. `status`는 배경 없이 유지한다.
 설명을 생략하면 제목만 표시하며 설명 자리와 제목·설명 사이 간격을 남기지 않는다.
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
 | 크기 | 본문 폭을 꽉 채운다. 아이콘 20(`glyph.sm`), 테두리·앞쪽 막대 없음, radius `radius.md` 12 | `noticeRecipe` |
-| 색 | 면은 tone tint(다섯 tone 모두 자기 색을 10%(`accentTint.weak`)로 섞고, info는 브랜드 색 `contentBrand`를 쓴다. 2026-12-23 미게시: `surface.brand`를 쓰던 info만 진했다), 아이콘은 tone 색, 제목은 `content.primary`, 설명은 `content.body`. 제목을 tone 색으로 칠하지 않는다 | `noticeRecipe.tones`·`title.color` |
+| 색 | 면은 상태 면(`resolveStatusSurface`), 아이콘은 tone 색, 제목은 `content.primary`, 설명은 `content.body`. `attention`은 경고가 아니라 할 일이라 `info`와 같은 브랜드 면·색을 쓴다. 제목을 tone 색으로 칠하지 않는다. 2027-01-01: 글자색을 10% 섞은 면이 탁해 보여 바꿨다 | `noticeRecipe.surfaces`·`tones`·`title.color` |
+| `danger` 안의 행동 | `ghost`·`weak`·`link` 버튼은 자동으로 위험색 글자가 되고 `weak`는 페이지 표면색 바탕을 받는다. `secondary`는 자기 모양을 유지한다 | `.hjm-notice__action`, Native `DangerActionContext`(내부) |
 | 간격 | 안쪽 `spacing.md` 16, 아이콘·문구·행동 사이 `spacing.sm` 12, 제목·설명 사이 `spacing.xxs` 4. 이웃 블록과는 `layout.contentGap` 16 | `noticeRecipe`, `.hjm-notice*` |
 | 순서·정렬 | 아이콘 — 제목·설명 — 행동. 행동은 하나, `Button` `size="small"` `tone="secondary"`(또는 `ghost`), `primary` 금지. 두 플랫폼 모두 행동은 문구와 같은 줄 끝이며, 제목·설명 묶음과 행동의 세로 중심을 행 중앙에 맞춘다. 첫 줄에 버튼 높이 기반 여백을 더하지 않는다. Native 아이콘 칸은 제목 첫 줄 높이(토큰×글자 배율) | `.hjm-notice`·`.hjm-notice__icon`·`.hjm-notice__action`, `react-native/src/feedback.tsx` |
 | 고정·스크롤 | 본문 흐름 안. 먼저 읽어야 하는 경고·입력 오류는 영향을 받는 내용 바로 위(화면 상태는 제목 아래, 폼 검증은 제출 버튼 위). 제출 후 성공·실패 결과는 구성 지침이 지정한 행동 인접 위치에 둔다. 떠 있거나 고정되지 않고 함께 스크롤되며 여러 개 쌓지 않는다 | — |

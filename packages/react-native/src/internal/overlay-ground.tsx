@@ -1,18 +1,21 @@
 import { useContext, type Context, type ReactNode } from "react";
 
 import { KeyboardAvoidanceContext } from "../keyboard.js";
-import { AvatarSlotContext } from "./avatar-slot.js";
+import { AvatarMaxSizeContext, AvatarSlotContext, PortraitSizeContext } from "./avatar-slot.js";
 import { BottomNavigationInsetContext, BottomNavigationInsetReporterContext } from "./bottom-navigation-inset.js";
 import { CalendarPaintContext } from "./calendar-paint.js";
 import { FilledSlotContext } from "./filled-slot.js";
 import { GlyphAppearanceContext, IconInkContext } from "./glyph-appearance.js";
 import { HiddenPaneContext } from "./hidden-pane.js";
+import { HostTopForgetContext, HostTopTintContext } from "./host-top-tint.js";
+import { NavigationReselectContext } from "./navigation-reselect.js";
 import { RaisedSurfaceContext } from "./raised-surface.js";
+import { SurfaceFillContext } from "./surface-fill.js";
 import { HostInlineInsetContext, ScreenBodyInsetContext, ScreenBodyScrollContext, ScreenBodyViewportContext } from "./screen-body-inset.js";
 import { ScreenFooterContext, ScreenHeaderEdgeReporterContext } from "./screen-footer.js";
-import { ContentBelowContext, ContentBelowReporterContext } from "./scroll-edge-fade.js";
+import { BodyOffsetReporterContext, ContentBelowContext, ContentBelowReporterContext } from "./scroll-edge-fade.js";
 import { SheetBodyContext, SheetBodyScrollContext } from "./sheet-body-scroll.js";
-import { AuthScreenHeroContext, FieldErrorRevealContext, FieldInvalidContext, ListItemLeadingContext, ListItemMotionContext, MediaAlbumPageContext, ProfileEditContext, ScreenRefreshContext } from "./slot-contexts.js";
+import { AuthScreenHeroContext, DangerActionContext, FieldErrorRevealContext, FieldInvalidContext, ListItemLeadingContext, ListItemMotionContext, MediaAlbumPageContext, ProfileEditContext, ScreenRefreshContext } from "./slot-contexts.js";
 import { FrameContentContext, noFrameEdges, RowFrameEdgesContext, SurfaceFrameContext } from "./surface-frame.js";
 import { InheritedTextAlignContext } from "./text-align.js";
 import { InheritedTextColorContext } from "./text-colors.js";
@@ -32,17 +35,17 @@ const cut = <T,>(Target: Context<T>, value: T): Cut => children => <Target.Provi
  */
 const cuts: readonly Cut[] = [
   // The card, list row or slot around it.
-  cut(SurfaceFrameContext, null), cut(FrameContentContext, null), cut(RowFrameEdgesContext, noFrameEdges),
-  cut(ListItemLeadingContext, null), cut(ListItemMotionContext, null), cut(FilledSlotContext, false), cut(AvatarSlotContext, null), cut(MediaAlbumPageContext, null),
+  cut(SurfaceFrameContext, null), cut(SurfaceFillContext, null), cut(FrameContentContext, null), cut(RowFrameEdgesContext, noFrameEdges),
+  cut(ListItemLeadingContext, null), cut(ListItemMotionContext, null), cut(FilledSlotContext, false), cut(AvatarSlotContext, null), cut(AvatarMaxSizeContext, null), cut(PortraitSizeContext, null), cut(MediaAlbumPageContext, null),
   // The ink and alignment of the ground it was declared on.
   cut(InheritedTextColorContext, undefined), cut(InheritedTextAlignContext, undefined),
   cut(GlyphAppearanceContext, null), cut(IconInkContext, null),
-  cut(FieldInvalidContext, false), cut(FieldErrorRevealContext, null), cut(CalendarPaintContext, null), cut(AuthScreenHeroContext, {}), cut(ProfileEditContext, undefined),
+  cut(FieldInvalidContext, false), cut(DangerActionContext, false),cut(FieldErrorRevealContext, null), cut(CalendarPaintContext, null), cut(AuthScreenHeroContext, {}), cut(ProfileEditContext, undefined),
   // The screen it covers: its body, footer, bars and refresh, and a Sheet's pull.
   cut(ScreenBodyInsetContext, 0), cut(ScreenBodyScrollContext, null), cut(ScreenBodyViewportContext, null),
   cut(ScreenFooterContext, null), cut(ScreenHeaderEdgeReporterContext, null), cut(ScreenRefreshContext, null),
-  cut(ContentBelowContext, undefined), cut(ContentBelowReporterContext, null),
-  cut(BottomNavigationInsetContext, 0), cut(BottomNavigationInsetReporterContext, null),
+  cut(ContentBelowContext, undefined), cut(ContentBelowReporterContext, null), cut(BodyOffsetReporterContext, null),
+  cut(BottomNavigationInsetContext, 0), cut(BottomNavigationInsetReporterContext, null), cut(NavigationReselectContext, null), cut(HostTopTintContext, null), cut(HostTopForgetContext, null),
   cut(SheetBodyContext, false), cut(SheetBodyScrollContext, null), cut(HiddenPaneContext, false),
   // A layout around it does not lift the overlay above the keyboard; one that lifts itself says so to its own body.
   cut(KeyboardAvoidanceContext, false),
@@ -68,7 +71,7 @@ export function OverlayGround({ raised = false, padsInline = false, children }: 
 // What decides how content looks where it stands. Nothing here reports back to that place or measures it.
 const look = <T,>(Target: Context<T>) => (): Cut => cut(Target, useContext(Target));
 const looks: readonly (() => Cut)[] = [
-  look(SurfaceFrameContext), look(FrameContentContext), look(RowFrameEdgesContext), look(AvatarSlotContext),
+  look(SurfaceFrameContext), look(SurfaceFillContext), look(FrameContentContext), look(RowFrameEdgesContext), look(AvatarSlotContext), look(AvatarMaxSizeContext), look(PortraitSizeContext),
   look(InheritedTextColorContext), look(InheritedTextAlignContext), look(GlyphAppearanceContext), look(IconInkContext),
   look(FieldInvalidContext), look(CalendarPaintContext), look(AuthScreenHeroContext), look(ProfileEditContext),
   look(RaisedSurfaceContext),

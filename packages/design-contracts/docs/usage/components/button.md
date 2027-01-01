@@ -65,7 +65,7 @@ import { Button } from "@hjmds/react-native/actions";
 | --- | --- | --- | --- |
 | `tone` | `primary` · `secondary` · `outline` · `ghost` · `danger` · `dangerSecondary` · `link` | `primary` | 한 화면의 `primary`는 하나(예외는 아래 꼭 지킬 것). `outline`(미게시)은 `secondary`의 테두리를 카드 hairline(`border`)으로 옅게 한 것으로, 아이콘·라벨이 이미 뜻을 말해 테두리가 구분만 하면 되는 상단 도구·격자 칸에 쓴다(2026-12-09 Utilverse 뚝딱권 수 "옅게 바꿔줘"). 경계가 보여야 하는 행동은 `secondary`. `dangerSecondary`는 [주 행동 옆의 파괴적 보조 행동](#주-행동-옆의-파괴적-보조-행동-2026-12-08) |
 | `size` | `small` · `medium` · `large` | `medium` | 높이 36 · 44 · 56 |
-| `shape` | `rounded` · `pill` | `rounded` | `radius.md` · `full` |
+| `shape` | `rounded` · `pill` | `pill`(프로필 `controls.button.shape`가 있으면 그 값, 프로필 `radius.md`가 12 미만이면 `rounded`) | `radius.md` · `full`. 기본값은 `resolveDefaultButtonShape`가 정한다 |
 | `align` | `center` · `leading` | `center` | `leading`은 꽉 찬 폭의 행 행동. 세로 묶음에서 버튼은 부모 폭으로 늘어나므로, 왼쪽 정렬 글 아래에 둔 `tone="link"`도 `leading`을 주어야 라벨이 글과 같은 선에서 시작한다(가운데 정렬 글 아래에서는 기본값) |
 | `edge` | `start` · `end` · `both` | — | 버튼이 놓인 컨테이너 가장자리(논리 방향). `ghost`면 자기 좌우 여백만큼 그 쪽으로 내밀어 라벨·trailing 아이콘이 여백 선에 온다(투명 테두리 1을 포함해 `small` 13, `medium` 17, `large` 25, `resolveButtonEdgeOverhang`). 틀이 보이는 tone과 `link`는 움직이지 않는다. 규칙과 근거는 [IconButton](icon-button.md#근거) |
 | `appearance` | `flat` · `raised` | 프로필 controls.button.appearance / 없으면 flat | 미게시. 채움이 있는 primary/secondary/outline/danger에 옆면·눌림을 제공한다. 채움이 없는 ghost/link/dangerSecondary는 항상 평면이며(투명한 면 뒤로 옆면이 비친다) 루트 입력 목표는 움직이지 않는다 |
@@ -95,16 +95,16 @@ import { Button } from "@hjmds/react-native/actions";
 | --- | --- | --- |
 | 크기 | 높이 `small` 36 · `medium` 44 · `large` 56. `small`만 hitSlop 4로 터치 영역 44 | `control.buttonHeight`, `control.buttonHitSlop` |
 | 간격 | 한 묶음의 버튼 사이: **가로·세로 모두 `spacing.xs` 8**(2026-10-20 사용자 요청으로 가로 기본값도 통일). 예제·제품의 `Stack`도 같은 값을 쓴다. Dialog·Sheet 행동 영역 좌우·아래 여백 `spacing.lg` 20 | `actionGroupRecipe`, `.hjm-dialog__footer`, Native Sheet footer |
-| 순서·정렬 | 가로 행동 줄은 **보조 → 주**, 끝 정렬. 세로 순서는 배치 소유자의 계약을 따른다: Dialog는 보조 → 주, Sheet는 보조 → 주이며 좁은 폭에서 둘이면 같은 폭의 두 칸, 셋 이상이면 세로로 쌓는다([Sheet 배치](sheet.md#배치)), 좁은 AlertDialog는 주 → 보조. 본문의 짧은 선택·확정 구성은 해당 구성의 순서다. 목록 행 끝은 `small` + `ghost`/`secondary`, `primary` 금지 | `renderAction` 순서(Native overlays), `.hjm-dialog__footer` |
+| 순서·정렬 | 나란한 행동 버튼은 **보조 → 주**이고 **너비가 같다**. 하나면 줄을 채우고, 셋 이상이면 세로로 쌓는다. 취소·닫기 쪽은 경계가 보이는 `secondary`다. 쌓이면 Dialog·AlertDialog는 주 행동이 위, Sheet는 넘긴 순서 그대로다. HJM이 그리는 줄(Dialog·Sheet·SidePanel footer, AlertDialog, InlineConfirm 등)은 이 규칙을 스스로 적용한다. 버튼이 아닌 것이 섞인 footer는 제품 배치를 둔다. 목록 행 끝은 `small` + `ghost`/`secondary`, `primary` 금지 | `actionGroupRecipe.sideBySide`, 양 renderer `internal/action-row.tsx` |
 | 가장자리 정렬 | 행·섹션 머리 끝의 ghost 글자 버튼(정렬 트리거, 전체 삭제)은 `edge="end"`로 라벨·화살표를 옆 글자와 같은 여백 선(16)에 맞춘다. 2026-10-17 실측: SearchScreen 정렬 화살표 29 → 16 | `base-recipes.ts` `resolveButtonEdgeOverhang`, `styles.css` `[data-edge]` |
 | 고정·스크롤 | 화면 맨 아래 고정 주 행동은 Button 대신 [BottomCTA](bottom-cta.md)(안전 영역·키보드 처리) | — |
-| 좁은 폭·큰 글자 | 폭 < 600(`breakpoint.medium`)이면 AlertDialog 행동을 세로로 쌓고 주 행동이 위(DOM은 [취소][확인] 유지). 라벨은 두 줄까지, 큰 글자에서는 상한 해제 | `.hjm-alert-dialog__actions`, [버튼 라벨](../../button-label.md) |
+| 좁은 폭·큰 글자 | 두 버튼은 휴대폰에서도 나란하고 라벨은 두 줄까지 감긴다. 글자 배율 1.6 이상이거나 최소 폭 96 둘이 들어가지 않으면 쌓는다. 큰 글자에서는 라벨 줄 수 상한 해제 | `actionGroupRecipe.sideBySide`, [버튼 라벨](../../button-label.md) |
 
 ```text
-대화상자·시트 하단                     폭 < 600인 AlertDialog
+대화상자·시트 하단                     큰 글자인 AlertDialog
 ┌──────────────────────────────┐      ┌──────────────────────┐
-│                [취소] [저장] │      │ [      삭제      ]   │ ← primary(danger)
-│   secondary ─┘   primary ─┘  │      │ [      취소      ]   │
+│ [    취소    ][    저장    ] │      │ [       삭제       ] │ ← primary(danger)
+│   secondary ─┘   primary ─┘  │      │ [       취소       ] │
 └──────────────────────────────┘      └──────────────────────┘
 ```
 
@@ -112,7 +112,7 @@ import { Button } from "@hjmds/react-native/actions";
 
 번뚝의 ‘내 버전 만들기’와 ‘그대로 가져가기’가 같은 파란색으로 연속 표시되어 행동의 우선순위가
 구분되지 않았다는 사용자 지적을 반영한다. **가로·세로로 연속되는 서로 다른 행동 버튼에는 다른 색을 쓴다.**
-주 행동은 `tone="primary"`, 보조 행동은 `tone="secondary"` 또는 `ghost`로 배경·글자색을 구분한다.
+주 행동은 `tone="primary"`, 보조 행동은 `tone="secondary"`로 배경·글자색을 구분한다. `ghost`는 머리의 글자 버튼·지우기·건너뛰기처럼 줄을 나누지 않는 조용한 행동에 쓴다.
 단순히 tone 이름만 다르게 지정하지 말고 제품 테마의 실제 색도 구분되는지 확인한다.
 색은 HJM tone·semantic token으로 연결하며 버튼별 임의 색상 하드코딩이나 의미 없는 무지개색 배치는 하지 않는다.
 세 개 이상이면 주 행동 하나를 강조하고 나머지 보조 행동은 같은 중립색 계열을 공유할 수 있다.
@@ -128,7 +128,7 @@ Web·Native와 라이트·다크 테마에 동일하게 적용한다.
   - 회색이나 붉은 판을 깔지 않는다.
   - `danger` 글자는 `bg`·`surface` 위에서 두 테마 모두 4.5:1 이상이다(계약 시험).
 - **상태:** 눌림·비활성은 다른 tone과 같은 `buttonRecipe.opacity`(0.86 · 0.5)다. `selected`여도 위험색을 유지한다.
-- **채운 `danger`와 구분:** 채운 `danger`는 그 행동이 화면의 주 행동일 때만 쓴다(확인 대화 상자의 [삭제], 좁은 AlertDialog의 위 버튼).
+- **채운 `danger`와 구분:** 채운 `danger`는 그 행동이 화면의 주 행동일 때만 쓴다(확인 대화 상자의 [삭제]).
   주 행동 옆에 채운 `danger`를 두면 채운 버튼 두 개가 같은 무게로 서서 우선순위가 사라진다.
 - **보조 행동이 파괴적이지 않으면** `secondary`·`ghost`다.
   - 위험색을 경고 장식으로 쓰지 않는다.
@@ -137,6 +137,7 @@ Web·Native와 라이트·다크 테마에 동일하게 적용한다.
 
 ## 꼭 지킬 것
 
+- Native는 `completion.confirmed`가 확정으로 바뀔 때 [Provider `haptics`](design-system-provider.md#진동-연결-native)로 `success`를 울린다. 일반 누름에는 울리지 않는다.
 - Button은 callback의 Promise를 자동으로
   기다려 성공을 판정하는 엔진이 아니다. 제품 mutation 또는 기존 action-session의 pending을
   `loading`에 연결하고 실제 확정 뒤 성공 문구를 보여 준다. 실패하면 초안을 보존하고 재시도를
@@ -209,6 +210,7 @@ Button의 loading은 표시와 UI 재실행을 막는 기능이다. 같은 프�
 
 ## 근거
 
+- 알약 기본 모양과 같은 너비의 행동 줄: 2027-01-01 사용자 지시 — 기본 부품의 완성도를 높이고, "기록 삭제"처럼 버튼을 나열하는 곳은 너비를 같게 하고 취소도 경계를 보이게 한다.
 - 과거 버튼 묶음 간격(세로 8·가로 12, 2026-10-20 이후 가로도 8로 대체): 2026-10-17 사용자 지시 — 세로로 쌓은 하단 버튼의 12 간격이 벌어져 보였다.
 - Button은 Promise로 성공을 판정하지 않음: 2026-10-07 [Stateful Button 대조](../../../../../docs/plans/aceternity-interaction-adoption-2026-10-07.md)를 기존 [실행과 복구](../../action-session.md)와 비교했다.
 - `loading` 중앙 스피너·크기 유지: 2026-10-06 독립 검증에서 이 사용자 요구가 사용 지침에 빠져 있음을 확인해 명시했다.
@@ -241,7 +243,7 @@ Button의 paint resolver를 공유한다. Button은 실제 실행·제출/로딩
 
 ```tsx
 import { ButtonLink } from "@hjmds/react/actions";
-<ButtonLink href="/guides" shape="pill">가이드 보기</ButtonLink>
+<ButtonLink href="/guides" shape="rounded">가이드 보기</ButtonLink>
 ```
 
 `leading`/`trailing`, `fullWidth`/`align`/`edge`/`layoutStyle`도 Button과 같다.

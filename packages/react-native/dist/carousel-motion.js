@@ -14,6 +14,10 @@ import { useHjmNativeTheme } from "./provider.js";
 const carouselReleasePageFraction = 0.5;
 /** Opposite release speed (px/s) treated as a deliberate fling back, not a pause. */
 const carouselReleaseFlingBack = 300;
+/**
+ * @deprecated Use `Carousel` from `@hjmds/react-native/carousel`: since 2027-01-01 it follows the finger itself, without an
+ * optional peer or a measured size. Retained until the next major API cleanup.
+ */
 export function CarouselMotion(props) {
     const descriptor = { slides: props.slides, currentKey: props.currentKey };
     // Share finite keyed selection and names with Carousel; the optional peer owns

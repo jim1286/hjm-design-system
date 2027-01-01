@@ -4,7 +4,7 @@
 - 상태: 배포
 - 지원: Native
 - 적용: 미게시(2.10.3 이후)
-- 검토일: 2026-12-31
+- 검토일: 2027-01-01
 - 근거: `src/marquee-text.ts`, Native `src/marquee-text.tsx`. 독립 계약 문서 없음(supplemental)
 - 스토리북: `배포/컴포넌트/글자와 아이콘/흐르는 글`(Native)
 
@@ -46,6 +46,7 @@ import { MarqueeText } from "@hjmds/react-native/marquee-text";
 | `children` | string | 필수 | 글만 받는다. 줄바꿈은 빈칸이 된다 |
 | `variant`·`tone`·`emphasis` | `Text`와 같음 | `body` | |
 | `speed` | dp/초 | 30 | |
+| `loop` | boolean | `false` | 기본은 한 바퀴 지나고 말줄임으로 선다. 계속 흘러야 할 때만 켠다(개발 소스·미게시) |
 | `paused` | boolean | `false` | true면 말줄임으로 선다. 멈춤 버튼, 안 보이는 화면에 쓴다 |
 | `accessibilityLabel` | string | 글 그대로 | |
 
@@ -55,14 +56,14 @@ import { MarqueeText } from "@hjmds/react-native/marquee-text";
 | --- | --- | --- |
 | 크기 | 부모 폭, `variant`의 한 줄 높이 | `marquee-text.tsx` |
 | 간격 | 뒤따르는 글과 32dp | `marqueeTextRecipe` |
-| 순서·정렬 | 읽기 시작 쪽부터. 1.5초 서 있다가 한 바퀴 | `marqueeTextRecipe` |
+| 순서·정렬 | 읽기 시작 쪽부터. 1.5초 서 있다가 한 바퀴 지나고 처음 자리에 선다 | `marqueeTextRecipe` |
 | 고정·스크롤 | 가만히 있는 자리(재생 막대, 제목 줄)에 한 화면에 하나 | 제품 |
 | 좁은 폭·큰 글자 | 넘치면 흐르고, 동작 줄이기에서는 말줄임으로 선다 | `resolveMarqueePass` |
 
 ## 꼭 지킬 것
 
 - 한 화면에 하나만 흐르게 한다.
-- 5초 넘게 계속 흐르는 자리에는 `paused`를 잇는 멈춤 수단을 둔다(WCAG 2.2.2).
+- `loop`을 켠 자리에는 `paused`를 잇는 멈춤 수단을 둔다(WCAG 2.2.2).
 
 ## 플랫폼 차이
 

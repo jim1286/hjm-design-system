@@ -88,7 +88,7 @@ commentMenu={{ presentation: "anchored", label: commentMenuLabel,
 | 이름 | 역할 | Web | Native |
 | --- | --- | --- | --- |
 | `Menu` | 기본 | `@hjmds/react`, `/overlays` | `@hjmds/react-native`, `/navigation`, `/top-bar` |
-| `MorphingMenu` | action 전용 morph 표현(optional peer `bloom-menu` 0.1.0 필요) | `/menu-morph` | — |
+| `MorphingMenu` | 지원 중단 예정. 새로 쓰지 않는다. 누른 자리에서 펼쳐지는 `Menu`를 쓴다 | `/menu-morph` | — |
 
 ## 최소 사용 예
 
@@ -149,7 +149,7 @@ Native popover와 항목 모서리는 Provider token에서 recipe 역할을 해�
 | --- | --- | --- |
 | 크기 | 항목 높이 `comfortable` 56(`layout.rowHeight.singleLine`) · `compact` 44(`control.minTouchTarget`). Web 표면 폭 `13.75rem`~`min(24rem, 90vw)`, 높이 최대 `100dvh − 2 × spacing.md`. Native 폭은 `menuRecipe.presentations`의 상한과 가용 폭 중 작은 값, 그룹/하단 높이 최대 75%, 앵커 높이는 위·아래 가용 공간 | `menuRecipe.density`, `.hjm-menu__content`, `react-native/src/navigation.tsx` |
 | 간격 | 항목·비동기 상태 문구 좌우 `spacing.sm` 12 · 위아래 `spacing.xs` 8(한 줄이면 최소 높이가 정하고, 여러 줄일 때 구분선과의 간격이 된다), leading·문구·단축키 사이 12. 섹션 제목 좌우 12 · 위아래 `spacing.xs` 8. Web: 트리거와 8(`menuRecipe.sideOffset`), 화면 가장자리 8(`collisionPadding`), 안쪽 `spacing.xs` 8(`menuRecipe.surface.padding`; 2026-10-06까지 4, 1.13.0 변경), 표면 `radius.lg` 16·항목 `radius.md` 12, 묶음 사이 구분선 1 · 위아래 4 · 좌우 8(Web·Native 같음, 첫 묶음 앞에는 없음). Native: safe area 바깥 여백 `spacing.md` 16, 표현별 안쪽 여백은 `presentations.padding`, 영역 사이 `spacing.xs` 8, radius `radius.lg` 16 | `collectionItemContract`, `menuRecipe.sectionLabel`·`surface`, `.hjm-menu__*`, `useAnchoredPopup` |
-| 순서·정렬 | 일반 행동을 위에, `danger` 행동은 맨 아래. Web `align="start"`(기본)는 트리거 시작 끝, `end`는 끝 끝에 맞춘다(행 끝 ⋯은 `end`). Native는 선택한 presentation에 따라 항목 → 분리된 닫기(앵커형은 생략). 명시한 대상 제목만 앞에 표시 | `menuRecipe`, `src/overlays.tsx` |
+| 순서·정렬 | 일반 행동을 위에, `danger` 행동은 맨 아래. 한 항목이라도 자기 앞 아이콘이 있으면 모든 항목이 같은 칸(`glyph.sm` 20)을 두어 글의 시작선이 맞고, 글만 있는 메뉴에는 칸이 없다(2027-01-01, 위험 항목의 삼각형 하나 때문에 메뉴 전체가 들여쓰기되던 것을 정리). Web `align="start"`(기본)는 트리거 시작 끝, `end`는 끝 끝에 맞춘다(행 끝 ⋯은 `end`). Native는 선택한 presentation에 따라 항목 → 분리된 닫기(앵커형은 생략). 명시한 대상 제목만 앞에 표시 | `menuRecipe`, `src/overlays.tsx` |
 | 선택 표현 | `single`·`multiple` 선택 항목은 `chosen`: 행 끝(단축키·trailing 뒤 `spacing.xs` 8) 브랜드색 `check`(`glyph.sm` 20, 굵기 2.5). 선택 메뉴의 모든 항목이 같은 빈 상자를 둔다. 면·굵기 변화 없음. 키보드 위치·호버는 `active`(Web 브랜드 1px 안쪽 테두리, Native 누름 면). 2026-12-08 사용자 결정 | `selectionTreatmentContract`, `menuRecipe.indicator`, `.hjm-selection-check`·`.hjm-selection-row` |
 | 첫 초점 | 닫기 자리와 관계없이 고를 수 있는 첫 항목(Web은 트리거에서 ↑로 열면 마지막 항목). 고를 항목이 없으면(불러오는 중·빈·오류) Web은 닫기 버튼. 그 사이 Tab·누름으로 초점을 옮기지 않았으면 항목이 생길 때 한 번 항목으로 옮긴다. 닫기 버튼에서 ↓는 첫 항목, ↑는 마지막 항목. 열린 동안 목록이 바뀌어도 Web 초점은 같은 `id`의 항목을 따라가고, 그 항목이 없어지거나 비활성이 되면 가장 가까운 활성 항목으로 간다. 항목 `id`를 순서로 만들지 않는다. Web은 마우스를 움직여 가리킨 항목으로 초점이 가고 ↑·↓는 거기서 잇는다. 강조된 항목은 늘 하나다. Web `anchored`에서 Tab·Shift+Tab은 메뉴를 닫고 트리거의 다음·이전 요소로 간다 | `src/overlays.tsx`, `react-native/src/navigation.tsx` |
 | 고정·스크롤 | Web: 트리거에 붙는 portal(z-index `layer.dropdown` 400), 아래가 모자라면 위로 뒤집고 가로는 화면 안으로 민다. 넘치면 표면 안 스크롤. 스크롤로 고른 항목이 가려졌어도 키를 누르면 그 항목이 다시 보인다. Native: `Modal` 안의 중앙/트리거 옆/하단 배치. 가림막을 누르면 닫히며 항목 목록만 스크롤. Web 모달 표현도 HJM 공통 포커스 격리·배경 스크롤 잠금을 사용 | `useAnchoredPopup`, `react-native/src/navigation.tsx`(`Menu`) |
@@ -176,7 +176,7 @@ Native popover와 항목 모서리는 Provider token에서 recipe 역할을 해�
 - 다른 모달·시트·화면 이동을 여는 action은 `onActionAfterDismiss`로 실행한다. 이 콜백은 메뉴가 실제로 닫힌 뒤(Web은 퇴장 전환이 끝난 뒤, Native는 Modal teardown 뒤)에만 실행되므로 두 표면이 겹치지 않는다.
 - Native에서 teardown 완료 전에 재열거나 owner를 교체하면 이전에 대기하던 after-dismiss action은 폐기된다. 닫히는 중의 Android 뒤로 가기는 고른 행동과 닫힘 사유를 바꾸지 않는다. 비동기 action의 요청 오류는 제품 콜백 안에서 처리하고 제품 오류 UI에 연결한다. 메뉴는 Promise 실패에 따른 오류 화면이나 자동 재시도를 만들지 않는다.
 - 항목 문구·아이콘(제품 소유)은 i18n 키와 제품 아이콘으로 넣고, 색은 `tone`으로만 바꾼다.
-- `MorphingMenu`는 action 전용이다. 선택·async가 필요하면 `Menu`를 쓴다. reduce-motion·RTL에서는 스스로 `Menu`로 돌아간다.
+- `MorphingMenu`는 새로 쓰지 않는다. 기존 코드도 `Menu`로 옮긴다(지원 중단 예정, 2027-01-01).
 
 ## 플랫폼 차이
 
@@ -190,7 +190,7 @@ Native popover와 항목 모서리는 Provider token에서 recipe 역할을 해�
 | 표면 | 앵커형 `AnchoredPortal`, 그룹/하단형 `HjmPortal` (`portalContainer`) | 세 표현 모두 하나의 `Modal` |
 | 묶음 구분선 | `role="separator"` | 화면 읽기에 노출하지 않는 선. 이름 없는 묶음도 경계가 보인다 |
 | 항목이 없는 묶음 | `TypeError` | 이름과 구분선까지 그리지 않는다 |
-| `danger` 표시 | 붉은 글자 + 앞에 경고 아이콘을 자동으로 그린다 | 붉은 글자만. 앱이 `renderLeading`으로 자기 아이콘을 넣는 메뉴가 많아 자동 아이콘이 겹치므로, 분명한 동사나 자기 아이콘으로 위험을 전한다 |
+| `danger` 표시 | 붉은 글자와 붉은 앞 아이콘. 다른 항목에 아이콘이 있는데 위험 항목에만 없을 때 경고 삼각형이 그 칸을 채운다. 글만 있는 메뉴에는 그리지 않는다 | Web과 같다. `renderLeading`은 위험색을 `color`로 받고, 값을 돌려준 항목이 하나라도 있을 때 값이 없는 위험 항목만 삼각형을 받는다 |
 | 항목 label | `ReactNode`(+`textValue`) | `string` |
 | 배치 | `className`, `layoutStyle` | `layoutStyle`(`style`은 제거된 속성) |
 

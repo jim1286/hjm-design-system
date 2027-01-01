@@ -25,6 +25,7 @@ import { SheetScrollOwnershipContext } from "./internal/sheet-body-scroll.js";
 import { useScreenReader } from "./internal/use-screen-reader.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
+import { useHaptics } from "./internal/haptics.js";
 /** See the file header and ./swipe-actions: a row whose end edge is dragged in to reveal its action tiles. */
 export function SwipeActionsCore(props) {
     validateActions(props.actions);
@@ -70,6 +71,9 @@ export function SwipeActionsCore(props) {
     const shown = useRef(0);
     const start = useRef(0);
     const armed = useRef(false);
+    // The side of the threshold last felt. Seeded where the drag starts, so grabbing an open row plays nothing.
+    const felt = useRef(false);
+    const haptics = useHaptics();
     // Where the last animation was sent, so a controlled `openRowId` echo of a drag release does not retime it.
     const settlingTo = useRef(0);
     const following = useRef(null);
@@ -192,6 +196,7 @@ export function SwipeActionsCore(props) {
         .onStart(() => {
         halt();
         start.current = shown.current;
+        felt.current = swipeActionsReveal(shown.current, panelWidth).armed;
         // Inside a Sheet the row owns this finger: the sheet body must not drag down with it.
         ownership?.keepScroll();
     })
@@ -201,7 +206,12 @@ export function SwipeActionsCore(props) {
         shown.current = next;
         // On whole pixels, where layout puts the edge of ./swipe-actions.
         offset.setValue(PixelRatio.roundToNearestPixel(next));
-        arm(swipeActionsReveal(next, panelWidth).armed);
+        const isArmed = swipeActionsReveal(next, panelWidth).armed;
+        if (isArmed !== felt.current) {
+            felt.current = isArmed;
+            haptics("selection");
+        }
+        arm(isArmed);
     })
         .onEnd((event) => {
         const opened = resolveSwipeActionsRelease(shown.current, panelWidth) === "open";

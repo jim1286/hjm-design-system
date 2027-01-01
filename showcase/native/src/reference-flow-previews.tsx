@@ -2,7 +2,7 @@ import type { ComponentRef } from "react";
 import { Heading } from "@hjmds/react-native/heading";
 // Platform views share data/validation and the existing action-session demo; no new public engine.
 import { useEffect, useRef, useState } from "react";
-import { Bookmark, Search } from "lucide-react-native";
+import { Bookmark, Search, SearchX } from "lucide-react-native";
 import { AccessibilityInfo, BackHandler, findNodeHandle, View, type TextInput } from "react-native";
 import { spacing, radius } from "@hjmds/design-contracts/foundations";
 import { Button, IconButton } from "@hjmds/react-native/actions";
@@ -150,7 +150,7 @@ export function RecordComparison() {
   return <View style={{ flex: 1 }}><ScreenLayout title="무엇을 먼저 보고 싶나요?" scrollProps={{ keyboardDismissMode: "on-drag" }}><Stack gap="xl">
     <SegmentedControl label="보기 방식" items={(Object.keys(comparisonModeCopy) as ComparisonMode[]).map(value => ({ value, label: comparisonModeCopy[value] }))} value={mode} onValueChange={setMode} />
     <SearchField label="같은 기록 검색" clearLabel="검색어 지우기" placeholder={comparisonActionCopy.searchPlaceholder} renderLeading={({ color, size }) => <Search color={color} size={size} />} value={query} onValueChange={setQuery} busyLabel="검색 중" /><StatusText>{`${comparisonModeCopy[mode]} · ${results.length}개의 기록 · ${saved.length}개 저장`}</StatusText>
-    {!results.length ? <EmptyState density="compact" announcement="polite" title="찾는 기록이 없어요" description="다른 검색어로 찾아보세요." action={<Button tone="secondary" onPress={() => setQuery("")}>검색 초기화</Button>} />
+    {!results.length ? <EmptyState density="compact" icon={mark => <SearchX {...mark} />} announcement="polite" title="찾는 기록이 없어요" description="다른 검색어로 찾아보세요." action={<Button tone="secondary" onPress={() => setQuery("")}>검색 초기화</Button>} />
     : mode === "image" ? <Grid columns={{ compact: 2 }} gap={{ compact: "xl" }} minColumnWidth={twoColumnMin}>{cards}</Grid> : <Stack gap="lg">{cards}</Stack>}
     <Text tone="muted" variant="caption">직접 만든 기록과 추상 일러스트입니다. 사진이 없는 기록도 본문을 온전히 보여 줍니다.</Text>
   </Stack></ScreenLayout>
