@@ -209,7 +209,12 @@ function TimeColumn({ ref, motion, part, label, draft, latest, options, locked, 
   /** A finger that stopped a glide and lifted without dragging: no drag or momentum event has to follow. */
   function release() {
     if (taken.current) { reveal(); return; }
-    if (!caught.current) return;
+    if (!caught.current) {
+      // A finger down stops the scroll to a pressed row (UIKit), and that scroll counts as no turn, so the wheel stayed
+      // between rows or on the old one while the time had changed (2027-01-02 Choose Window). Send it on its way again.
+      if (!dragging.current && !motion.isTurning(part) && !isTimePickerRow(offset.current, restRow())) moveTo(restRow());
+      return;
+    }
     caught.current = false;
     sent.current = null;
     settle(offset.current);
