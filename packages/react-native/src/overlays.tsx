@@ -1342,6 +1342,12 @@ export type SheetProps = NativeModalProps &
      */
     surface?: "canvas" | "elevated";
     /**
+     * Product material in place of the sheet's opaque surface, edge and shadow, such as a system glass view
+     * (unreleased, 2027-01-01 Unairplane). As SheetPanel's: clipped to the top corners, and the product owns legibility
+     * over it. There is no colour to fade into, so the footer's scroll fade is left out.
+     */
+    renderSurface?: () => ReactNode;
+    /**
      * `hidden` (default) keeps the 2026-10-17 rule: the title is the accessible name only. `visible` draws it as a small
      * start-aligned muted line under the handle (sheetRecipe.visibleTitle), the action-sheet title, for a sheet whose
      * rows do not say on their own what they choose. Products no longer draw their own titles into the body.
@@ -1380,6 +1386,7 @@ export function Sheet({
   onShow,
   initialFocus = initialFocusDefaults.overlay,
   surface = "canvas",
+  renderSurface,
   titleVisibility = "hidden",
   ...modalProps
 }: SheetProps) {
@@ -2060,8 +2067,8 @@ export function Sheet({
     surface === "elevated" ? sheetRecipe.content.elevatedBackground : sheetRecipe.content.background,
     palette,
   );
-  const bodyGlide = useMemo<KeyboardGlideScope>(() => ({ ...glide.scope, ground: contentBackground }), [contentBackground, glide.scope]);
-  const contentBorderWidth = resolveOverlayEdgeWidth(sheetRecipe.content, environment.theme, surfaceShadow.opacity > 0, surface === "elevated");
+  const bodyGlide = useMemo<KeyboardGlideScope>(() => ({ ...glide.scope, ground: renderSurface ? undefined : contentBackground }), [contentBackground, glide.scope, renderSurface]);
+  const contentBorderWidth = renderSurface ? 0 : resolveOverlayEdgeWidth(sheetRecipe.content, environment.theme, surfaceShadow.opacity > 0, surface === "elevated");
   // A side panel too, while the keyboard cuts its lower end.
   const continuesBelow = !side || laidOut.inset > 0;
   // A lifted bottom sheet can stand anywhere above the layer's edge, whatever its layout says at that moment.
@@ -2164,7 +2171,7 @@ export function Sheet({
             role="dialog"
             style={[
               {
-                backgroundColor: contentBackground,
+                backgroundColor: renderSurface ? "transparent" : contentBackground,
                 borderColor: contentBorder,
                 borderRadius: tokens.radius[sheetRecipe.content.radius],
                 borderBottomLeftRadius: continuesBelow ? 0 : tokens.radius[sheetRecipe.content.radius],
@@ -2173,7 +2180,7 @@ export function Sheet({
                 // A bottom sheet continues into the screen/keyboard edge; closing its outline there
                 // leaves a clipped-looking horizontal rule (Utilverse calendar report, 2026-10-23).
                 borderBottomWidth: continuesBelow ? 0 : contentBorderWidth,
-                ...resolveNativeShadowElevation(surfaceShadow, designProfile !== undefined, 8),
+                ...(renderSurface ? {} : resolveNativeShadowElevation(surfaceShadow, designProfile !== undefined, 8)),
                 gap: sheetRecipe.body.gap,
                 // A fixed size ratio drives the height; `auto` lets the content decide
                 // and the recipe's maxHeightRatio caps it.
@@ -2201,7 +2208,7 @@ export function Sheet({
                   width: 0,
                   height: surfaceShadow.offsetY,
                 },
-                shadowOpacity: surfaceShadow.opacity,
+                shadowOpacity: renderSurface ? 0 : surfaceShadow.opacity,
                 shadowRadius: surfaceShadow.radius,
                 // Reduced motion fades in place; the panel still follows the finger that drags it.
                 ...(environment.reducedMotion ? { opacity: motionProgress } : {}),
@@ -2224,7 +2231,11 @@ export function Sheet({
                 It hangs from the panel's bottom edge by its own height, not from `top: "100%"`: React Native resolves an
                 absolute percentage against the size inside the padding, so the face began that padding too high and
                 painted over both side borders above the edge (2026-12-23 dark capture). It carries the same side borders. */}
-            {underlayHeight > 0 ? <View testID="hjm-sheet-underlay" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+            {/* One piece with the face under the panel: two glass views would show the seam between them. */}
+            {renderSurface ? <View testID="hjm-sheet-surface" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+              style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: continuesBelow ? -underlayHeight : 0, overflow: "hidden", borderTopLeftRadius: tokens.radius[sheetRecipe.content.radius], borderTopRightRadius: tokens.radius[sheetRecipe.content.radius] }}>
+              {renderSurface()}</View>
+            : underlayHeight > 0 ? <View testID="hjm-sheet-underlay" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
               style={{ position: "absolute", bottom: -underlayHeight, left: -contentBorderWidth, right: -contentBorderWidth, height: underlayHeight,
                 borderColor: contentBorder, borderLeftWidth: contentBorderWidth, borderRightWidth: contentBorderWidth, backgroundColor: contentBackground }} /> : null}
             {titleVisibility === "hidden" ? (
@@ -2356,10 +2367,10 @@ export function Sheet({
                 style={{ ...footerStyle, ...footerGlide.fixedStyle }}
               >
                 {/* On its way the footer passes over the body, which is cut only once it has arrived. */}
-                {footerGlide.moving ? <View testID="hjm-sheet-footer-cover" pointerEvents="none" style={{ position: "absolute", top: 0, bottom: -viewportHeight,
+                {footerGlide.moving && !renderSurface ? <View testID="hjm-sheet-footer-cover" pointerEvents="none" style={{ position: "absolute", top: 0, bottom: -viewportHeight,
                   left: -(sheetRecipe.content.paddingHorizontal + insets.left), right: -(sheetRecipe.content.paddingHorizontal + insets.right), backgroundColor: contentBackground }} /> : null}
                 {/* Content cut at the viewport's edge dissolves into the sheet, so it reads as content that scrolls on. */}
-                {scrollable ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: -sheetRecipe.content.paddingHorizontal, right: -sheetRecipe.content.paddingHorizontal }}>
+                {scrollable && !renderSurface ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: -sheetRecipe.content.paddingHorizontal, right: -sheetRecipe.content.paddingHorizontal }}>
                   <ScrollEdgeFade testID="hjm-sheet-footer-fade" visible={moreBelow} color={contentBackground} gap={sheetRecipe.body.gap - sheetBodyBlockRoom} />
                 </View> : null}
                 {footerContent}

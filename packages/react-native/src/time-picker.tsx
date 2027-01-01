@@ -19,13 +19,15 @@ import type { HjmCompositionStyleProp } from "./composition-style.js";
 
 export type { TimePickerHandle } from "@hjmds/design-contracts/components/time-picker";
 
-export type TimePickerProps = TimePickerOptions & Readonly<{ ref?: Ref<TimePickerHandle>; layoutStyle?: HjmCompositionStyleProp; safeAreaInsets?: SheetProps["safeAreaInsets"] }>;
+export type TimePickerProps = TimePickerOptions & Readonly<{ ref?: Ref<TimePickerHandle>; layoutStyle?: HjmCompositionStyleProp; safeAreaInsets?: SheetProps["safeAreaInsets"];
+  /** `hidden` leaves out the large time over the columns, for a product that draws it itself (unreleased, 2027-01-01 Unairplane). */
+  readoutVisibility?: "visible" | "hidden" }>;
 
 const clockTime = () => { const now = new Date(); return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`; };
 // React Native Web reports no drag for a mouse, so a wheel there would turn without choosing.
 const defaultSelectionStyle = isWebRenderer ? timePickerRecipe.defaults.selectionStyle : timePickerRecipe.defaults.nativeSelectionStyle;
 
-export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, ...given }: TimePickerProps) {
+export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, readoutVisibility = "visible", ...given }: TimePickerProps) {
   const props = { ...given, value: readTimePickerValue(given.value), selectionStyle };
   if (props.value === null && given.value != null) warnUnreadValue("TimePicker", given.value);
   validateTimePicker(props);
@@ -84,7 +86,7 @@ export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, ...giv
   const shown = value === null ? labels.placeholder : timePickerText(timePickerDraft(value), props);
   const confirm = <Button disabled={locked || resolved === null} onPress={commit}>{labels.confirm}</Button>;
   const panel = <View style={{ gap: timePickerRecipe.sectionGap, direction: environment.direction }}>
-    <Text fontRole="ui" accessibilityLiveRegion="polite" accessibilityLabel={timePickerText(draft, props)} style={{ textAlign: "center", fontSize: timePickerRecipe.readoutSize, lineHeight: timePickerRecipe.readoutLineHeight, fontVariant: ["tabular-nums"], fontWeight: "500" }}>{timePickerText(draft, props)}</Text>
+    {readoutVisibility === "hidden" ? null : <Text fontRole="ui" accessibilityLiveRegion="polite" accessibilityLabel={timePickerText(draft, props)} style={{ textAlign: "center", fontSize: timePickerRecipe.readoutSize, lineHeight: timePickerRecipe.readoutLineHeight, fontVariant: ["tabular-nums"], fontWeight: "500" }}>{timePickerText(draft, props)}</Text>}
     <View style={{ flexDirection: "row", gap: timePickerRecipe.gap }}>
       {parts.map(part => <TimeColumn key={part} ref={columns[part]} motion={motion} part={part} label={part === "period" ? props.dayPeriod!.label : labels[part]} draft={draft} latest={latest} options={props} locked={locked} onSelect={next => select(part, next)} />)}
     </View>
