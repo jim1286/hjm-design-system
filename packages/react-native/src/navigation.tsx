@@ -2486,7 +2486,9 @@ export function Menu<
             style={{
               direction: environment.direction,
               alignSelf: "center",
-              backgroundColor: listIsPlate ? "transparent" : colors.bg,
+              // A grouped menu is one surface. The list was a surface-coloured card on a canvas-coloured panel, which in a
+              // product with a tinted canvas read as two mismatched whites (2027-01-01 Diairy).
+              backgroundColor: listIsPlate ? "transparent" : presentation === "grouped" ? colors.surface : colors.bg,
               borderRadius: theme.tokens.radius[menuRecipe.surface.radius],
               ...(listIsPlate ? undefined : edge),
               gap: presentationRecipe.gap,

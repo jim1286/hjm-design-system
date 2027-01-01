@@ -3359,6 +3359,8 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-menu__content[data-presentation="bottom"] .hjm-menu__viewport { background: var(--hjm-color-bg); }
 .hjm-menu__content[data-presentation="grouped"] .hjm-menu__viewport,
 .hjm-menu__content[data-presentation="bottom"] .hjm-menu__viewport { min-block-size: 0; overflow: auto; border-radius: var(--hjm-radius-md); }
+/* One surface from edge to edge: a surface card on a canvas panel read as two mismatched whites on a tinted canvas. */
+.hjm-menu__content[data-presentation="grouped"],
 .hjm-menu__content[data-presentation="grouped"] .hjm-menu__viewport { background: var(--hjm-color-surface); }
 .hjm-menu__content[data-presentation="anchored"] .hjm-menu__item + .hjm-menu__item,
 .hjm-menu__content[data-presentation="grouped"] .hjm-menu__item + .hjm-menu__item,
