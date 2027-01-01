@@ -820,17 +820,23 @@ export declare function resolveSearchDebounceMs(value?: number): number;
 /** Horizontal intent preserves vertical scrolling and uses one reveal distance across renderers. */
 export declare function timestampRevealOffset(dx: number, dy: number): number;
 export declare const notificationRowRecipe: {
-    /** An unread row is found by its ground, before its dot or weight is read (2027-01-01). Half the selected tint, so the two never look alike. */
-    readonly unreadBackground: Readonly<{
-        source: "theme";
-        key: "surfaceSelected";
-        alpha?: number;
-    }>;
+    /**
+     * Unread is one brand dot in the gutter before the portrait, and nothing else. 2027-01-01 user decision, for every app:
+     * the tinted ground it replaces drew a run of unread rows as separate plates. `gap` is from the dot to the picture.
+     */
+    readonly unreadDot: {
+        readonly size: 8;
+        readonly gap: 4;
+        readonly color: Readonly<{
+            source: "theme";
+            key: "contentBrand";
+            alpha?: number;
+        }>;
+    };
     /**
      * 2027-01-01 user decision: who and what first. The actor is the one 600 run in the sentence, the time follows it in
-     * the quiet ink, and the kind sits on the portrait. Unread is the ground alone for the eye; the dot, the bold sentence
-     * and the visible "unread" said the same thing three more times. Assistive tech still hears `unreadLabel`, and
-     * forced-colors, which drops the ground, draws `forcedColorsMark`.
+     * the quiet ink, and the kind sits on the portrait. Unread is the dot alone for the eye; a bold sentence and a visible
+     * "unread" said the same thing again. Assistive tech still hears `unreadLabel`.
      */
     readonly actorFontWeight: "600";
     readonly timeTone: "subtle";
@@ -840,9 +846,6 @@ export declare const notificationRowRecipe: {
         readonly glyph: 12;
         readonly ringWidth: 2;
         readonly offset: -3;
-    };
-    readonly forcedColorsMark: {
-        readonly width: 3;
     };
     readonly separatorInsetStart: number;
     readonly interaction: {
@@ -854,10 +857,10 @@ export declare const notificationRowRecipe: {
     readonly avatarSize: 44;
     readonly avatarBadgeSize: 20;
     readonly thumbnailSize: 44;
-    readonly unreadSize: 6;
     readonly previewLines: 2;
     readonly paddingBlock: 12;
-    readonly paddingInline: 16;
+    /** Wider than the screen gutter: at 16 the unread dot stood 4 from the glass (2027-01-01 user report). It now has 12. */
+    readonly paddingInline: 24;
 };
 /** Shared profile identity geometry; product owns the avatar content. */
 export declare const profileSummaryRecipe: Readonly<{

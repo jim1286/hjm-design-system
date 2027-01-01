@@ -61,6 +61,8 @@ import { ImageChoiceGroup } from "@hjmds/react-native/image-choice";
 | `selectionMode` | `"single"` · `"multiple"` | 필수 | 단일은 radio, 다중은 checkbox로 읽힌다 |
 | `value`·`onValueChange` | 단일 `string \| null` / 다중 `string[]` | 필수 | 제어형. 다중은 누른 순서대로 추가·제거 |
 | `disabled` | `boolean` | `false` | 묶음 전체 비활성 |
+| `size` | `"small"` · `"medium"` | `"medium"` | 미게시. `small`은 그림 36·터치 영역 44로 흰 바탕과 체크 없이 고리만 두른다. 색 점·기호처럼 작아도 알아보는 그림에 쓴다. 얼굴·사진은 `medium` |
+| `columns` | `number` | 폭에 맞는 만큼 | 미게시. 한 줄에 놓을 수(12개를 6개씩 두 줄). 폭에 다 안 들어가면 줄어든다 |
 
 ## 배치
 
@@ -109,6 +111,7 @@ virtualized (height 320, 폭 368 → 4열)
 - `description`·`itemLabelLines`·`virtualized`: 2026-10-18 번뚝 1.31 채택 — 공유 받는 사람의 "보냄"을 이름 줄에 붙여 긴 닉네임에서 가려졌고, 만들기 시작 카드의 여러 단어 제목이 한 줄 캡션에서 잘렸고, 서버 상한 200명 목록을 가상 목록 없이 시트 본문에 그렸다. 가상화는 VirtualList의 창 계산(`resolveVirtualWindow`)을 재사용하되 VirtualList 컴포넌트는 쓰지 않는다 — 줄을 목록 항목으로 읽히고 줄 단위로 포커스를 옮겨 radio/checkbox 묶음 의미를 덮기 때문이다(Native는 같은 이유로 FlatList를 직접 쓴다).
 
 - `showItemLabels`: 2026-10-18 번뚝 공유 받는 사람 선택이 이름을 보이려고 링크 버튼에 아바타·체크·이름을 직접 조립했다.
+- `size="small"`·`columns`: 2027-01-01 스핀트 꽃 남기기 — 색 12개와 기호 16개가 흰 상자로 화면 하나씩을 차지해 꽃 미리보기와 한 화면에 둘 수 없었다.
 - 도입 계기: 2026-10-16 구성 예제 점검 — 제품들이 `selected`를 준 ghost 버튼으로 그림 선택을 흉내 내 선택 상태가 일관되지 않았다.
 
 ### 열 경계와 대칭 여백

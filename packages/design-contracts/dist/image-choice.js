@@ -7,6 +7,15 @@ export const imageChoiceRecipe = {
     ringOffset: 2,
     checkSize: 20,
     /**
+     * 2027-01-01 Spint flower maker: 12 petal colours and 16 symbols beside a large preview. The 72 tile made each choice a
+     * white box and a screen of its own. 36 + ring and offset is the 44 target; no plate and no check, the ring is the mark.
+     */
+    sizes: {
+        small: { tileSize: 36, radius: radius.full, plate: false, check: false },
+        medium: { tileSize: 72, radius: radius.md, plate: true, check: true },
+    },
+    defaults: { size: "medium" },
+    /**
      * Visible per-tile caption (`showItemLabels`, 2026-10-18 BurnTok share recipients): people are recognised by name,
      * not only by face. One line, ellipsized, as wide as the tile so the wrap grid stays even.
      */
@@ -36,8 +45,8 @@ export function validateImageChoiceItemLabelLines(lines) {
         throw new RangeError("ImageChoiceGroup itemLabelLines must be 1 or 2");
 }
 /** Square ring frame around the picture, which is also the tile width. */
-export function resolveImageChoiceOuterSize() {
-    return imageChoiceRecipe.tileSize + (imageChoiceRecipe.ringWidth + imageChoiceRecipe.ringOffset) * 2;
+export function resolveImageChoiceOuterSize(size = imageChoiceRecipe.defaults.size) {
+    return imageChoiceRecipe.sizes[size].tileSize + (imageChoiceRecipe.ringWidth + imageChoiceRecipe.ringOffset) * 2;
 }
 /**
  * Caption lines every tile of a group reserves: label lines when labels show, plus the description line when any
@@ -47,17 +56,25 @@ export function resolveImageChoiceCaptionLines(options) {
     return (options.showItemLabels ? options.itemLabelLines : 0) + (options.hasDescription ? imageChoiceRecipe.itemDescriptionLines : 0);
 }
 /** Tile height for a caption block of `captionLines` lines at the rendered caption line height (token × text scale). */
-export function resolveImageChoiceTileHeight(captionLines, captionLineHeight) {
+export function resolveImageChoiceTileHeight(captionLines, captionLineHeight, size = imageChoiceRecipe.defaults.size) {
     if (!Number.isInteger(captionLines) || captionLines < 0 || !Number.isFinite(captionLineHeight) || captionLineHeight <= 0)
         throw new TypeError("Invalid ImageChoiceGroup caption metrics");
-    const outer = resolveImageChoiceOuterSize();
+    const outer = resolveImageChoiceOuterSize(size);
     return captionLines === 0 ? outer : outer + imageChoiceRecipe.itemLabelGap + captionLines * captionLineHeight;
 }
-/** Tiles per row in a slot `width` wide: as many fixed-size tiles as fit with the recipe gap, at least one. */
-export function resolveImageChoiceColumns(width) {
+/**
+ * Tiles per row in a slot `width` wide: as many fixed-size tiles as fit with the recipe gap, at least one. `columns` asks
+ * for an even split (12 as 6 + 6); it may close the gap, as the tiles already hold their ring space, but never overlaps.
+ */
+export function resolveImageChoiceColumns(width, options = {}) {
     if (!Number.isFinite(width) || width < 0)
         throw new TypeError("Invalid ImageChoiceGroup width");
-    const outer = resolveImageChoiceOuterSize();
+    const { columns } = options;
+    if (columns !== undefined && (!Number.isInteger(columns) || columns < 1))
+        throw new RangeError("ImageChoiceGroup columns must be a positive integer");
+    const outer = resolveImageChoiceOuterSize(options.size);
+    if (columns !== undefined)
+        return Math.max(1, Math.min(columns, Math.floor(width / outer)));
     return Math.max(1, Math.floor((width + imageChoiceRecipe.gap) / (outer + imageChoiceRecipe.gap)));
 }
 export function validateImageChoiceItems(items) {

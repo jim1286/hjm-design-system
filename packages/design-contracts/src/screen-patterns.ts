@@ -1,7 +1,6 @@
 import { control, fontWeight, glyph, layout, opacity, radius, spacing, stroke } from "./foundations.js";
 import { avatarRecipe, emptyStateRecipe, spinnerRecipe, type CornerAccessoryPlacement } from "./component-recipes.js";
 import { semanticColors } from "./semantic-colors.js";
-import { themeColor } from "./color-references.js";
 import type { MenuItemDescriptor } from "./behaviors.js";
 
 /** Initial load replaces the body; refresh/save errors belong beside retained content. */

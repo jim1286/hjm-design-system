@@ -1832,6 +1832,23 @@ export declare const recipeRegistry: {
         readonly ringWidth: 2;
         readonly ringOffset: 2;
         readonly checkSize: 20;
+        readonly sizes: {
+            readonly small: {
+                readonly tileSize: 36;
+                readonly radius: 999;
+                readonly plate: false;
+                readonly check: false;
+            };
+            readonly medium: {
+                readonly tileSize: 72;
+                readonly radius: 12;
+                readonly plate: true;
+                readonly check: true;
+            };
+        };
+        readonly defaults: {
+            readonly size: "medium";
+        };
         readonly itemLabelGap: 4;
         readonly itemLabelVariant: "caption";
         readonly itemLabelLines: 1;
@@ -10931,11 +10948,15 @@ export declare const recipeRegistry: {
         };
     };
     readonly notificationRowRecipe: {
-        readonly unreadBackground: Readonly<{
-            source: "theme";
-            key: "surfaceSelected";
-            alpha?: number;
-        }>;
+        readonly unreadDot: {
+            readonly size: 8;
+            readonly gap: 4;
+            readonly color: Readonly<{
+                source: "theme";
+                key: "contentBrand";
+                alpha?: number;
+            }>;
+        };
         readonly actorFontWeight: "600";
         readonly timeTone: "subtle";
         readonly detailLines: 1;
@@ -10944,9 +10965,6 @@ export declare const recipeRegistry: {
             readonly glyph: 12;
             readonly ringWidth: 2;
             readonly offset: -3;
-        };
-        readonly forcedColorsMark: {
-            readonly width: 3;
         };
         readonly separatorInsetStart: number;
         readonly interaction: {
@@ -10958,10 +10976,9 @@ export declare const recipeRegistry: {
         readonly avatarSize: 44;
         readonly avatarBadgeSize: 20;
         readonly thumbnailSize: 44;
-        readonly unreadSize: 6;
         readonly previewLines: 2;
         readonly paddingBlock: 12;
-        readonly paddingInline: 16;
+        readonly paddingInline: 24;
     };
     readonly profileSummaryRecipe: Readonly<{
         avatarSize: 48;

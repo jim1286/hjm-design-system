@@ -2,7 +2,7 @@ import { useRef, type ComponentRef, type ReactNode } from "react";
 import { FlatList, View } from "react-native";
 import {
   imageChoiceRecipe, resolveImageChoiceCaptionLines, resolveImageChoiceColumns, resolveImageChoiceOuterSize, resolveImageChoiceTileHeight,
-  resolveImageChoiceToggle, validateImageChoiceItemLabelLines, validateImageChoiceItems, type ImageChoiceItemDescriptor, type ImageChoiceItemLabelLines,
+  resolveImageChoiceToggle, validateImageChoiceItemLabelLines, validateImageChoiceItems, type ImageChoiceItemDescriptor, type ImageChoiceItemLabelLines, type ImageChoiceSize,
 } from "@hjmds/design-contracts/components/image-choice";
 import { resolveVirtualWindow, virtualListRecipe } from "@hjmds/design-contracts/components/virtual-list";
 import { opacity as opacityToken, glyph } from "@hjmds/design-contracts/foundations";
@@ -34,6 +34,10 @@ type Base = Readonly<{
   itemLabelLines?: ImageChoiceItemLabelLines;
   items: readonly ImageChoiceItem[];
   disabled?: boolean;
+  /** `small`: symbols and colour dots, 44 targets without a plate or check. Default `medium`. */
+  size?: ImageChoiceSize;
+  /** Tiles per row when an even split matters (12 as 6 + 6). Fewer are used where they do not fit. */
+  columns?: number;
   /**
    * Long lists (hundreds of people): rows are recycled by a FlatList. Tiles keep their size; the column count follows
    * the measured width.
@@ -50,7 +54,7 @@ export type ImageChoiceGroupProps = Base & (
  * a brand ring plus a check when chosen; screen readers hear radios (single) or checkboxes (multiple).
  */
 export function ImageChoiceGroup(props: ImageChoiceGroupProps) {
-  const { label, showLabel = false, showItemLabels = false, itemLabelLines = imageChoiceRecipe.itemLabelLines, items, disabled = false, virtualized } = props;
+  const { label, showLabel = false, showItemLabels = false, itemLabelLines = imageChoiceRecipe.itemLabelLines, items, disabled = false, virtualized, size = imageChoiceRecipe.defaults.size, columns: askedColumns } = props;
   validateImageChoiceItems(items);
   validateImageChoiceItemLabelLines(itemLabelLines);
   const { colors, textScaling, tokens } = useHjmNativeTheme();
@@ -58,7 +62,7 @@ export function ImageChoiceGroup(props: ImageChoiceGroupProps) {
   const tilesRef = useRef<ComponentRef<typeof View>>(null);
   const { width: measuredWidth, onWidthLayout } = useContainerWidth(tilesRef, undefined);
   const width = measuredWidth ?? 0;
-  const recipe = imageChoiceRecipe;
+  const recipe = { ...imageChoiceRecipe, ...imageChoiceRecipe.sizes[size] };
   const isSelected = (id: string) => props.selectionMode === "single" ? props.value === id : props.value.includes(id);
   const choose = (id: string) => {
     if (props.selectionMode === "single") props.onValueChange(resolveImageChoiceToggle("single", props.value, id));
@@ -66,11 +70,11 @@ export function ImageChoiceGroup(props: ImageChoiceGroupProps) {
   };
   const role = props.selectionMode === "single" ? "radio" : "checkbox";
   const groupRole = props.selectionMode === "single" ? "radiogroup" : "list";
-  const outer = resolveImageChoiceOuterSize();
+  const outer = resolveImageChoiceOuterSize(size);
   const captionLines = resolveImageChoiceCaptionLines({ showItemLabels, itemLabelLines, hasDescription: items.some(item => item.description !== undefined) });
   // Rendered caption line height: Text scales the token by the Provider's controlled or OS text scale.
   const captionLineHeight = tokens.typography[recipe.itemLabelVariant].lineHeight * textScaling.scale;
-  const tileHeight = resolveImageChoiceTileHeight(captionLines, captionLineHeight);
+  const tileHeight = resolveImageChoiceTileHeight(captionLines, captionLineHeight, size);
   const renderTile = (item: ImageChoiceItem) => {
     const selected = isSelected(item.id);
     const off = disabled || (item.disabled ?? false);
@@ -79,8 +83,8 @@ export function ImageChoiceGroup(props: ImageChoiceGroupProps) {
     return <PressableSurface press="surface" scrollAware key={item.id} accessibilityRole={role} accessibilityLabel={item.label} accessibilityHint={item.description} accessibilityState={{ checked: selected, disabled: off }} disabled={off} onPress={() => choose(item.id)}
       style={({ pressed }) => ({ width: outer, minHeight: tileHeight, gap: recipe.itemLabelGap, opacity: off ? opacityToken.disabled : pressed ? opacityToken.pressed : 1 })}>
       <View style={{ width: outer, height: outer, padding: recipe.ringOffset, borderWidth: recipe.ringWidth, borderColor: selected ? colors.contentBrand : "transparent", borderRadius: recipe.radius + recipe.ringOffset + recipe.ringWidth }}>
-        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", borderRadius: recipe.radius, overflow: "hidden", backgroundColor: colors.surface }}>{item.image}</View>
-        {selected ? <View pointerEvents="none" style={{ position: "absolute", top: 0, end: 0, width: recipe.checkSize, height: recipe.checkSize, borderRadius: recipe.checkSize / 2, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", borderRadius: recipe.radius, overflow: "hidden", ...(recipe.plate ? { backgroundColor: colors.surface } : {}) }}>{item.image}</View>
+        {selected && recipe.check ? <View pointerEvents="none" style={{ position: "absolute", top: 0, end: 0, width: recipe.checkSize, height: recipe.checkSize, borderRadius: recipe.checkSize / 2, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }}>
           <LucideGlyph icon={Check} size={glyph.xs} color={colors.onPrimary} strokeWidth={3} />
         </View> : null}
       </View>
@@ -91,7 +95,7 @@ export function ImageChoiceGroup(props: ImageChoiceGroupProps) {
     </PressableSurface>;
   };
   // Preserve empty columns so a short list fills the same slots as a full row (Diairy, 2026-10-27).
-  const columns = width > 0 ? resolveImageChoiceColumns(width) : 0;
+  const columns = width > 0 ? resolveImageChoiceColumns(width, { size, ...(askedColumns === undefined ? {} : { columns: askedColumns }) }) : 0;
   const rows = columns ? Array.from({ length: Math.ceil(items.length / columns) }, (_, row) => items.slice(row * columns, row * columns + columns)) : [];
   // Keep the first/last column on the group edges. Empty slots preserve the same columns in the final partial row.
   const renderRow = (row: readonly ImageChoiceItem[]) => <>
@@ -111,14 +115,14 @@ export function ImageChoiceGroup(props: ImageChoiceGroupProps) {
         {columns ? <FlatList data={rows} keyExtractor={(row) => row[0]!.id} accessibilityLabel={label} accessibilityRole={groupRole}
           style={{ height: virtualized.height, flexGrow: 0 }} initialNumToRender={Math.ceil(virtualized.height / stride) + overscan}
           getItemLayout={(_data, index) => ({ length: stride, offset: index * stride, index })}
-          renderItem={({ item: row }) => <View style={{ flexDirection: "row", justifyContent: "space-between", gap: recipe.gap, height: stride, paddingBottom: recipe.gap }}>{renderRow(row)}</View>} /> : null}
+          renderItem={({ item: row }) => <View style={{ flexDirection: "row", justifyContent: "space-between", gap: askedColumns === undefined ? recipe.gap : 0, height: stride, paddingBottom: recipe.gap }}>{renderRow(row)}</View>} /> : null}
       </View>
     </View>;
   }
   return <View style={{ gap: tokens.spacing.xs }}>
     {showLabel ? <Text variant="label">{label}</Text> : null}
     <View ref={tilesRef} accessibilityLabel={label} accessibilityRole={groupRole} onLayout={event => onWidthLayout(event.nativeEvent.layout.width)} style={{ gap: recipe.gap }}>
-      {rows.map(row => <View key={row[0]!.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: recipe.gap }}>{renderRow(row)}</View>)}
+      {rows.map(row => <View key={row[0]!.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: askedColumns === undefined ? recipe.gap : 0 }}>{renderRow(row)}</View>)}
     </View>
   </View>;
 }
