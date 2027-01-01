@@ -963,7 +963,9 @@ export function timestampRevealOffset(dx: number, dy: number): number {
  * Keep this geometry shared so inboxes do not recreate the same row per product. */
 const notificationRowGeometry = {
   gap: 12, contentGap: 4, avatarSize: 44, avatarBadgeSize: 20,
-  thumbnailSize: 44, previewLines: 2, paddingBlock: 12, paddingInline: 16,
+  thumbnailSize: 44, previewLines: 2, paddingBlock: 12,
+  /** Wider than the screen gutter: at 16 the unread dot stood 4 from the glass (2027-01-01 user report). It now has 12. */
+  paddingInline: 24,
 } as const;
 export const notificationRowRecipe = {
   ...notificationRowGeometry,

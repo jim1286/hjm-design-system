@@ -80,7 +80,7 @@ import { NotificationItem } from "@hjmds/react-native/screens";
 
 | 항목 | 값 | 근거 |
 | --- | --- | --- |
-| 크기 | ListRow 크기·density와 내용 높이를 따른다. `leading`의 아바타는 `size`와 무관하게 44다. 안 읽음 점은 행 안쪽 여백에 서므로, 목록이 화면 여백에서 잘리지 않게 `rowPresentation="preview"`로 두고 목록 콘텐츠에 좌우 여백을 준다 | `ListRow`, `notificationRowRecipe.unreadDot` |
+| 크기 | ListRow 크기·density와 내용 높이를 따른다. `leading`의 아바타는 `size`와 무관하게 44다. 안 읽음 점은 행 안쪽 여백에 서므로, 목록이 화면 여백에서 잘리지 않게 `rowPresentation="preview"`로 두고 목록 콘텐츠의 좌우 여백을 `notificationRowRecipe.paddingInline`(24)으로 준다 | `ListRow`, `notificationRowRecipe.unreadDot` |
 | 간격 | ListRow 내부 간격; 행을 카드 padding으로 다시 감싸지 않고, 행 사이를 띄우지 않는다 | `ListRow` |
 | 순서·정렬 | leading(+배지) → 제목과 시각 → `description` → trailing | Web·Native `NotificationItem` |
 | 고정·스크롤 | 목록이 스크롤; 행 자체는 고정하지 않는다 | `NotificationInboxScreen` |
