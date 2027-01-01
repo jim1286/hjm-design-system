@@ -1,6 +1,7 @@
 import type { ComponentRef } from "react";
-import { useRef, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { ScrollView, Text as NativeText, View } from "react-native";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { resolveColorReference } from "@hjmds/design-contracts/color-references";
 import {
   dataTableFamilyRecipe, dataTableRecipe, formatLineScoreCell, resolveComparisonRow, resolveLineScore, resolveMatrix,
@@ -12,7 +13,7 @@ import { resolveDatavizDivergingColors } from "@hjmds/design-contracts/dataviz";
 import { useHjmNativeTheme } from "./provider.js";
 import { useGroundFill } from "./internal/surface-fill.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
-import { physicalScrollOffset, scrollToX } from "./internal/reading-scroll.js";
+import { physicalScrollOffset, readingScrollOffset, scrollToX } from "./internal/reading-scroll.js";
 
 /*
  * Table family companions (2026-10-14): layouts products kept hand-building next to DataTable.
@@ -23,6 +24,17 @@ import { physicalScrollOffset, scrollToX } from "./internal/reading-scroll.js";
 function usePalette() {
   const theme = useHjmNativeTheme();
   return { theme, colors: theme.colors, color: (reference: Parameters<typeof resolveColorReference>[0]) => resolveColorReference(reference, theme.palette) };
+}
+/** Innings left behind the team column: a strip that opens at its end otherwise reads as a game that began there. */
+function StripStartFade({ visible, color, rtl }: Readonly<{ visible: boolean; color: string; rtl: boolean }>) {
+  const id = `hjm-line-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  if (!visible) return null;
+  return <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", top: 0, bottom: 0, start: 0, width: spacing.xl }}>
+    <Svg width="100%" height="100%">
+      <Defs><LinearGradient id={id} x1={rtl ? "1" : "0"} y1="0" x2={rtl ? "0" : "1"} y2="0"><Stop offset="0" stopColor={color} stopOpacity={1} /><Stop offset="1" stopColor={color} stopOpacity={0} /></LinearGradient></Defs>
+      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
+  </View>;
 }
 const num = { fontVariant: ["tabular-nums" as const] };
 
@@ -45,16 +57,23 @@ export function LineScore({ teams, totals, currentPeriod = null, minPeriods, ren
   const periods = score.columns.filter(column => column.kind === "period"), totalColumns = score.columns.filter(column => column.kind === "total");
   // Nine innings plus R/H/E/B fit a 360pt phone without scrolling; a team mark (renderTeam) replaces the
   // visible name, which stays in the row's accessibility label (2026-10-14 Yajalal device check: "L…").
-  const CELL = 23, TOTAL = 27, ROW = 36, NAME = renderTeam ? 40 : 64;
+  const TOTAL = 27, ROW = 36, NAME = renderTeam ? 40 : 64;
   const header = color(dataTableRecipe.header.color), live = color(dataTableFamilyRecipe.currentPeriod.color);
-  // Extra innings overflow the period strip. Open it at the live period (or the latest one) and flash the scroll
-  // indicator; starting at inning 1 hid the 9th–11th and read as an eight-inning game (2026-10-17 review N4).
+  // Extra innings share the strip in narrower cells, so a finished game shows all of them and its runs add up
+  // (2027-01-01 Yajalal: a 12-inning game opened at the 4th). What still does not fit scrolls: it opens at the live
+  // period (or the latest one; starting at inning 1 hid the 9th–11th, 2026-10-17 review N4) and fades at its start.
   const strip = useRef<ComponentRef<typeof ScrollView>>(null), viewport = useRef(0);
+  const [stripWidth, setStripWidth] = useState(0), [startHidden, setStartHidden] = useState(false);
+  const narrow = stripWidth > 0 && periods.length * 23 > stripWidth;
+  const CELL = narrow ? Math.max(16, stripWidth / periods.length) : 23, DIGITS = narrow ? 13 : 14;
   const focusIndex = score.currentPeriod ?? periods.length;
   const revealPeriod = (contentWidth: number) => {
     const overflow = contentWidth - viewport.current;
-    if (viewport.current <= 0 || overflow <= 0) return;
-    const left = physicalScrollOffset(Math.min(overflow, Math.max(0, focusIndex * CELL - viewport.current)), contentWidth, viewport.current, direction);
+    // Under a point is rounding of the shared width.
+    if (viewport.current <= 0 || overflow <= 1) { setStartHidden(false); return; }
+    const reading = Math.min(overflow, Math.max(0, focusIndex * CELL - viewport.current));
+    setStartHidden(reading > 1);
+    const left = physicalScrollOffset(reading, contentWidth, viewport.current, direction);
     strip.current?.scrollTo({ x: scrollToX(left, contentWidth, viewport.current, direction), animated: false });
     strip.current?.flashScrollIndicators();
   };
@@ -68,16 +87,18 @@ export function LineScore({ teams, totals, currentPeriod = null, minPeriods, ren
       </View>)}
     </View>
     {/* Innings share the width left over. Pushed to the end, they stood apart from the team on a tablet or in a wide shared image (2026-12-23). */}
-    <ScrollView ref={strip} horizontal style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}
-      onLayout={event => { viewport.current = event.nativeEvent.layout.width; }} onContentSizeChange={revealPeriod}>
+    <View style={{ flex: 1 }}><ScrollView ref={strip} horizontal style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}
+      scrollEventThrottle={32}
+      onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => setStartHidden(readingScrollOffset(contentOffset.x, contentSize.width, layoutMeasurement.width, direction) > 1)}
+      onLayout={event => { viewport.current = event.nativeEvent.layout.width; setStripWidth(viewport.current); }} onContentSizeChange={revealPeriod}>
       {periods.map((column, index) => {
         const isLive = score.currentPeriod === index + 1;
         return <View key={column.id} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: CELL, flexGrow: 1, alignItems: "center", borderRadius: 8, backgroundColor: isLive ? color(dataTableFamilyRecipe.currentPeriod.background) : "transparent" }}>
           <NativeText style={{ height: 26, lineHeight: 26, color: isLive ? live : header, fontSize: 11, fontWeight: textRecipe.emphasis.medium }}>{column.header}</NativeText>
-          {teams.map(team => <NativeText key={team.id} style={{ height: ROW, lineHeight: ROW, color: team.periods[index] ? colors.text : colors.textMuted, fontSize: 14, fontWeight: team.periods[index] ? textRecipe.emphasis.medium : textRecipe.emphasis.regular, ...num }}>{formatLineScoreCell(team.periods[index])}</NativeText>)}
+          {teams.map(team => <NativeText key={team.id} numberOfLines={1} style={{ height: ROW, lineHeight: ROW, color: team.periods[index] ? colors.text : colors.textMuted, fontSize: DIGITS, fontWeight: team.periods[index] ? textRecipe.emphasis.medium : textRecipe.emphasis.regular, ...num }}>{formatLineScoreCell(team.periods[index])}</NativeText>)}
         </View>;
       })}
-    </ScrollView>
+    </ScrollView><StripStartFade visible={startHidden} color={ground} rtl={direction === "rtl"} /></View>
     <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: "row", borderStartWidth: 1, borderColor: color(dataTableRecipe.row.borderBottom), paddingHorizontal: 4 }}>
       {totalColumns.map((column, index) => <View key={column.id} style={{ width: TOTAL, alignItems: "center" }}>
         <NativeText style={{ height: 26, lineHeight: 26, color: header, fontSize: 11, fontWeight: textRecipe.emphasis.medium }}>{column.header}</NativeText>

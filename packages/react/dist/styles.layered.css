@@ -1898,7 +1898,11 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
    team name (2026-11-06 review), so the team column gets the same divider as the pinned totals and DataTable. */
 .hjm-line-score__table .hjm-line-score__team { box-shadow: inset -1px 0 0 var(--hjm-color-border); }
 .hjm-line-score__table .hjm-line-score__team:dir(rtl) { box-shadow: inset 1px 0 0 var(--hjm-color-border); }
-.hjm-line-score__table td.hjm-line-score__period { min-inline-size: 26px; color: var(--hjm-color-text-sub); }
+.hjm-line-score__table .hjm-line-score__period { min-inline-size: 16px; padding-inline: 0; }
+.hjm-line-score[data-extra] thead .hjm-line-score__period { font-size: 0.6875rem; letter-spacing: -0.02em; }
+.hjm-line-score__table td.hjm-line-score__period { color: var(--hjm-color-text-sub); }
+.hjm-line-score[data-start-hidden] .hjm-line-score__team::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 100%; inline-size: var(--hjm-space-xl); pointer-events: none; background: linear-gradient(to right, var(--hjm-surface-fill, var(--hjm-color-bg)), transparent); }
+.hjm-line-score[data-start-hidden] .hjm-line-score__team:dir(rtl)::after { background: linear-gradient(to left, var(--hjm-surface-fill, var(--hjm-color-bg)), transparent); }
 .hjm-line-score__table td[data-scored] { color: var(--hjm-color-text); font-weight: var(--hjm-text-emphasis-medium); }
 .hjm-line-score__table [data-current] { background: var(--hjm-line-score-current-background); }
 .hjm-line-score__table th[data-current] { color: var(--hjm-line-score-current-color); }

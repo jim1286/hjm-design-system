@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { ColorReference } from "@hjmds/design-contracts/color-references";
 import {
   dataTableFamilyRecipe, formatLineScoreCell, resolveComparisonRow, resolveLineScore, resolveMatrix,
@@ -92,8 +92,10 @@ export function LineScore({ teams, totals, currentPeriod = null, minPeriods, ren
     if (!container || container.scrollWidth <= container.clientWidth) return;
     container.querySelector<HTMLElement>(`thead [data-period="${focusPeriod}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [focusPeriod, periods.length]);
+  // Innings left behind the team column fade, or the strip reads as a game that began where it opens (2027-01-01 Yajalal).
+  const [startHidden, setStartHidden] = useState(false);
   return (
-    <div ref={host} className={classNames("hjm-table-family", "hjm-line-score", className)} style={{ ...withFamilyStyle(layoutStyle), "--hjm-line-score-current-background": tableCssColor(dataTableFamilyRecipe.currentPeriod.background), "--hjm-line-score-current-color": tableCssColor(dataTableFamilyRecipe.currentPeriod.color), "--hjm-line-score-total-count": totalColumns.length } as CSSProperties}>
+    <div ref={host} data-start-hidden={startHidden || undefined} data-extra={periods.length > 9 || undefined} onScroll={(event) => setStartHidden(Math.abs(event.currentTarget.scrollLeft) > 1)} className={classNames("hjm-table-family", "hjm-line-score", className)} style={{ ...withFamilyStyle(layoutStyle), "--hjm-line-score-current-background": tableCssColor(dataTableFamilyRecipe.currentPeriod.background), "--hjm-line-score-current-color": tableCssColor(dataTableFamilyRecipe.currentPeriod.color), "--hjm-line-score-total-count": totalColumns.length } as CSSProperties}>
       <table className="hjm-line-score__table" aria-label={accessibilityLabel}>
         <thead>
           <tr>
