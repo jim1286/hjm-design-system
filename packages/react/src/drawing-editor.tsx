@@ -137,7 +137,7 @@ export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, o
       </div>
       <div style={{ position: 'relative', width: '100%', aspectRatio: '1', borderRadius: drawingEditorRecipe.radius, overflow: 'hidden', border: '1px solid var(--hjm-color-border)',
         // On-screen only: the checkerboard is the container's background, never part of the exported SVG.
-        ...(transparent ? { backgroundImage: 'repeating-conic-gradient(var(--hjm-color-border) 0% 25%, transparent 0% 50%)', backgroundSize: `${(drawingEditorRecipe.checker / 128) * 100}% ${(drawingEditorRecipe.checker / 128) * 100}%` } : {}) }}>
+        ...(transparent ? { backgroundImage: `repeating-conic-gradient(${drawingEditorRecipe.checkerColors.dark} 0% 25%, ${drawingEditorRecipe.checkerColors.light} 0% 50%)`, backgroundSize: `${(drawingEditorRecipe.checker / 128) * 100}% ${(drawingEditorRecipe.checker / 128) * 100}%` } : {}) }}>
         <svg ref={svg} xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256"
           role="img" aria-label={labels.title} data-testid={`${testID}-canvas`}
           // touch-action none keeps a stroke from scrolling the page; the pointer capture keeps it on the canvas.

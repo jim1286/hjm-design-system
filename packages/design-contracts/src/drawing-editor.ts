@@ -73,6 +73,9 @@ export const drawingEditorRecipe = {
   maxCanvas: 400, minCanvas: 160, gap: 12, radius: 16, sizePreviewMs: 700,
   /** Checkerboard cell (canvas units) behind a transparent ground. Shown only on screen, never exported. */
   checker: 16,
+  /** Theme-independent, as in ColorPicker: ink colours do not follow the theme, and the first one is dark navy, which
+   * vanished on a dark board (Diairy stickers, QA 2027-01-02). */
+  checkerColors: { light: '#ffffff', dark: '#eceef0' },
   brush: { min: 2, max: 32, step: 2, initial: 12 },
 } as const;
 export type DrawingImage = Readonly<{ base64: string; mimeType: 'image/png' | 'image/jpeg' }>;

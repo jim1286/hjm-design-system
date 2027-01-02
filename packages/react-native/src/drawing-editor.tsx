@@ -183,9 +183,9 @@ export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, o
           {/* The checkerboard says "see-through"; it sits under the exported SVG and is not part of the image. */}
           {transparent ? <Svg pointerEvents="none" width={canvas} height={canvas} viewBox="0 0 256 256" style={{ position: 'absolute', top: 0, left: 0 }}>
             <Defs><Pattern id="hjm-drawing-checker" width={drawingEditorRecipe.checker * 2} height={drawingEditorRecipe.checker * 2} patternUnits="userSpaceOnUse">
-              <Rect width={drawingEditorRecipe.checker * 2} height={drawingEditorRecipe.checker * 2} fill={colors.surface} />
-              <Rect width={drawingEditorRecipe.checker} height={drawingEditorRecipe.checker} fill={colors.border} fillOpacity={0.35} />
-              <Rect x={drawingEditorRecipe.checker} y={drawingEditorRecipe.checker} width={drawingEditorRecipe.checker} height={drawingEditorRecipe.checker} fill={colors.border} fillOpacity={0.35} />
+              <Rect width={drawingEditorRecipe.checker * 2} height={drawingEditorRecipe.checker * 2} fill={drawingEditorRecipe.checkerColors.light} />
+              <Rect width={drawingEditorRecipe.checker} height={drawingEditorRecipe.checker} fill={drawingEditorRecipe.checkerColors.dark} />
+              <Rect x={drawingEditorRecipe.checker} y={drawingEditorRecipe.checker} width={drawingEditorRecipe.checker} height={drawingEditorRecipe.checker} fill={drawingEditorRecipe.checkerColors.dark} />
             </Pattern></Defs>
             <Rect width="256" height="256" fill="url(#hjm-drawing-checker)" />
           </Svg> : null}
