@@ -24,13 +24,13 @@ function Preview({ empty = false, fail = false }: { empty?: boolean; fail?: bool
   return <View style={{ flex: 1 }}><FollowListScreen title={profile ?? "seoyeon.archive"} labels={followListLabels}
     tab={tab} onTabChange={value => { setTab(value); setQuery(""); }} query={query} onQueryChange={setQuery}
     toolbar={<Stack axis="inline" gap="xs" align="center" justify="end">
-      <Button tone="ghost" size="small" onPress={() => setSortName(value => !value)}>정렬 기준 {sortName ? "이름순" : "최신순"}</Button>
+      <Button tone="ghost" size="small" edge="end" onPress={() => setSortName(value => !value)}>정렬 기준 {sortName ? "이름순" : "최신순"}</Button>
 
     </Stack>}
     notice={messagePeer ? <Text>대화 열기: {people.find(person => person.id === messagePeer)?.username}</Text> : undefined}
     people={empty ? [] : visible.map(person => ({ ...person,
       ...(!person.following ? { followLabel: "맞팔로우" } : { message: { label: "메시지", onPress: () => setMessagePeer(person.id) } }),
-      action: <Menu triggerLabel={`${person.username}: 관계 관리`} dismissLabel="닫기" presentation="bottom" items={[tab === "followers" ? { id: "remove", label: "팔로워에서 삭제", tone: "danger" } : { id: "unfollow", label: "팔로우 취소", tone: "danger" }]} onActionAfterDismiss={() => setPeople(current => tab === "followers" ? current.filter(item => item.id !== person.id) : current.map(item => item.id === person.id ? { ...item, following: false } : item))} renderTrigger={props => <IconButton label={`${person.username}: 관계 관리`} size="small" {...props}><Icon descriptor={{ name: "moreVertical", decorative: true }} renderGlyph={renderSemanticGlyph} /></IconButton>} />,
+      action: <Menu triggerLabel={`${person.username}: 관계 관리`} dismissLabel="닫기" presentation="bottom" items={[tab === "followers" ? { id: "remove", label: "팔로워에서 삭제", tone: "danger" } : { id: "unfollow", label: "팔로우 취소", tone: "danger" }]} onActionAfterDismiss={() => setPeople(current => tab === "followers" ? current.filter(item => item.id !== person.id) : current.map(item => item.id === person.id ? { ...item, following: false } : item))} renderTrigger={props => <IconButton label={`${person.username}: 관계 관리`} size="small" {...props} edge="end"><Icon descriptor={{ name: "moreVertical", decorative: true }} renderGlyph={renderSemanticGlyph} /></IconButton>} />,
     }))} onOpenProfile={setProfile}
     exit={{ kind: "back", label: "뒤로", onPress: () => setProfile(null) }}
     onFollowChange={async (id, following) => {

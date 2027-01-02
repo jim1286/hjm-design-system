@@ -7,6 +7,8 @@ import { ListRow, type ListRowProps } from "./display.js";
 import { Avatar, List } from "./advanced-display.js";
 import { Stack, Text } from "./layout.js";
 import { Button } from "./actions.js";
+import { Search } from "lucide";
+import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { useCompositionAction } from "./internal/use-composition-action.js";
 
 export type FollowListPerson = Readonly<{
@@ -62,7 +64,7 @@ export function FollowListScreen({ tab, labels, people, query, onTabChange, onQu
         layout="fitted" appearance="standard" indicator="underline" panelMode="dynamic" renderPanels={false} />
       <Stack gap="xs">
       {toolbar}
-      {searchVisible && <SearchField aria-label={labels.search} placeholder={labels.search} clearLabel={labels.clearSearch}
+      {searchVisible && <SearchField renderSearchIcon={({ size }) => <LucideGlyph node={Search} size={size} />} aria-label={labels.search} placeholder={labels.search} clearLabel={labels.clearSearch}
         value={query} onValueChange={onQueryChange} />}
       </Stack>
       {notice}

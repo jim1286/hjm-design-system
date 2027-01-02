@@ -62,7 +62,7 @@ const insets = useSafeAreaInsets();
 
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
-| `primaryAction` | Web `{ label, onClick?, type?, form?, accessibilityLabel?, disabled?, loading?, loadingLabel?, size?, tone? }` · Native `{ label, onPress, accessibilityLabel?, accessibilityHint?, disabled?, loading?, loadingLabel?, size?, tone? }` | 필수, tone `primary`, size `medium` | Web `onClick: (event: MouseEvent<HTMLButtonElement>) => void`, Native `onPress: (event: GestureResponderEvent) => void`. Web의 기본 `type="button"`은 onClick이 필수다 |
+| `primaryAction` | Web `{ label, onClick?, type?, form?, accessibilityLabel?, disabled?, loading?, loadingLabel?, size?, tone? }` · Native `{ label, onPress, accessibilityLabel?, accessibilityHint?, disabled?, loading?, loadingLabel?, size?, tone? }` | 필수, tone `primary`, size `large`(`bottomCtaRecipe.button.size`) | Web `onClick: (event: MouseEvent<HTMLButtonElement>) => void`, Native `onPress: (event: GestureResponderEvent) => void`. Web의 기본 `type="button"`은 onClick이 필수다 |
 | Web action `type` · `form` | `button` · `submit` · `reset`, HTML form ID | `button`, 없음 | 미게시. submit/reset은 onClick 없이 브라우저 기본 동작을 사용한다. Sheet 본문의 form과 footer 버튼을 같은 ID로 연결하면 Enter·입력 검증·폼 제출/초기화를 유지한다. Native에는 이 HTML 속성이 없다 |
 | action `buttonRef` | Web `Ref<HTMLButtonElement>` · Native `Ref<View>` | — | 미게시. 그 행동의 버튼 자체를 가리킨다(컴포넌트 `ref`는 Web에서 바 `div`). 이 행동으로 연 Dialog·Sheet·`ImmersiveOverlay`가 닫힐 때 포커스를 돌려줄 곳으로 Native `returnFocusRef`에 넘긴다. Web Dialog는 연 요소로 스스로 돌아가므로 필요할 때만 쓴다 |
 | `secondaryAction` | 같은 action 객체 또는 제품이 만든 `ReactNode` | tone `secondary` | 객체면 HJM Button으로 그린다. Web은 문자열 `label`이 있는 action 객체로 판단하며 callback 없는 submit/reset도 지원한다 |

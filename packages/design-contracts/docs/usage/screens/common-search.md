@@ -108,7 +108,7 @@ Native · Web < 960: 아래 시트(size large)        Web ≥ 960(expanded): 옆
 | 필터 적용 | `필터 N`, 선택된 빠른 칩, 항목 칩 라벨이 값으로, 결과 위 적용 조건 칩 | ×로 하나씩, `모두 해제` |
 | 필터 시트 | 초안을 고치는 동안 결과는 그대로, footer 개수가 초안 기준으로 바뀜 | 닫기(×·scrim·Escape·back) = 초안 버림 |
 | 로딩 | `resultSummary.count = null`: 입력·칩 줄 유지, 개수 자리 Skeleton + `children` 대신 4행(Web ListRow `loading`, Native Skeleton). `searching`이면 입력 끝 진행 표시와 `searchingLabel` 낭독 | 두 플랫폼 모두 입력을 잠그지 않는다(1.12.1 이하 Native는 잠갔다) |
-| 빈 | `결과 없음` 스토리(검색·필터 0건이라 `NoResults`). 필터 때문이면 칩 줄·적용 조건 유지 + EmptyState `모두 해제`. 검색어만으로 0건이면 칩 줄 숨김 + EmptyState + 추천 검색어 | 원인을 지울 수 있는 행동 하나 |
+| 빈 | `결과 없음` 스토리(검색·필터 0건이라 `NoResults`). 필터 때문이면 칩 줄·적용 조건 유지 + EmptyState `모두 해제`(적용 조건 줄의 `모두 해제`는 빼서 한 번만 보인다). 검색어만으로 0건이면 칩 줄 숨김 + EmptyState + 추천 검색어 | 원인을 지울 수 있는 행동 하나 |
 | 오류 | 이전 결과를 남기고 위에 Notice `danger` | `다시 시도` |
 | 실패와 복구 | `실패와 복구` 스토리: 다음 검색 실패를 예약한 뒤 검색하면 오류 행이 되고 `다시 시도`로 같은 검색어·조건을 다시 조회 | 검색어·조건·정렬은 그대로 |
 | 로그인 필요 | `state={{ kind: "restricted" }}`로 본문 교체 | `stateAction` 로그인 |

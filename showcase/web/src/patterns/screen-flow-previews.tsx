@@ -71,7 +71,7 @@ function FlowPreview({kind,stateKind="ready",tools=false,initialEditing=false,in
  const dirty=kind==="account"?nicknameDraft!==nickname||bioDraft!==bio||photoDraft!==photo:title!==snapshot.title||body!==snapshot.body;
  useEffect(()=>{if(!dirty){setDraftStatus("");return;}setDraftStatus("초안 저장 중…");const timer=setTimeout(()=>setDraftStatus("이 화면에 초안을 보관했어요"),300);return()=>clearTimeout(timer);},[dirty,title,body,nicknameDraft]);
  const state:ScreenContentState=(kind==="collection"&&editing&&stateKind==="empty")||recovered||stateKind==="ready"?{kind:"ready"}:stateKind==="loading"?{kind:"loading",title:"불러오는 중이에요"}:stateKind==="empty"?{kind:"empty",title:"아직 내용이 없어요",description:"새로운 이야기로 시작해 보세요."}:stateKind==="restricted"?{kind:"restricted",title:"로그인이 필요해요"}:{kind:"error",title:"불러오지 못했어요",description:"연결을 확인하고 다시 시도해 주세요."};
- const base={title:copy[kind],state,stateAction:state.kind==="error"||state.kind==="restricted"?<Button onClick={()=>setRecovered(true)}>다시 시도</Button>:null,// Save failure is a danger Notice (Web role="alert"), not red Text; other mutation results are success notices.
+ const base={title:copy[kind],state,stateAction:state.kind==="error"||state.kind==="restricted"?<Button onClick={()=>setRecovered(true)}>{state.kind==="restricted"?"로그인":"다시 시도"}</Button>:null,// Save failure is a danger Notice (Web role="alert"), not red Text; other mutation results are success notices.
  notice:notice?<Notice tone={failed?"danger":"success"} title={notice}/>:null};
  const discard={mode:"confirm" as const,tone:"danger" as const,title:"수정한 내용을 버릴까요?",description:"저장하지 않은 변경 내용은 사라져요.",confirmLabel:"버리고 나가기",cancelLabel:"계속 작성",fallbackErrorMessage:"다시 시도해 주세요."};
  let screen;

@@ -4,9 +4,9 @@ import { useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Container, Grid, Stack, Text } from "@hjmds/react/layout";
 import { Button, IconButton } from "@hjmds/react/actions";
-import { Bookmark, SearchX } from "lucide-react";
+import { Bookmark, ChevronDown, SearchX } from "lucide-react";
 import { SearchField } from "@hjmds/react/forms";
-import { Sheet } from "@hjmds/react/overlays";
+import { Menu, Sheet } from "@hjmds/react/overlays";
 import { EmptyState } from "@hjmds/react/feedback";
 import { galleryArtworkCopy as art, galleryCategories, selectGalleryEntries, gallerySaveName, type GalleryCategory, type GalleryEntry } from "../../../shared/discovery-gallery.js";
 // Original UI artwork; gallery thumbnails and third-party product assets are not copied.
@@ -38,7 +38,7 @@ function DiscoveryGallery() {
  const reset=()=>{setQuery("");setCategory("전체");setSavedOnly(false);searchRef.current?.focus();};
  return <main style={{ paddingBlock: "var(--hjm-space-lg)" }}><Container gutter="compact"><Stack gap="xl"><Stack gap="md"><Text tone="brand">작은 아이디어가 시작되는 곳</Text><Heading level="level3" semanticLevel={1}  >다음 화면의 영감을 찾아보세요</Heading><Text>마음에 드는 화면을 살펴보고 나만의 컬렉션에 담아보세요.</Text><SearchField ref={searchRef} label="작품 검색" placeholder="모바일, 작업 공간, 서연" clearLabel="검색어 지우기"  value={query} onValueChange={setQuery}/></Stack>
  <SegmentedControl label="작품 카테고리" presentation="pills" items={galleryCategories.map(item => ({ value: item, label: item }))} value={category} onValueChange={value => { const item = galleryCategories.find(item => item === value); if (item) setCategory(item); }}/>
- <Stack axis="inline" wrap gap="sm" align="center"><SegmentedControl label="정렬" size="small" items={sortItems} value={sort} onValueChange={value=>{if(value==="popular"||value==="latest")setSort(value);}}/><Chip ref={savedFilterRef} label={`저장한 작품만 ${saved.length}`} selectionMode="multiple" selected={savedOnly} onSelectedChange={()=>setSavedOnly(current=>!current)}/></Stack>
+ <Stack axis="inline" wrap gap="sm" align="center"><Menu presentation="anchored" label="정렬" selectionMode="single" value={sort} onValueChange={value=>{if(value==="popular"||value==="latest")setSort(value);}} items={sortItems.map(item=>({id:item.value,label:item.label}))} trigger={<Button size="small" tone="ghost" edge="start" trailing={<ChevronDown aria-hidden size={16}/>}>{`정렬: ${sortItems.find(item=>item.value===sort)!.label}`}</Button>}/><Chip ref={savedFilterRef} label={`저장한 작품만 ${saved.length}`} selectionMode="multiple" selected={savedOnly} onSelectedChange={()=>setSavedOnly(current=>!current)}/></Stack>
  <Text role="status">{results.length}개의 작품</Text>
  {results.length ? <Grid columns={{ compact: 1, medium: 2, expanded: 3 }} gap={{ compact: "xl" }} minColumnWidth={{ compact: 320 }}>{results.map(item=><article key={item.id}><Stack gap="sm"><Artwork entry={item}/><Text variant="label">{item.title}</Text><Text tone="muted">{item.author} · {item.category} · 좋아요 {item.likes}</Text><Stack axis="inline" wrap gap="xs" align="center"><Button ref={node=>{if(node)detailRefs.current.set(item.id,node);else detailRefs.current.delete(item.id);}} tone="secondary" onClick={()=>{returnFocusRef.current=detailRefs.current.get(item.id)??savedFilterRef.current;setSelected(item);}} aria-label={`${item.title} 보기`}>자세히 보기</Button><IconButton label={gallerySaveName(item.title)} tone="secondary" selected={saved.includes(item.id)} onClick={()=>{if(savedOnly&&saved.includes(item.id))savedFilterRef.current?.focus();toggle(item.id);}}><Bookmark size={20} aria-hidden fill={saved.includes(item.id)?"currentColor":"none"}/></IconButton></Stack></Stack></article>)}</Grid> : <EmptyState icon={<SearchX/>} title="찾는 작품이 없어요" description="다른 검색어나 카테고리로 다시 찾아보세요." action={<Button onClick={reset}>필터 초기화</Button>}/>}
  <Text tone="muted">직접 만든 예제 작품입니다. 저장은 이 미리보기에서만 유지됩니다.</Text>

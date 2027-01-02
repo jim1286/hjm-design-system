@@ -27,7 +27,7 @@ export function RatingPreview() {
 }
 export function ImageComparisonPreview() {
   const [value, setValue] = useState(50);
-  return <Stack gap="md"><Text variant="heading" emphasis="medium">같은 장면, 다른 색감</Text><ImageComparison label="보정 전 이미지 비율" before={beforeImage} after={afterImage} value={value} onValueChange={setValue} getValueText={n=>`${n}%`} /><Stack axis="inline" gap="xs" justify="between"><Button size="small" tone="ghost" onClick={()=>setValue(100)}>보정 전만 보기</Button><Button size="small" tone="ghost" onClick={()=>setValue(0)}>보정 후만 보기</Button></Stack></Stack>;
+  return <Stack gap="md"><Heading level="level5" semanticLevel={2}>같은 장면, 다른 색감</Heading><ImageComparison label="보정 전 이미지 비율" before={beforeImage} after={afterImage} value={value} onValueChange={setValue} getValueText={n=>`${n}%`} /><Stack axis="inline" gap="xs" justify="between"><Button size="small" tone="ghost" onClick={()=>setValue(100)}>보정 전만 보기</Button><Button size="small" tone="ghost" onClick={()=>setValue(0)}>보정 후만 보기</Button></Stack></Stack>;
 }
 export function AdaptiveContentPreview() {
   const [panel, setPanel] = useState("summary");

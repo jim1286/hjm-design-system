@@ -1,6 +1,6 @@
 /* Editorial spacing and a quiet profile card use HJM tokens; upstream demos are
    inspiration, not copied component CSS or a second visual foundation. */
-.hjm-profile-studio { max-width: var(--hjm-layout-content-max-width); margin-inline: auto; padding: var(--hjm-space-xxl); }
+.hjm-profile-studio { max-width: var(--hjm-layout-content-max-width); margin-inline: auto; padding: var(--hjm-space-xxl) var(--hjm-space-md); }
 .hjm-profile-studio__intro { display: grid; gap: var(--hjm-space-sm); margin-block-end: var(--hjm-space-xxxl); }
 .hjm-profile-studio h2 { margin: 0; font-size: var(--hjm-type-heading-size); line-height: var(--hjm-type-heading-line-height); }
 .hjm-profile-studio__layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--hjm-space-xxxl) * 8)), 1fr)); gap: var(--hjm-space-xxl); align-items: start; }

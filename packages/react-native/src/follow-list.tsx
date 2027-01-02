@@ -8,6 +8,8 @@ import { ListRow } from "./data-display.js";
 import { Avatar, List } from "./data-display.js";
 import { Stack, Text } from "./primitives.js";
 import { Button } from "./actions.js";
+import Search from "lucide-react-native/icons/search";
+import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { useCompositionAction } from "./internal/use-composition-action.js";
 
 export type FollowListPerson = Readonly<{
@@ -62,7 +64,7 @@ export function FollowListScreen({ tab, labels, people, query, onTabChange, onQu
         layout="fitted" appearance="standard" indicator="underline" panelMode="dynamic" renderPanels={false} />
       <Stack gap="xs">
       {toolbar}
-      {searchVisible && <SearchField accessibilityLabel={labels.search} placeholder={labels.search} clearLabel={labels.clearSearch} busyLabel={labels.searching}
+      {searchVisible && <SearchField renderLeading={({ color, size }) => <LucideGlyph icon={Search} color={color} size={size} />} accessibilityLabel={labels.search} placeholder={labels.search} clearLabel={labels.clearSearch} busyLabel={labels.searching}
         value={query} onValueChange={onQueryChange} />}
       </Stack>
       {notice}

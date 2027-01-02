@@ -93,7 +93,7 @@ export function SearchDiscoveryPreview({ view = "idle", tools = false }: SearchD
     {scope === "all" ? <Stack gap="sm">
       <Heading level="level5">{copy.conditionTitle}</Heading>
       {/* Switch rows carry their own touch height; no gap between them (2026-10-17). */}
-      <List label={copy.conditionTitle} separator="none">
+      <List label={copy.conditionTitle} separator="none" appearance="plain">
         <Switch presentation="row" label={copy.photoOnlyRow} checked={draft.photoOnly} onCheckedChange={photoOnly => setDraft({ ...draft, photoOnly })} />
         <Switch presentation="row" label={copy.savedOnlyRow} checked={draft.savedOnly} onCheckedChange={savedOnly => setDraft({ ...draft, savedOnly })} />
       </List>

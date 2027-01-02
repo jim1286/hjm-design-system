@@ -10,7 +10,7 @@ export function ConversationPane({ selected, onSelect }: { selected: string; onS
   const [query, setQuery] = useState("");
   const rows = filterConversations(query);
   return <ConversationListScreen title={copy.title} as="section" headerAlignment="start"
-    search={<SearchField label={copy.search} clearLabel={copy.clearSearch} placeholder={copy.searchPlaceholder} value={query} onValueChange={setQuery} />}
+    search={<SearchField aria-label={copy.search} clearLabel={copy.clearSearch} placeholder={copy.searchPlaceholder} value={query} onValueChange={setQuery} />}
     state={rows.length ? { kind: "ready" } : { kind: "empty", title: copy.noMatch }}>
     {rows.map(row => <a key={row.id} className="hjm-showcase-conversation" href={`#${row.id}`} aria-current={row.id === selected ? "true" : undefined}
       aria-label={conversationRowSummary(row)} onClick={event => { event.preventDefault(); onSelect(row.id); }}>

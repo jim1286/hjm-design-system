@@ -31,7 +31,7 @@ export function ConversationListPreview({ tools = false }: { tools?: boolean }) 
   return <PreviewRoute before={tools ? <PreviewTools><Text tone="muted" role="status">{status}</Text></PreviewTools> : null}>
       <ConversationListScreen title={copy.title} as="section" scroll="content"
         actions={<IconButton edge="end" label={copy.compose} tone="ghost" onClick={() => setCreating(true)}><SquarePen size={20} /></IconButton>}
-        search={<SearchField label={copy.search} clearLabel={copy.clearSearch} placeholder={copy.searchPlaceholder} renderSearchIcon={({ color, size }) => <Search aria-hidden color={color} size={size} />} value={query} onValueChange={setQuery} />}
+        search={<SearchField aria-label={copy.search} clearLabel={copy.clearSearch} placeholder={copy.searchPlaceholder} renderSearchIcon={({ color, size }) => <Search aria-hidden color={color} size={size} />} value={query} onValueChange={setQuery} />}
         state={rows.length ? { kind: "ready" } : { kind: "empty", title: copy.noMatch }}>
         <div>{rows.map(row => <ConversationRow key={row.id} title={row.name} preview={row.preview} metadata={row.time} muted={row.muted} unread={row.unread}
           {...(row.id!=="walk"?{avatarAction:{label:`${row.name} 프로필 보기`,onPress:()=>setMember({name:row.name,photo:row.photo})}}:{})}

@@ -573,7 +573,7 @@ export type CompositionLayoutProps = Readonly<{
  */
 function ScreenStateCopy({ state }: Readonly<{ state: Exclude<ScreenContentState, { kind: "ready" }> }>) {
   return <div role={state.kind === "error" ? "alert" : "status"} style={{ textAlign: "center" }}><Stack gap="xs" align="center">
-    <Text as="p" variant={resolveScreenContentState(state).titleVariant}>{state.title}</Text>
+    <Text as="p" variant={resolveScreenContentState(state).titleVariant} emphasis="strong">{state.title}</Text>
     {state.description ? <Text as="p" tone="muted">{state.description}</Text> : null}</Stack></div>;
 }
 

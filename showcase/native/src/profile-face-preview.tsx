@@ -25,7 +25,7 @@ export function ProfileFacePreview() {
   // 2026-10-16 composition review: sections and the preview card use Stack/Surface spacing instead of raw View gaps
   // and a hand-drawn border card. Faces render at the tile size so the Blobatar fills the ImageChoiceGroup tile; the
   // tile carries the face name, so the artwork itself stays decorative.
-  return <ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.xl }}>
+  return <ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.md }}>
     <Stack gap="xl">
       <Stack gap="sm"><Text variant="label" tone="brand">{copy.eyebrow}</Text><Heading level="level3">{copy.title}</Heading><Text tone="muted">{copy.intro}</Text></Stack>
       <Surface bordered padding="xxl" radius="xl"><Stack gap="md" align="center">

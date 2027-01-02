@@ -1092,7 +1092,7 @@ function ScreenStateCopy({ state }: Readonly<{ state: Exclude<ScreenContentState
     AccessibilityInfo.announceForAccessibilityWithOptions(spoken, { queue: announcement === "polite" });
   }, [announcement, hidden, spoken]);
   return <View accessibilityRole={state.kind === "error" ? "alert" : "text"} accessibilityLiveRegion={announcement} style={{ alignItems: "center", gap: screenPatternRecipe.stateCopyGap }}>
-    <Text variant={titleVariant} align="center">{state.title}</Text>
+    <Text variant={titleVariant} emphasis="strong" align="center">{state.title}</Text>
     {state.description ? <Text tone="muted" align="center">{state.description}</Text> : null}
   </View>;
 }

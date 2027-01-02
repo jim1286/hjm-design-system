@@ -1,6 +1,7 @@
 "use client";
 import { useRetained } from "./internal/overlay-origin-motion.js";
 import { Children, Fragment, isValidElement } from "react";
+import { bottomCtaRecipe } from "@hjmds/design-contracts/recipes";
 import { IdentityAction, IdentityNameAction } from "./internal/identity-action.js";
 import { ImageViewerTrigger } from "./image-viewer.js";
 
@@ -45,7 +46,8 @@ export type ScreenFlowIconAction = ScreenFlowAction & Readonly<{icon:ReactNode}>
 // `header`: a header tool, sized as the exit button beside it: 36, no touch overhang, no edge margin (2026-10-21 top-tool rule).
 // `emphasis` overrides the primary/ghost pair for footers whose hierarchy a contract resolves (PermissionScreen), and for
 // the button that steps back in a footer row.
-function Action({action,secondary=false,emphasis,buttonRef,header=false,fullWidth=false,edge}:{action:ScreenFlowAction;secondary?:boolean;fullWidth?:boolean;emphasis?:"primary"|"secondary"|"ghost";buttonRef?:Ref<HTMLButtonElement>;header?:boolean;edge?:"start"|"end"}){if(action.icon)return <IconButton ref={buttonRef} label={action.label} tone="ghost" {...(header?{size:"small" as const,hitSlop:0}:edge?{edge}:{})} disabled={!!(action.disabled||action.pending)} onClick={action.onAction}>{action.icon}</IconButton>;return <Button ref={buttonRef} fullWidth={fullWidth} tone={emphasis??(secondary?"ghost":"primary")} {...(header?{size:"small" as const}:edge?{edge}:{})} disabled={!!(action.disabled||action.pending)} loading={action.pending??false} onClick={action.onAction}>{action.label}</Button>;}
+// `bar`: a button in the screen's bottom bar, as tall as BottomCTA's there (44 beside 56 before 2027-01-02).
+function Action({action,secondary=false,emphasis,buttonRef,header=false,small=false,bar=false,fullWidth=false,edge}:{action:ScreenFlowAction;secondary?:boolean;small?:boolean;bar?:boolean;fullWidth?:boolean;emphasis?:"primary"|"secondary"|"ghost"|"link";buttonRef?:Ref<HTMLButtonElement>;header?:boolean;edge?:"start"|"end"}){if(action.icon)return <IconButton ref={buttonRef} label={action.label} tone="ghost" {...(header?{size:"small" as const,hitSlop:0}:edge?{edge}:{})} disabled={!!(action.disabled||action.pending)} onClick={action.onAction}>{action.icon}</IconButton>;return <Button ref={buttonRef} fullWidth={fullWidth} tone={emphasis??(secondary?"ghost":"primary")} {...(header||small?{size:"small" as const}:bar?{size:bottomCtaRecipe.button.size}:{})} {...(edge&&!header?{edge}:{})} disabled={!!(action.disabled||action.pending)} loading={action.pending??false} onClick={action.onAction}>{action.label}</Button>;}
 type Base = Omit<ScreenLayoutProps,"children"|"footer">;
 // Stacked footer/sheet buttons use Stack gap "xs" (actionGroupRecipe.stackedGap 8); 12 read as split groups (button.md, 2026-10-17).
 
@@ -72,7 +74,7 @@ export function ListDetailScreen({list,detail,back,refresh,loadMore,layoutStyle,
  // layoutStyle places the outer host that owns both panes, not the inner list ScreenLayout.
  // "Load more" ends the list inside the scroll body, centered like LoadMore; the fixed footer is the bottom CTA slot (2026-10-17 review).
  return <div style={{height:"100%",...layoutStyle}}>
-  <div ref={listHost} tabIndex={-1} hidden={open} style={{height:"100%"}} onFocusCapture={event=>{returnFocus.current=event.target as HTMLElement;}}><ScreenLayout {...screen} {...(refresh||screen.actions?{actions:<>{/* Refresh no longer replaces the screen's own actions (2026-10-16 composition review); ScreenLayout spaces them. */}{screen.actions}{refresh?<Action action={refresh} secondary header/>:null}</>}:{})}>{loadMore?<div style={{display:"flex",flexDirection:"column",flex:"1 1 auto",minHeight:0,gap:screenPatternRecipe.itemGap}}>{list}<div style={{display:"flex",justifyContent:"center"}}><Action action={loadMore} secondary/></div></div>:list}</ScreenLayout></div>
+  <div ref={listHost} tabIndex={-1} hidden={open} style={{height:"100%"}} onFocusCapture={event=>{returnFocus.current=event.target as HTMLElement;}}><ScreenLayout {...screen} {...(refresh||screen.actions?{actions:<>{/* Refresh no longer replaces the screen's own actions (2026-10-16 composition review); ScreenLayout spaces them. */}{screen.actions}{refresh?<Action action={refresh} secondary header/>:null}</>}:{})}>{loadMore?<div style={{display:"flex",flexDirection:"column",flex:"1 1 auto",minHeight:0,gap:screenPatternRecipe.itemGap}}>{list}<div style={{display:"flex",justifyContent:"center"}}><Action action={loadMore} emphasis="link" small/></div></div>:list}</ScreenLayout></div>
   {detail?<div ref={detailHost} style={{height:"100%"}}><ScreenLayout title={detail.title} {...(detail.titleVisibility === undefined ? {} : { titleVisibility: detail.titleVisibility })} {...(detail.headerAlignment === undefined ? {} : { headerAlignment: detail.headerAlignment })} {...(detail.state === undefined ? {} : {state:detail.state})} stateAction={detail.stateAction} notice={detail.notice} actions={detail.actions} footer={detail.footer} exit={{kind:"back",label:back.label,onClick:back.onAction,disabled:!!(back.disabled||back.pending)}}>{detail.content}</ScreenLayout></div>:null}
  </div>;
 }
@@ -98,7 +100,7 @@ export function EditorScreen({children,dirty,submitPlacement="footer",submit,can
   exit={stepBack?{kind:"back",label:stepBack.label,disabled:stepLocked,onClick:()=>{if(!stepLocked)stepBack.onAction();}}
    :{kind:"close",label:cancel.label,disabled:cancelLocked,onClick:()=>{if(cancelLocked)return;if(dirty)setConfirm(true);else leave();}}}
   actions={submitPlacement==="header"?<Action action={submitAction} header/>:screen.actions}
-  footer={submitPlacement==="header"?draftStatus:<Stack gap="sm">{draftStatus}<Action action={submitAction}/></Stack>}
+  footer={submitPlacement==="header"?draftStatus:<Stack gap="sm">{draftStatus}<Action action={submitAction} bar/></Stack>}
  >{children}</ScreenLayout><AlertDialog open={confirm&&!cancelLocked&&!stepping} onOpenChange={setConfirm} request={{...discard,mode:"confirm",onConfirm:leave}}/></>;
 }
 
@@ -124,7 +126,7 @@ type ModerationReviewFields = {variant:"review";children?:ReactNode;decisionReas
 export type ModerationFields = ModerationReportFields|ModerationReviewFields;
 export type ModerationScreenProps = Base & ModerationFields;
 /** Body, stacked actions and confirmations shared by ModerationScreen (screen chrome) and ModerationForm (none). */
-function useModeration(fields:ModerationFields,ready:boolean,cancel?:ScreenFlowAction):{body:ReactNode;actions:ReactNode;dialogs:ReactNode}{
+function useModeration(fields:ModerationFields,ready:boolean,{cancel,bar=false}:{cancel?:ScreenFlowAction|undefined;bar?:boolean}):{body:ReactNode;actions:ReactNode;dialogs:ReactNode}{
  const [confirm,setConfirm]=useState(false);
  const [confirmId,setConfirmId]=useState<string|null>(null);
  const review=fields.variant==="review"?fields:null,report=fields.variant==="review"?null:fields;
@@ -135,7 +137,7 @@ function useModeration(fields:ModerationFields,ready:boolean,cancel?:ScreenFlowA
  const confirming=review&&!review.resolution?review.decisions.find(decision=>decision.id===confirmId&&decision.confirmation):undefined;
  // Same rule for a decision: its confirmation closes when the decision or its confirmation is withdrawn or resolved.
  useEffect(()=>{if(confirmId!==null&&!confirming)setConfirmId(null);},[confirmId,confirming]);
- const cancelAction=cancel?<Action action={cancel} emphasis="secondary"/>:null;
+ const cancelAction=cancel?<Action action={cancel} emphasis="secondary" bar={bar}/>:null;
  if(review){
   const busy=review.decisions.some(decision=>decision.pending);
   const reasonMissing=(review.decisionReason.required??true)&&!review.decisionReason.value.trim();
@@ -144,7 +146,7 @@ function useModeration(fields:ModerationFields,ready:boolean,cancel?:ScreenFlowA
    required={review.decisionReason.required??true} disabled={!!review.decisionReason.disabled||busy}/>;
   // One decision at a time: a pending decision locks the others and the reason it was taken with.
   const decisions=review.resolution?[]:review.decisions.map(decision=>{const locked=!!decision.disabled||busy||!ready||reasonMissing;
-   return <Button key={decision.id} tone={decision.tone??"secondary"} disabled={locked} loading={decision.pending??false} onClick={()=>{if(locked)return;if(decision.confirmation)setConfirmId(decision.id);else decision.onAction();}}>{decision.label}</Button>;});
+   return <Button key={decision.id} {...(bar?{size:bottomCtaRecipe.button.size}:{})} tone={decision.tone??"secondary"} disabled={locked} loading={decision.pending??false} onClick={()=>{if(locked)return;if(decision.confirmation)setConfirmId(decision.id);else decision.onAction();}}>{decision.label}</Button>;});
   return {body:<Stack gap="lg">{review.children}{field}</Stack>,
    // Beside one decision cancel leads the row; large text and more decisions stack with cancel last.
    actions:decisions.length||cancelAction?cancelAction?<ActionRow confirmFirst>{cancelAction}{[...decisions].reverse()}</ActionRow>:<ActionRow>{decisions}</ActionRow>:null,
@@ -152,14 +154,14 @@ function useModeration(fields:ModerationFields,ready:boolean,cancel?:ScreenFlowA
  }
  const r=report!;
  return {body:<Stack gap="lg">{r.reasonPicker??(r.reasons.length?<RadioGroup accessibilityLabel={r.reasonLabel} orientation="vertical" items={r.reasons} value={r.reason} onValueChange={value=>{if(value)r.onReasonChange(value);}}/>:null)}{r.children}</Stack>,
-  actions:<ActionRow confirmFirst>{cancelAction}{r.block?<Action action={{...r.block.action,onAction:()=>setConfirm(true)}} emphasis="secondary"/>:null}<Action action={{...r.submit,disabled:r.submit.disabled||!ready||!r.reasons.some(item=>item.value===r.reason)}}/></ActionRow>,
+  actions:<ActionRow confirmFirst>{cancelAction}{r.block?<Action action={{...r.block.action,onAction:()=>setConfirm(true)}} emphasis="secondary" bar={bar}/>:null}<Action action={{...r.submit,disabled:r.submit.disabled||!ready||!r.reasons.some(item=>item.value===r.reason)}} bar={bar}/></ActionRow>,
   dialogs:r.block?<AlertDialog open={confirm} onOpenChange={setConfirm} request={r.block.confirmation}/>:null};
 }
 // Every key of either variant, so the rest of the props reach ScreenLayout unchanged whichever variant is used.
 const moderationFieldKeys=["variant","reasonPicker","reasons","reason","onReasonChange","reasonLabel","children","submit","block","decisionReason","decisions","resolution"] as const;
 export function ModerationScreen(props:ModerationScreenProps){
  const screen:Record<string,unknown>={...props};for(const key of moderationFieldKeys)delete screen[key];
- const {body,actions,dialogs}=useModeration(props,!props.state||props.state.kind==="ready");
+ const {body,actions,dialogs}=useModeration(props,!props.state||props.state.kind==="ready",{bar:true});
  return <><ScreenLayout {...screen as Base} footer={actions}>{body}</ScreenLayout>{dialogs}</>;
 }
 /** The moderation fields and actions without screen chrome, for a report opened inside a letter, card or Sheet
@@ -170,7 +172,7 @@ export function ModerationScreen(props:ModerationScreenProps){
  * form in a second CompositionLayout only to show the report time and a refresh button beside the title). */
 export type ModerationFormProps = ModerationFields & Readonly<{title?:string;headingLevel?:1|2|3|4|5|6;description?:string;actions?:ReactNode;cancel?:ScreenFlowAction;layoutStyle?:ScreenLayoutProps["layoutStyle"]}>;
 export function ModerationForm(props:ModerationFormProps){
- const {body,actions,dialogs}=useModeration(props,true,props.cancel);
+ const {body,actions,dialogs}=useModeration(props,true,{cancel:props.cancel});
  return <><CompositionLayout {...(props.title===undefined?{}:{title:props.title})} {...(props.headingLevel===undefined?{}:{headingLevel:props.headingLevel})} {...(props.description===undefined?{}:{description:props.description})} {...(props.actions===undefined?{}:{actions:props.actions})} {...(props.layoutStyle===undefined?{}:{layoutStyle:props.layoutStyle})} footer={actions}>{body}</CompositionLayout>{dialogs}</>;
 }
 
@@ -257,7 +259,7 @@ export function MediaSelectionScreen({library,selectionSummary,items,add,done,la
   focusedItem.current = null;
   if (target) { target.focus({preventScroll:true}); reveal(target); }
  });
- return <ScreenLayout {...screen} {...(add||screen.actions?{actions:<>{screen.actions}{add?<Action action={add} buttonRef={addButton} header/>:null}</>}:{})} footer={<Stack gap="sm">{selectionSummary}<Action action={done}/></Stack>}>
+ return <ScreenLayout {...screen} {...(add||screen.actions?{actions:<>{screen.actions}{add?<Action action={add} buttonRef={addButton} header/>:null}</>}:{})} footer={<Stack gap="sm">{selectionSummary}<Action action={done} bar/></Stack>}>
   {library??<Grid ref={grid} columns={{compact:2,expanded:3}} gap={{compact:"md"}}
    onFocusCapture={event => {
     const node = event.target as HTMLElement, row = node.closest<HTMLElement>("[data-hjm-media-item]");
@@ -483,7 +485,7 @@ function SearchResultsHeader({ summary, applied, cause, appliedHost, onRemove, o
     {applied?.items.length ? <Stack ref={appliedHost} axis="inline" wrap gap="xs" align="center">
       {applied.items.map((item, index) => <Chip key={item.key} data-search-applied-filter="" label={item.label} aria-label={applied.removeLabel(item.label)}
         trailing={applied.removeIcon ?? <LucideGlyph node={X} />} onPress={() => onRemove(item.key, index)} />)}
-      <Button tone="ghost" size="small" onClick={onClearAll}>{applied.clearAllLabel}</Button>
+      {cause === "filters" ? null : <Button tone="ghost" size="small" onClick={onClearAll}>{applied.clearAllLabel}</Button>}
     </Stack> : null}
   </Stack>;
 }
@@ -657,8 +659,9 @@ export type PermissionScreenProps = Base & {status:PermissionScreenStatus;/** Pr
 export function PermissionScreen({status,illustration,icon,explanation,request,settings,continueAction,recheck,alternative,skip,...screen}:PermissionScreenProps){const kind=resolvePermissionAction(status);const primary=kind==="request"?request:kind==="settings"?settings:kind==="continue"?continueAction:null;
   // Order and emphasis come from the contract: primary → recheck (denied) → alternative → skip.
   const actions={primary,recheck,alternative,skip};
-  const footer=resolvePermissionFooter(status,{recheck:!!recheck,alternative:!!alternative,skip:!!skip});
-  return <ScreenLayout {...screen} contentAlignment={screen.contentAlignment ?? "center"} {/* No action to offer: no bar, instead of an empty ruled one. */...(footer.length?{footer:<Stack gap="xs">{footer.map(({slot,emphasis})=><Action key={slot} action={actions[slot]!} emphasis={emphasis}/>)}</Stack>}:{})}><Stack gap="xl" align="center">{illustration??(icon?<span className="hjm-permission-mark" aria-hidden="true">{icon}</span>:null)}{explanation}</Stack></ScreenLayout>;}
+  // A screen that is loading or failed offers only its own retry; the permission request waits until there is something to read.
+  const footer=resolvePermissionFooter(status,{recheck:!!recheck,alternative:!!alternative,skip:!!skip}).filter(({slot})=>slot==="skip"||!screen.state||screen.state.kind==="ready");
+  return <ScreenLayout {...screen} contentAlignment={screen.contentAlignment ?? "center"} {/* No action to offer: no bar, instead of an empty ruled one. */...(footer.length?{footer:<Stack gap="xs">{footer.map(({slot,emphasis})=><Action key={slot} action={actions[slot]!} emphasis={emphasis} bar/>)}</Stack>}:{})}><Stack gap="xl" align="center">{illustration??(icon?<span className="hjm-permission-mark" aria-hidden="true">{icon}</span>:null)}{explanation}</Stack></ScreenLayout>;}
 
 export type OnboardingStep = {id:string;title:string;description:string;content:ReactNode};
 export type OnboardingScreenProps = {steps:readonly OnboardingStep[];index:number;onIndexChange(index:number):void;nextLabel:string;backLabel:string;complete:ScreenFlowAction;skip?:ScreenFlowAction;progressLabel(index:number,total:number):string;exit?:ScreenLayoutProps["exit"];layoutStyle?:ScreenLayoutProps["layoutStyle"]};
@@ -670,7 +673,7 @@ export function OnboardingScreen({steps,index,onIndexChange,nextLabel,backLabel,
  const pending=!!(complete.pending||skip?.pending);
  // The step's guidance opens the body, as on Native: ScreenLayout stopped drawing header copy on 2026-10-18, and passing it
  // there left every step without its explanation until 2026-12-23.
- return <div ref={host} style={{display:"contents"}}><ScreenLayout {...(layoutStyle===undefined?{}:{layoutStyle})} title={step.title} {...(exit?{exit:{...exit,disabled:!!(exit.disabled||pending)}}:{})} actions={skip?<Action action={{...skip,disabled:!!(skip.disabled||pending)}} secondary header/>:null} notice={<Text variant="caption" tone="muted">{progressLabel(index+1,steps.length)}</Text>} footer={<ActionRow confirmFirst>{!position.first?<Action action={{label:backLabel,disabled:pending,onAction:()=>onIndexChange(index-1)}} emphasis="secondary"/>:null}<Action action={position.last?{...complete,disabled:!!(complete.disabled||pending)}:{label:nextLabel,disabled:pending,onAction:()=>onIndexChange(index+1)}}/></ActionRow>}><Stack gap="md"><Text tone="muted">{step.description}</Text>{step.content}</Stack></ScreenLayout></div>;}
+ return <div ref={host} style={{display:"contents"}}><ScreenLayout {...(layoutStyle===undefined?{}:{layoutStyle})} title={step.title} {...(exit?{exit:{...exit,disabled:!!(exit.disabled||pending)}}:{})} actions={skip?<Action action={{...skip,disabled:!!(skip.disabled||pending)}} secondary header/>:null} notice={<Text variant="caption" tone="muted">{progressLabel(index+1,steps.length)}</Text>} footer={<ActionRow confirmFirst>{!position.first?<Action action={{label:backLabel,disabled:pending,onAction:()=>onIndexChange(index-1)}} emphasis="secondary" bar/>:null}<Action action={position.last?{...complete,disabled:!!(complete.disabled||pending)}:{label:nextLabel,disabled:pending,onAction:()=>onIndexChange(index+1)}} bar/></ActionRow>}><Stack gap="md"><Text tone="muted">{step.description}</Text>{step.content}</Stack></ScreenLayout></div>;}
 
 export type CommentThreadItem = Readonly<{
  /** Root-only reply branch. Total can exceed the loaded preview; HJM owns its indentation and expansion. */

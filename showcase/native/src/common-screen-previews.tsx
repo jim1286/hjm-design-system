@@ -124,7 +124,7 @@ function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false }
     // Sending while reading older messages returns to the end, which is offset 0 of an inverted list.
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
   }} />;
-  const retry = state.kind === "error" || state.kind === "restricted" ? <Button onPress={() => setRecovered(true)}>{state.kind === "restricted" ? "로그인" : "다시 연결"}</Button> : null;
+  const retry = state.kind === "error" || state.kind === "restricted" ? <Button onPress={() => setRecovered(true)}>{state.kind === "restricted" ? "로그인" : "다시 시도"}</Button> : null;
   const back = { kind: "back" as const, label: "뒤로", onPress: () => { setDetail(null); setAtHome(true); } };
   const entries = [
     { id: 1, name: "서연", title: "서연님이 답글을 남겼어요", description: "저도 그 산책길 좋아해요. 다음에 같이 걸어요!", time: "5분 전", icon: "chat" as const },
@@ -150,7 +150,7 @@ function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false }
   else if (kind === "settings") screen = <SettingsPagePreview exit={back} state={state} stateAction={retry} />;
   else if (kind === "notifications") screen = <NotificationInboxScreen title="알림" exit={back} state={notificationState} stateAction={retry} notice={readError ? notice : null}
     filters={<Stack axis="inline" gap="xs" wrap accessibilityRole="radiogroup" accessibilityLabel="알림 필터">{["전체","답글","읽지 않음"].map(value=><Chip key={value} label={value} selectionMode="single" selected={notificationTab===value} onPress={()=>setNotificationTab(value)} />)}</Stack>}
-    actions={<Stack axis="inline" gap="xs"><IconButton label="모두 읽음" tone="ghost" loading={markingAll} disabled={!markingAll && unreadIds.length === 0} onPress={markAllRead}><Glyph name="check" /></IconButton><IconButton label="알림 설정" tone="ghost" edge="end" onPress={() => setKind("settings")}><Glyph name="settings" /></IconButton></Stack>}>
+    actions={<Stack axis="inline" gap="xs"><IconButton label="모두 읽음" tone="ghost" loading={markingAll} disabled={!markingAll && (state.kind !== "ready" || unreadIds.length === 0)} onPress={markAllRead}><Glyph name="check" /></IconButton><IconButton label="알림 설정" tone="ghost" edge="end" onPress={() => setKind("settings")}><Glyph name="settings" /></IconButton></Stack>}>
     <Stack gap="xl">{groups.map(group => <Section key={group.title} title={group.title}><View style={notificationGutter}>{group.items.map(entry => <NotificationItem key={entry.id} title={entry.title} actorName={entry.name} description={entry.description}
       leading={<Person name={entry.name} />} {...(entry.id!==4?{leadingAction:{label:`${entry.name} 프로필 보기`,onPress:()=>setMemberProfile(entry.name)}}:{})} avatarBadge={notificationKinds[entry.icon]} read={readIds.includes(entry.id) || entry.id === 4} statusLabel={readIds.includes(entry.id) || entry.id === 4 ? "확인함" : "새 알림"} timestamp={entry.time}
       onPress={() => { if (failNext === "notifications") { setFailNext(null); setReadError("item"); return; } setReadError(null); setReadIds(ids => ids.includes(entry.id) ? ids : [...ids, entry.id]); setNotificationDetailId(entry.id); setDetail(entry.description); }} />)}</View></Section>)}</Stack>
@@ -180,7 +180,7 @@ function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false }
   // The shell story shows every ScreenLayout slot: exit, one screen tool in actions, body, and the primary action in footer.
   else screen = <ScreenLayout title={screenShellExample.title} exit={back} state={state} stateAction={retry}
     actions={<IconButton size="small" hitSlop={0} label={screenShellExample.settingsLabel} tone="ghost" onPress={() => setDetail(screenShellExample.settingsDetail)}><Glyph name="settings" /></IconButton>}
-    footer={<BottomCTA primaryAction={{ label: screenShellExample.primaryLabel, onPress: () => setDetail(screenShellExample.primaryDetail) }} />}>
+    footer={state.kind === "ready" || state.kind === "empty" ? <BottomCTA primaryAction={{ label: screenShellExample.primaryLabel, onPress: () => setDetail(screenShellExample.primaryDetail) }} /> : null}>
     <Stack gap="md"><Text>{screenShellExample.intro}</Text><Stack gap="sm">{screenShellExample.items.map(item => <ListRow key={item.id} title={item.title} description={item.description} />)}</Stack></Stack>
   </ScreenLayout>;
   // Local navigation keeps the fixture reversible without changing the host router.

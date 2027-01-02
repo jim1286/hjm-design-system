@@ -23,7 +23,7 @@ function Preview({ empty = false, fail = false }: { empty?: boolean; fail?: bool
   return <PreviewRoute><FollowListScreen title={profile ?? "seoyeon.archive"} labels={followListLabels}
     tab={tab} onTabChange={value => { setTab(value); setQuery(""); }} query={query} onQueryChange={setQuery}
     toolbar={<Stack axis="inline" gap="xs" align="center" justify="end">
-      <Button tone="ghost" size="small" onClick={() => setSortName(value => !value)}>정렬 기준 {sortName ? "이름순" : "최신순"}</Button>
+      <Button tone="ghost" size="small" edge="end" onClick={() => setSortName(value => !value)}>정렬 기준 {sortName ? "이름순" : "최신순"}</Button>
 
     </Stack>}
     notice={messagePeer ? <Text>대화 열기: {people.find(person => person.id === messagePeer)?.username}</Text> : undefined}
