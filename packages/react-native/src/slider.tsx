@@ -249,9 +249,10 @@ export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, Sli
   }, [disabled]);
 
   const fraction = resolveSliderFillFraction(descriptor);
-  const travel = Math.max(0, layoutWidth - thumbDiameter);
   const visualFraction = trackDirection === "rtl" ? 1 - fraction : fraction;
-  const thumbLeft = travel * visualFraction;
+  // Shares of the track, never measured points: the handle and the fill stood at zero until `onLayout`, and a ColorPicker
+  // that narrows its track left the handle outside it (2026-12-24, 2027-01-02).
+  const thumbPosition = { left: `${visualFraction * 100}%`, marginLeft: -thumbDiameter * visualFraction } as const;
   const visibleValue = valueText ?? String(currentValue);
   // A given value outside the range is read as text; the numeric value stays inside min–max.
   const rangeValue = Math.min(max, Math.max(min, currentValue));
@@ -373,9 +374,7 @@ export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, Sli
               border={hjmColorTrack.thumbBorder}
               diameter={thumbDiameter}
               {...(focused ? { ring: colors.contentBrand } : {})}
-              // A share of the track, not `thumbLeft`: the ColorPicker narrows the track into a column after the slider has
-              // measured itself, and the handle stood outside it until `onLayout` (2026-12-24).
-              style={{ left: `${visualFraction * 100}%`, marginLeft: -thumbDiameter * visualFraction, zIndex: 2 }}
+              style={{ ...thumbPosition, zIndex: 2 }}
             >
               {hjmColorTrack.thumbFill}
             </ColorThumb>
@@ -392,20 +391,18 @@ export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, Sli
                 position: "absolute",
                 right: thumbDiameter / 2,
               }}
-            />
-            <View
-              pointerEvents="none"
-              style={{
-                backgroundColor: resolveColorReference(sliderRecipe.colors.trackFilled, palette),
-                borderRadius: tokens.radius.full,
-                height: recipe.trackHeight,
-                ...(environment.direction === "rtl"
-                  ? { right: thumbDiameter / 2 }
-                  : { left: thumbDiameter / 2 }),
-                position: "absolute",
-                width: travel * fraction,
-              }}
-            />
+            >
+              <View
+                style={{
+                  backgroundColor: resolveColorReference(sliderRecipe.colors.trackFilled, palette),
+                  borderRadius: tokens.radius.full,
+                  height: recipe.trackHeight,
+                  ...(environment.direction === "rtl" ? { right: 0 } : { left: 0 }),
+                  position: "absolute",
+                  width: `${fraction * 100}%`,
+                }}
+              />
+            </View>
             {focused ? (
               <View
                 pointerEvents="none"
@@ -414,7 +411,8 @@ export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, Sli
                   borderRadius: tokens.radius[sliderRecipe.radius],
                   borderWidth: sliderRecipe.states.focus.width,
                   height: thumbDiameter + sliderRecipe.states.focus.offset * 2,
-                  left: thumbLeft - sliderRecipe.states.focus.offset,
+                  left: thumbPosition.left,
+                  marginLeft: thumbPosition.marginLeft - sliderRecipe.states.focus.offset,
                   position: "absolute",
                   width: thumbDiameter + sliderRecipe.states.focus.offset * 2,
                   zIndex: 1,
@@ -428,7 +426,7 @@ export const Slider: ReturnType<typeof forwardRef<ComponentRef<typeof View>, Sli
                 backgroundColor: resolveColorReference(sliderRecipe.colors.thumb, palette),
                 borderRadius: tokens.radius.full,
                 height: thumbDiameter,
-                left: thumbLeft,
+                ...thumbPosition,
                 opacity: dragging ? sliderRecipe.states.draggedOpacity : 1,
                 position: "absolute",
                 width: thumbDiameter,
