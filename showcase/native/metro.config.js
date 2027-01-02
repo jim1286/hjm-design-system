@@ -14,12 +14,12 @@ config.resolver.nodeModulesPaths = [
   path.resolve(projectRoot, "node_modules"),
   path.resolve(workspaceRoot, "node_modules"),
 ];
-// QR is an optional pure-JS peer already installed in the renderer fixture.
+// QR and the diagram engines are optional pure-JS peers already installed in the renderer fixture.
 // Source previews include its story, so resolve that peer without installing
 // extra dependencies or falling back to the obsolete dist build watchers.
 config.resolver.extraNodeModules = {
   ...config.resolver.extraNodeModules,
-  "qrcode-generator": path.join(workspaceRoot, "packages/react-native/node_modules/qrcode-generator"),
+  ...Object.fromEntries(["qrcode-generator", "@dagrejs/dagre", "d3-hierarchy"].map(name => [name, path.join(workspaceRoot, "packages/react-native/node_modules", name)])),
 };
 // The renderer's RN 0.81 fixture and Expo's RN 0.86 host create distinct pnpm
 // peer instances. Navigation contexts must come from the host, otherwise the

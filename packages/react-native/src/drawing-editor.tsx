@@ -149,12 +149,12 @@ export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, o
     <View style={{ flex: 1, gap: drawingEditorRecipe.gap }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row' }}>
-          <IconButton label={labels.undo} tone="ghost" disabled={busy || !!draft || !history.past.length} onPress={() => dispatch({ type: 'undo' })}>{glyph('undo')}</IconButton>
+          <IconButton label={labels.undo} tone="ghost" edge="start" disabled={busy || !!draft || !history.past.length} onPress={() => dispatch({ type: 'undo' })}>{glyph('undo')}</IconButton>
           <IconButton label={labels.redo} tone="ghost" disabled={busy || !!draft || !history.future.length} onPress={() => dispatch({ type: 'redo' })}>{glyph('redo')}</IconButton>
         </View>
         <View style={{ flexDirection: 'row' }}>
           {transparent ? null : <IconButton label={labels.background} tone="ghost" disabled={busy || !!draft} onPress={() => setBackgroundOpen(true)}>{glyph('background')}</IconButton>}
-          <IconButton label={labels.clear} tone="ghost" disabled={busy || !!draft || !strokes.length} onPress={() => dispatch({ type: 'clear' })}>{glyph('clear')}</IconButton>
+          <IconButton label={labels.clear} tone="ghost" edge="end" disabled={busy || !!draft || !strokes.length} onPress={() => dispatch({ type: 'clear' })}>{glyph('clear')}</IconButton>
         </View>
       </View>
       <View ref={deskRef} style={{ flex: 1, minHeight: drawingEditorRecipe.minCanvas, alignItems: 'center', justifyContent: 'center' }}

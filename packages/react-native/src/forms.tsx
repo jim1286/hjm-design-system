@@ -662,7 +662,7 @@ export function Select<
   )) : collectionItems.map(renderOption);
   const blockingState = asyncState.status === "loading" || asyncState.status === "error" || asyncState.status === "empty";
   const triggerValue = <Text fontRole="ui" numberOfLines={multiple ? 1 : undefined}
-    style={{ ...(label ? {} : { flexGrow: 1, flexShrink: 1 }), opacity: busy ? 0 : 1 }}
+    style={{ ...(label ? {} : { flexGrow: 1, flexShrink: 1 }), ...(triggerText ? {} : { color: theme.colors.textSub }), opacity: busy ? 0 : 1 }}
     tone={triggerText ? "body" : "muted"} variant={label ? fieldRecipe.inside.textVariant : sizeContract.textVariant}>
     {triggerText ?? placeholder}
   </Text>;
@@ -1316,7 +1316,7 @@ export function Combobox<
       onBlur={() => setInputFocused(false)}
       onKeyPress={handleKeyPress}
       placeholder={placeholder}
-      placeholderTextColor={colors.textWeak}
+      placeholderTextColor={colors.textSub}
       value={query}
     />
   );
@@ -1373,7 +1373,7 @@ export function Combobox<
               onBlur={() => setSheetInputFocused(false)}
               onKeyPress={handleKeyPress}
               placeholder={placeholder}
-              placeholderTextColor={colors.textWeak}
+              placeholderTextColor={colors.textSub}
               value={query}
             />
             {clearAction(sheetFrame.affixMargin)}

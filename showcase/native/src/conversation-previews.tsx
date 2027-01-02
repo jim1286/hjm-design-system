@@ -1,3 +1,4 @@
+import { notificationGutter } from "./notification-gutter";
 import { MemberProfilePreview } from "./member-profile-preview";
 // Item-level conversation compositions: composer, message bubble and notification row.
 // The full chat/inbox screens (common-screen-previews) own screen states; these previews
@@ -169,7 +170,7 @@ export function NotificationItemPreview() {
   };
   if(member)return <MemberProfilePreview name={member} avatar={<Avatar name={member} size="large" decorative/>} onBack={()=>setMember(null)}/>;
   return <ScreenLayout title="알림 항목"><Stack gap="lg">
-    <View>{notifications.map(entry => {
+    <View style={notificationGutter}>{notifications.map(entry => {
       const read = state.value.includes(entry.id);
       return <NotificationItem leadingAction={{label:`${entry.name} 프로필 보기`,onPress:()=>setMember(entry.name)}} key={entry.id} title={entry.title} actorName={entry.name} description={entry.description} leading={<Avatar name={entry.name} decorative />}
         read={read} statusLabel={read ? readCopy.read : readCopy.unread} timestamp={entry.time} disabled={busy} onPress={() => open(entry.id)} />;

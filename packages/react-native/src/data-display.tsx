@@ -1060,7 +1060,7 @@ export function ListRow({
     </>
   );
   // With a picture the dot is the portrait's (internal/notification-parts.tsx); without one it stands in the row's own padding.
-  const unreadDot = hjmUnread && !hjmPortrait ? <NotificationDot start={Math.max(0, metrics.paddingHorizontal - notificationRowRecipe.unreadDot.gap - notificationRowRecipe.unreadDot.size)} /> : null;
+  const unreadDot = hjmUnread && !hjmPortrait ? <NotificationDot start={metrics.paddingHorizontal - notificationRowRecipe.unreadDot.gap - notificationRowRecipe.unreadDot.size} /> : null;
   const rowStyle: StyleProp<ViewStyle> = [
     minimumTargetStyle,
     {
@@ -1489,6 +1489,7 @@ function FilledAccordion<Value extends string = string>({
                     ? accordionRecipe.states.disabledOpacity
                     : 1,
                   paddingHorizontal: accordionRecipe.paddingHorizontal,
+                  marginHorizontal: -accordionRecipe.paddingHorizontal,
                   paddingVertical: metrics.paddingVertical,
                 },
               ]}
@@ -1533,7 +1534,7 @@ function FilledAccordion<Value extends string = string>({
                   {
                     paddingBottom: accordionRecipe.panel.paddingBottom,
                     // Both sides, as Web's panel: the copy ends on the trigger's inner edge, not past its indicator.
-                    paddingHorizontal: accordionRecipe.panel.paddingInlineStart,
+                    paddingHorizontal: 0,
                   },
                 ]}
               >
@@ -2864,7 +2865,7 @@ function FilledTimeline<Id extends string = string>({
                 >
                   {item.label}
                 </Text>
-                {!journal ? renderMetadata?.(item) : selectable ? <ChevronGlyph direction={expanded ? "up" : "down"} size={glyph.xs} color={theme.colors.textMuted} /> : null}
+                {!journal ? renderMetadata?.(item) : selectable ? <DisclosureMark open={expanded} transition={overlayMotion.disclosure} size={glyph.sm} color={theme.colors.textMuted} /> : null}
               </View>
               {journal && item.timestamp ? <Text tone="muted" variant={timelineRecipe.timestamp.textVariant}>{item.timestamp}</Text> : null}
               {journal && expanded ? renderMetadata?.(item) : null}

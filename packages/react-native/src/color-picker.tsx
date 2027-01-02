@@ -11,7 +11,7 @@ import { TextField } from './inputs.js';
 import { Slider, type SliderPrivateProps } from './slider.js';
 import type { FieldPrivateProps } from './internal/field-private.js';
 import { ColorEdge, ColorThumb } from './internal/color-thumb.js';
-import { FieldMessage } from './internal/field-frame.js';
+import { FieldLabel, FieldMessage } from './internal/field-frame.js';
 import { Text } from './primitives.js';
 import { PressableSurface } from './internal/pressable-surface.js';
 import { useContainerWidth } from './internal/use-measure-before-paint.js';
@@ -163,7 +163,7 @@ export function ColorPicker({ label, labels, value, onValueChange, onDraftValidi
 
   return <View style={[{ gap: spacing.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, opacity: disabled ? 0.5 : 1 }, layoutStyle]}>
     <View>
-      <Text variant="label">{label}</Text>
+      <FieldLabel>{label}</FieldLabel>
       {/* Takes no height and asks for all the width on offer, so the card fills a parent that does not stretch it. The area
           asked for it through its ratio until its height was capped; `width: '100%'` on the card would add its margins on top. */}
       <View style={{ width: '100%', aspectRatio: 10000 }} />
@@ -280,7 +280,7 @@ export function ColorSwatchPicker({ label, colors: swatchColors, value, onValueC
     </PressableSurface>;
   });
   return <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[{ direction: environment.direction, gap: spacing.xs, opacity: disabled ? 0.5 : 1 }, layoutStyle]}>
-    {labelVisibility === 'visible' ? <Text variant="label" accessibilityElementsHidden importantForAccessibility="no">{label}</Text> : null}
+    {labelVisibility === 'visible' ? <Text variant="body" tone="body" style={{ fontWeight: '500' }} accessibilityElementsHidden importantForAccessibility="no">{label}</Text> : null}
     {/* Whole swatches fill the row and scrolling rests on a whole one, so none is cut beside the next control (as Web). */}
     {layout === 'scroll'
       ? <ScrollView ref={rowRef} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" snapToInterval={pitch} decelerationRate="fast" onLayout={event => onWidthLayout(event.nativeEvent.layout.width)}>{items}</ScrollView>

@@ -103,7 +103,7 @@ function FilledSteps<Id extends string>({ descriptor, statusLabels, composeAcces
       const cursor = step.id === descriptor.currentStepId;
       const selected = step.status === "current" || step.status === "error";
       if (collapsed) return <View accessible accessibilityLabel={step.accessibleName} accessibilityHint={step.statusLabel} key={step.id}
-        style={{ flex: 1, height: stepsRecipe.segmentHeight, borderRadius: tokens.radius.full, backgroundColor: step.status === "error" ? colors.danger : color(step.status === "pending" ? stepsRecipe.connector.tone.unreached : stepsRecipe.connector.tone.reached) }} />;
+        style={{ flex: 1, height: stepsRecipe.segmentHeight, borderRadius: tokens.radius.full, backgroundColor: step.status === "error" ? colors.danger : color(step.status === "pending" ? stepsRecipe.segmentUnreached : stepsRecipe.connector.tone.reached) }} />;
       const cell: ViewStyle = vertical ? { paddingBottom: last ? 0 : tokens.spacing.md } : { flexGrow: terminal ? 0 : 1, flexBasis: terminal ? "auto" : 0, flexShrink: 1, minWidth: size, ...(terminal ? { maxWidth: `${100 / steps.length}%` } : {}) };
       const segment = (reached: boolean) => <View style={{ flex: 1, height: stepsRecipe.connector.height, backgroundColor: color(reached ? stepsRecipe.connector.tone.reached : stepsRecipe.connector.tone.unreached) }} />;
       const copy = <View style={{ flexShrink: 1, ...(vertical ? { flex: 1 } : {}), gap: tokens.spacing.xxs }}>

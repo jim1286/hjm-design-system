@@ -198,7 +198,7 @@ export function DatePicker<Content>({
   /** From the inside of the frame's border to the clear button. */
   const clearEnd = frame.style.paddingHorizontal - fieldActionOverhang(clearTarget, glyph.sm);
   const triggerValue = <Text fontRole="ui" variant={descriptor.label ? fieldRecipe.inside.textVariant : datePickerRecipe.sizes[size].textVariant}
-    style={{ ...(descriptor.label ? {} : { flex: 1, minWidth: 0 }), color: descriptor.displayValue === null ? colors.textMuted : colors.textBody }}>{unbrokenDate(triggerText)}</Text>;
+    style={{ ...(descriptor.label ? {} : { flex: 1, minWidth: 0 }), color: descriptor.displayValue === null ? colors.textSub : colors.textBody }}>{unbrokenDate(triggerText)}</Text>;
   // Trigger height and inset use the shared datePickerRecipe instead of the old
   // divergent Web/Native dimensions (2026-10-06 alignment).
   return (

@@ -126,7 +126,7 @@ export function CollectionRail<Item extends CollectionRailItem = CollectionRailI
     {showNavigation && <View accessibilityLabel={labels.navigation} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: tokens.spacing.xs, marginTop: tokens.spacing.sm }}>
       {/* Tool actions: icon buttons named by the localized label, matching Web (2026-10-17 review E9). */}
       <IconButton label={labels.previous} tone="ghost" disabled={state.atStart} onPress={() => navigate("previous")}><ChevronGlyph direction="start" size={glyph.sm} color={chevronColor} /></IconButton>
-      <IconButton label={labels.next} tone="ghost" disabled={state.atEnd} onPress={() => navigate("next")}><ChevronGlyph direction="end" size={glyph.sm} color={chevronColor} /></IconButton>
+      <IconButton label={labels.next} tone="ghost" edge="end" disabled={state.atEnd} onPress={() => navigate("next")}><ChevronGlyph direction="end" size={glyph.sm} color={chevronColor} /></IconButton>
     </View>}
   </View>;
 }

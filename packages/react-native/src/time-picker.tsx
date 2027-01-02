@@ -99,7 +99,7 @@ export function TimePicker({ selectionStyle = defaultSelectionStyle, ref, readou
         {/* Same place, size and ink as DatePicker's calendar: without it the closed field read as one to type in. */}
         <LucideGlyph icon={Clock} size={glyph[datePickerRecipe.sizes.medium.glyph]} color={colors.textMuted} />
         <FieldInsideColumn label={labels.label} color={frame.labelColor} required={required}>
-          <Text fontRole="ui" variant={fieldRecipe.inside.textVariant} style={{ color: value === null ? colors.textMuted : colors.textBody, fontVariant: ["tabular-nums"] }}>{shown}</Text>
+          <Text fontRole="ui" variant={fieldRecipe.inside.textVariant} style={{ color: value === null ? colors.textSub : colors.textBody, fontVariant: ["tabular-nums"] }}>{shown}</Text>
         </FieldInsideColumn>
         {frame.ring}
       </Pressable>

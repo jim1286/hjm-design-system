@@ -12,6 +12,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { Text } from "./primitives.js";
+import { FieldLabel } from "./internal/field-frame.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { useHjmNativeTheme } from "./provider.js";
 
@@ -83,8 +84,8 @@ export function FilePicker({
     }
   };
   return (
-    <View style={[{ gap: 6 }, layoutStyle]}>
-      <Text emphasis="strong" variant="label">{label}</Text>
+    <View style={[{ gap: 8 }, layoutStyle]}>
+      <FieldLabel>{label}</FieldLabel>
       <Pressable
         accessibilityLabel={buttonLabel}
         accessibilityRole="button"

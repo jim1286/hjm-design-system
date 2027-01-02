@@ -1,3 +1,4 @@
+import { notificationGutter } from "./notification-gutter";
 import type { ComponentRef } from "react";
 import { TimePicker } from "@hjmds/react-native/time-picker";
 import { DialogExample, AlertDialogExample } from "./dialog-examples";
@@ -984,7 +985,7 @@ function NotificationRowExample({ variant: _variant }: { variant: PreviewVariant
   return (<StoryFrame><NotificationRow actorName="서연" preview="서연님이 답글을 남겼어요" detail="저도 그 산책길 좋아해요" metadata="방금" avatar={<Avatar name="서연" size="touch" decorative />} unread /></StoryFrame>);
 }
 function NotificationItemExample({ variant: _variant }: { variant: PreviewVariant }) {
-  return (<StoryFrame><NotificationItem actorName="서연" title="서연님이 답글을 남겼어요" read={false} statusLabel="읽지 않음" timestamp="방금" /></StoryFrame>);
+  return (<StoryFrame><View style={notificationGutter}><NotificationItem actorName="서연" title="서연님이 답글을 남겼어요" read={false} statusLabel="읽지 않음" timestamp="방금" /></View></StoryFrame>);
 }
 // 2026-10-18: a rich (non-text) body can move the time under it, a paged album loads one photo, and an inline
 // panel (edit/report/block form) sits under the Reply line outside the long-press target.

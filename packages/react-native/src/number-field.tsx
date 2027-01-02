@@ -466,7 +466,7 @@ export const NumberField: ReturnType<typeof forwardRef<ComponentRef<typeof TextI
           onSelectionChange?.(event);
         }}
         {...(pendingCaret === null ? {} : { selection: { start: pendingCaret, end: pendingCaret } })}
-        placeholderTextColor={colors.textWeak}
+        placeholderTextColor={colors.textSub}
         value={shown}
       />
     );

@@ -6,7 +6,7 @@ import { Text } from "./primitives.js";
 import { Button } from "./actions.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
-import { fieldActionOverhang } from "./internal/field-frame.js";
+import { FieldLabel, fieldActionOverhang } from "./internal/field-frame.js";
 export type { RatingSize, RatingValueLabelVisibility };
 export type RatingProps = Omit<RatingDescriptor, "size"> & Readonly<{
   getValueLabel: (value: number | null) => string; disabled?: boolean; clearLabel?: string;
@@ -41,7 +41,7 @@ export function Rating(props: RatingProps) {
   </View>;
   // The same bare stars as the read-only row: an outline around each read as five boxes (2026-12-23 iOS captures). The 44
   // targets touch, which spaces the stars, and the first star starts under the label.
-  return <View style={{ gap: spacing.xs }}><Text variant="label">{label}</Text><View accessibilityRole="radiogroup" accessibilityLabel={label}
+  return <View style={{ gap: spacing.xs }}><FieldLabel>{label}</FieldLabel><View accessibilityRole="radiogroup" accessibilityLabel={label}
     style={{ ...row, gap: 0, marginStart: -fieldActionOverhang(control.minTouchTarget, metrics.star) }}>
     {Array.from({ length: max }, (_, index) => {
       const score = index + 1; const optionLabel = getValueLabel(score);

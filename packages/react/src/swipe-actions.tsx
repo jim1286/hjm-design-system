@@ -132,7 +132,7 @@ function FoldedRow(props: SwipeActionsProps & Readonly<{ actionsLabel: string }>
     style={{ ...layoutStyle, display: "flex", alignItems: "stretch", background: colorReferenceCss(swipeActionsRecipe.rowSurfaces[rowSurface]) }}>
     <div style={{ flex: "1 1 auto", minWidth: 0 }}>{children}</div>
     <div style={{ display: "flex", alignItems: "center" }}>
-      <IconButton ref={more} label={actionsLabel} tone={swipeActionsRecipe.more.tone} size={swipeActionsRecipe.more.size}
+      <IconButton ref={more} label={actionsLabel} edge="end" tone={swipeActionsRecipe.more.tone} size={swipeActionsRecipe.more.size}
         aria-expanded={open} aria-controls={groupId} onClick={() => setOpen(!open)}>
         <LucideGlyph node={Ellipsis} size={glyph[iconButtonRecipe.sizes[swipeActionsRecipe.more.size].glyph]} />
       </IconButton>

@@ -272,6 +272,7 @@ export function SwipeActions(props: SwipeActionsProps) {
         <IconButton
           label={props.actionsLabel}
           tone={swipeActionsRecipe.more.tone}
+          edge="end"
           size={swipeActionsRecipe.more.size}
           accessibilityState={{ expanded: open }}
           accessibilityActions={props.busy ? [] : accessibilityActions}

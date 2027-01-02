@@ -596,7 +596,7 @@
   background: transparent;
   font: inherit;
 }
-.hjm-field__input::placeholder { color: var(--hjm-color-text-muted); opacity: 1; }
+.hjm-field__input::placeholder { color: var(--hjm-color-text-sub); opacity: 1; }
 /* A browser paints a filled-in value's own line (a blue or grey plate, Firefox a filter), which left a box inside the
    white frame. The inset shadow covers that plate with the frame's surface, and the text keeps the field's ink. */
 .hjm-field__input:autofill { box-shadow: inset 0 0 0 100vmax var(--hjm-color-surface); -webkit-text-fill-color: var(--hjm-color-text); caret-color: var(--hjm-color-text); filter: none; }
@@ -919,6 +919,8 @@
   block-size: 100%;
   min-inline-size: 3ch;
   padding-inline: var(--hjm-space-xxs); /* numberFieldRecipe.sizes.medium.paddingHorizontal */
+  font-size: var(--hjm-type-body-large-size);
+  line-height: var(--hjm-type-body-large-line-height);
   text-align: center;
   font-variant-numeric: tabular-nums;
   /* The value's own direction, as isolateValue does for text: "-3" read "3-" in an RTL field. */
@@ -2198,13 +2200,13 @@ button.hjm-list-row, a.hjm-list-row { cursor: pointer; }
 .hjm-calendar__day[data-today][data-selected] .hjm-calendar__day-label { border-color: transparent; }
 .hjm-date-range__presets { display: flex; flex-wrap: wrap; gap: var(--hjm-space-xs); }
 .hjm-date-range__summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hjm-space-xs); }
-.hjm-date-range__field { display: grid; gap: var(--hjm-space-xxs); min-inline-size: 0; padding: var(--hjm-space-xs) var(--hjm-space-sm); border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-md); }
+.hjm-date-range__field { display: grid; gap: 0; min-inline-size: 0; padding: 7px 14px; border: 1px solid var(--hjm-color-border); border-radius: var(--hjm-radius-md); }
 /* The active outline is 2px; the padding gives back the extra 1px so the text stays put (dateRangeRecipe.summary.field). */
 button.hjm-date-range__field { background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: var(--hjm-focus-offset); }
-.hjm-date-range__field[data-active] { padding: calc(var(--hjm-space-xs) - 1px) calc(var(--hjm-space-sm) - 1px); border-width: 2px; border-color: var(--hjm-color-primary); }
-.hjm-date-range__field-label { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-label-size); line-height: var(--hjm-type-label-line-height); }
-.hjm-date-range__field-value { overflow: hidden; color: var(--hjm-color-text); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.hjm-date-range__field[data-active] { padding: 6px 13px; border-width: 2px; border-color: var(--hjm-color-primary); }
+.hjm-date-range__field-label { color: var(--hjm-color-text-muted); font-size: var(--hjm-type-caption-size); line-height: var(--hjm-type-caption-line-height); }
+.hjm-date-range__field-value { overflow: hidden; font-size: var(--hjm-type-body-large-size); line-height: var(--hjm-type-body-large-line-height); color: var(--hjm-color-text); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
 .hjm-date-range__field[data-empty] .hjm-date-range__field-value { color: var(--hjm-color-text-sub); }
 /* collapsible: the summary is the toggle; a chevron column follows the two fields (dateRangeRecipe.toggle). */
 .hjm-date-range__summary[data-toggle] { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
@@ -2591,7 +2593,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
   font: inherit;
   outline: none;
 }
-.hjm-tags-input__input::placeholder { color: var(--hjm-color-text-muted); opacity: 1; }
+.hjm-tags-input__input::placeholder { color: var(--hjm-color-text-sub); opacity: 1; }
 .hjm-tags-input__suggestions {
   display: flex;
   flex-direction: column;
@@ -3392,7 +3394,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-select__trigger[aria-disabled="true"] { cursor: progress; }
 .hjm-select__leading, .hjm-select__option-leading { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; color: var(--hjm-color-text-muted); }
 .hjm-select__value { min-inline-size: 0; flex: 1 1 auto; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hjm-select__value[data-state="placeholder"] { color: var(--hjm-color-text-muted); }
+.hjm-select__value[data-state="placeholder"] { color: var(--hjm-color-text-sub); }
 .hjm-select__indicator { flex: 0 0 auto; display: flex; color: var(--hjm-color-text-muted); pointer-events: none; }
 .hjm-select__busy-indicator { flex: 0 0 auto; inline-size: 1em; block-size: 1em; border: 2px solid var(--hjm-color-content-brand); border-inline-end-color: transparent; border-radius: 50%; animation: hjm-spin 800ms linear infinite; }
 /* Under a label the select ends where its line does and the mark stands beside both lines. */
@@ -3491,15 +3493,15 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-timeline[data-variant="journal"] [data-tone="attention"] .hjm-timeline__dot { background: var(--hjm-accent-attention); }
 .hjm-timeline[data-variant="journal"] .hjm-timeline__connector { inset-block: calc((1lh + .5rem) / 2) calc(-2 * var(--hjm-space-md) - .5lh); }
 .hjm-timeline[data-variant="journal"] .hjm-timeline__heading { flex-wrap: nowrap; justify-content: space-between; }
-.hjm-timeline__chevron { color: var(--hjm-color-text-muted); flex-shrink: 0; }
-.hjm-timeline [aria-expanded="true"] .hjm-timeline__chevron { transform: rotate(180deg); }
 .hjm-timeline[data-variant="journal"] .hjm-timeline__details { padding-block-start: var(--hjm-space-xs); }
 .hjm-timeline[data-variant="journal"] .hjm-timeline__item:focus-visible { outline: var(--hjm-focus-width) solid var(--hjm-color-focus); outline-offset: var(--hjm-focus-offset); }
 .hjm-accordion { border-block-start: 1px solid var(--hjm-color-border); }
 .hjm-accordion__item { border-block-end: 1px solid var(--hjm-color-border); }
 .hjm-accordion__header { margin: 0; }
+/* The title and the mark sit on the content edge; only the press surface bleeds, as a ListRow (2026-10-17). */
 .hjm-accordion__trigger {
-  inline-size: 100%;
+  inline-size: calc(100% + 2 * var(--hjm-space-xs));
+  margin-inline: calc(-1 * var(--hjm-space-xs));
   min-block-size: 3.5rem;
   display: flex;
   align-items: center;
@@ -3519,7 +3521,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-accordion__trigger:disabled { opacity: 0.5; cursor: not-allowed; }
 .hjm-accordion__title { min-inline-size: 0; overflow-wrap: anywhere; }
 .hjm-accordion__indicator { flex: 0 0 auto; color: var(--hjm-color-text-muted); }
-.hjm-accordion__panel { padding: 0 var(--hjm-space-xs) var(--hjm-space-md); color: var(--hjm-color-text-body); overflow-wrap: anywhere; }
+.hjm-accordion__panel { padding: 0 0 var(--hjm-space-md); color: var(--hjm-color-text-body); overflow-wrap: anywhere; }
 .hjm-avatar {
   /* Diameter from avatarRecipe.sizes via --hjm-avatar-size (set inline by Avatar). The frame no longer clips
      the root so a corner accessory can sit on the edge; the image and fallback clip to the shape themselves. */
@@ -3662,7 +3664,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 .hjm-steps-compact__header { display:flex; align-items:center; justify-content:space-between; gap:var(--hjm-space-sm); margin-block-end:var(--hjm-space-xs); font-size:var(--hjm-type-label-size); }
 .hjm-steps-compact__toggle { display:flex; align-items:center; gap:var(--hjm-space-xs); flex-shrink:0; min-block-size:44px; padding:0; border:0; background:none; font:inherit; color:var(--hjm-color-text-muted); cursor:pointer; }
 .hjm-steps[data-presentation="compact"][data-expanded="false"] { display:flex; gap:var(--hjm-space-xxs); padding:0; }
-.hjm-steps[data-presentation="compact"][data-expanded="false"] .hjm-steps__step { flex:1; height:var(--hjm-steps-segment-height); background:var(--hjm-color-border); border-radius:var(--hjm-radius-full); }
+.hjm-steps[data-presentation="compact"][data-expanded="false"] .hjm-steps__step { flex:1; height:var(--hjm-steps-segment-height); background:var(--hjm-color-surface-selected); border-radius:var(--hjm-radius-full); }
 .hjm-steps[data-presentation="compact"][data-expanded="false"] .hjm-steps__step:is([data-status="complete"],[data-status="current"]) { background:var(--hjm-color-primary); }
 .hjm-steps[data-presentation="compact"][data-expanded="false"] .hjm-steps__step[data-status="error"] { background:var(--hjm-color-danger); }
 .hjm-steps[data-presentation="compact"][data-expanded="false"] .hjm-steps__item { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); min-block-size:0; }
@@ -3704,7 +3706,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 /* Same scope as .hjm-field (fieldRecipe.disabledScope); before 2026-10-06 a disabled DatePicker
    looked enabled on both platforms. datePickerRecipe has no amount, so the field default applies. */
 .hjm-date-picker[data-disabled] .hjm-date-picker__anchor { opacity: var(--hjm-field-disabled-opacity); }
-.hjm-date-picker__trigger [data-placeholder], .hjm-time-picker__trigger [data-placeholder] { color: var(--hjm-color-text-muted); }
+.hjm-date-picker__trigger [data-placeholder], .hjm-time-picker__trigger [data-placeholder] { color: var(--hjm-color-text-sub); }
 /* The glyph sits as far in as the calendar mark on the other side: padding + line − (target − glyph) / 2. */
 .hjm-date-picker__clear { position: absolute; inset-inline-end: calc(var(--hjm-space-md) + 1px - (var(--hjm-control-min-touch-target) - var(--hjm-date-picker-glyph)) / 2); }
 .hjm-date-picker__trigger.hjm-field-inside ~ .hjm-date-picker__clear { inset-inline-end: calc(var(--hjm-field-inside-padding-inline) + 1px - (var(--hjm-control-min-touch-target) - var(--hjm-date-picker-glyph)) / 2); }
@@ -4338,7 +4340,7 @@ button.hjm-date-range__field:focus-visible { outline: var(--hjm-focus-width) sol
 /* The leading frame is the portrait's own size, so the words start where the Row's do. */
 :is(.hjm-notification-item, .hjm-list-row-frame:has(> .hjm-notification-item)) { --hjm-list-row-leading-size: var(--hjm-notification-portrait-size); }
 .hjm-notification-portrait[data-unread]::before, .hjm-notification-item[data-unread-dot]::before { content: ""; position: absolute; inset-block: calc(50% - var(--hjm-notification-dot-size) / 2) auto; inset-inline-start: calc(-1 * (var(--hjm-notification-dot-size) + var(--hjm-notification-dot-gap))); inline-size: var(--hjm-notification-dot-size); block-size: var(--hjm-notification-dot-size); border-radius: var(--hjm-radius-full); background: var(--hjm-notification-dot-color); }
-.hjm-notification-item[data-unread-dot]::before { inset-inline-start: max(0px, var(--hjm-list-row-inline) - var(--hjm-notification-dot-size) - var(--hjm-notification-dot-gap)); }
+.hjm-notification-item[data-unread-dot]::before { inset-inline-start: calc(var(--hjm-list-row-inline) - var(--hjm-notification-dot-size) - var(--hjm-notification-dot-gap)); }
 @media (forced-colors: active) {
   :is(.hjm-notification-portrait[data-unread], .hjm-notification-item[data-unread-dot])::before { background: Highlight; forced-color-adjust: none; }
   .hjm-notification-portrait__badge { border: 1px solid CanvasText; }

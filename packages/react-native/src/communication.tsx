@@ -75,7 +75,7 @@ export function ExpandableSearch<T>(props:ExpandableSearchProps<T>){
  const glyphColor=resolveIconButtonPresentation("ghost",useHjmNativeTheme().palette,false).content;
  // Opening and closing are tool actions, as on Web: a search icon at the area's end, and the search screen's own
  // header-leading close exit instead of a full-width primary button and a text close button (2026-10-17 review).
- return <Stack gap="sm">{!props.expanded?<IconButton label={props.labels.open} tone="ghost" disabled={props.disabled===true} layoutStyle={{alignSelf:"flex-end"}} onPress={()=>props.onExpandedChange(true)}><LucideGlyph icon={Search} size={glyph.sm} color={glyphColor} /></IconButton>:<>
+ return <Stack gap="sm">{!props.expanded?<IconButton label={props.labels.open} tone="ghost" disabled={props.disabled===true} edge="end" layoutStyle={{alignSelf:"flex-end"}} onPress={()=>props.onExpandedChange(true)}><LucideGlyph icon={Search} size={glyph.sm} color={glyphColor} /></IconButton>:<>
  <SearchScreen title={props.labels.title} titleVisibility="hidden" exit={{kind:"close",label:props.labels.cancel,onPress:cancel}} queryLabel={props.labels.query} queryField={<SearchField ref={input} label={props.labels.query} clearLabel={props.labels.clear} busyLabel={props.labels.searching} value={props.query} onValueChange={props.onQueryChange} busy={pending} onSubmitEditing={()=>commit(props.query)} returnKeyType="search"/>} query={props.query} onQueryChange={props.onQueryChange} onSearch={search}
  {...(props.debounceMs===undefined?{}:{debounceMs:props.debounceMs})} {...(props.recentQueries?{recentQueries:props.recentQueries}:{})}
  committedQuery={committed} onSubmit={commit} searching={pending} searchingLabel={props.labels.searching}
@@ -157,7 +157,7 @@ export function ChatRoomMembers({members,title,emptyLabel,countLabel,onSelection
  {invite?<ListRow title={invite.label} tone="brand" leading={<View style={{width:add,height:add,borderRadius:add/2,alignItems:"center",justifyContent:"center",backgroundColor:colors.surfaceSelected}}><LucideGlyph icon={Plus} size={glyph.sm} color={colors.contentBrand}/></View>} disabled={disabled} onPress={invite.onPress}/>:null}
  {members.length===0?<Text tone="muted">{emptyLabel}</Text>:members.map(member=>onSelectionChange?
  <Checkbox key={member.id} presentation="plain" label={member.name} {...(member.detail?{description:member.detail}:{})} renderLeading={()=>leading(member)} checked={member.selected===true} disabled={disabled||member.disabled===true} onCheckedChange={selected=>onSelectionChange(member.id,selected)} layoutStyle={{width:"100%"}}/>:
- <ListRow key={member.id} title={member.name} {...(member.detail?{description:member.detail}:{})} leading={leading(member)} {...(memberProfile?{leadingAction:{label:memberProfile.label(member),onPress:()=>memberProfile.onPress(member)},onPress:()=>memberProfile.onPress(member)}:{})} {...(member.role?{trailing:<Text variant="caption" tone="brand">{member.role}</Text>}:{})}
+ <ListRow key={member.id} title={member.name} {...(member.detail?{description:member.detail}:{})} leading={leading(member)} {...(memberProfile?{leadingAction:{label:memberProfile.label(member),onPress:()=>memberProfile.onPress(member)},onPress:()=>memberProfile.onPress(member)}:{})} {...(member.role?{trailing:<Text variant="body" emphasis="medium" tone="brand">{member.role}</Text>}:{})}
  {...commandsOf(member)}/> )}</Stack>;
 }
 

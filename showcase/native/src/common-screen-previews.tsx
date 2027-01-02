@@ -1,3 +1,4 @@
+import { notificationGutter } from "./notification-gutter";
 import type { ComponentRef } from "react";
 import { ProviderLogo } from "./provider-logo";
 import { SettingsPagePreview } from "./settings-page-preview";
@@ -150,7 +151,7 @@ function ScreenPreview({ kind: initialKind, stateKind = "ready", tools = false }
   else if (kind === "notifications") screen = <NotificationInboxScreen title="알림" exit={back} state={notificationState} stateAction={retry} notice={readError ? notice : null}
     filters={<Stack axis="inline" gap="xs" wrap accessibilityRole="radiogroup" accessibilityLabel="알림 필터">{["전체","답글","읽지 않음"].map(value=><Chip key={value} label={value} selectionMode="single" selected={notificationTab===value} onPress={()=>setNotificationTab(value)} />)}</Stack>}
     actions={<Stack axis="inline" gap="xs"><IconButton label="모두 읽음" tone="ghost" loading={markingAll} disabled={!markingAll && unreadIds.length === 0} onPress={markAllRead}><Glyph name="check" /></IconButton><IconButton label="알림 설정" tone="ghost" edge="end" onPress={() => setKind("settings")}><Glyph name="settings" /></IconButton></Stack>}>
-    <Stack gap="xl">{groups.map(group => <Section key={group.title} title={group.title}><View>{group.items.map(entry => <NotificationItem key={entry.id} title={entry.title} actorName={entry.name} description={entry.description}
+    <Stack gap="xl">{groups.map(group => <Section key={group.title} title={group.title}><View style={notificationGutter}>{group.items.map(entry => <NotificationItem key={entry.id} title={entry.title} actorName={entry.name} description={entry.description}
       leading={<Person name={entry.name} />} {...(entry.id!==4?{leadingAction:{label:`${entry.name} 프로필 보기`,onPress:()=>setMemberProfile(entry.name)}}:{})} avatarBadge={notificationKinds[entry.icon]} read={readIds.includes(entry.id) || entry.id === 4} statusLabel={readIds.includes(entry.id) || entry.id === 4 ? "확인함" : "새 알림"} timestamp={entry.time}
       onPress={() => { if (failNext === "notifications") { setFailNext(null); setReadError("item"); return; } setReadError(null); setReadIds(ids => ids.includes(entry.id) ? ids : [...ids, entry.id]); setNotificationDetailId(entry.id); setDetail(entry.description); }} />)}</View></Section>)}</Stack>
   </NotificationInboxScreen>;

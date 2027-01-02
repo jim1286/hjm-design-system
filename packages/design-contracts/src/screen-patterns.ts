@@ -972,8 +972,8 @@ export function timestampRevealOffset(dx: number, dy: number): number {
 const notificationRowGeometry = {
   gap: 12, contentGap: 4, avatarSize: 44, avatarBadgeSize: 20,
   thumbnailSize: 44, previewLines: 2, paddingBlock: 12,
-  /** Wider than the screen gutter: at 16 the unread dot stood 4 from the glass (2027-01-01 user report). It now has 12. */
-  paddingInline: 24,
+  /** The unread dot, not the picture, stands on the 16 content edge: 16 + dot 8 + gap 4 (2027-01-02 user report: 12 from the glass was still too close). */
+  paddingInline: 28,
 } as const;
 export const notificationRowRecipe = {
   ...notificationRowGeometry,

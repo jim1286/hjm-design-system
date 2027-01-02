@@ -10,6 +10,7 @@ import { PressableSurface } from "./internal/pressable-surface.js";
 import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { Text } from "./primitives.js";
+import { FieldLabel } from "./internal/field-frame.js";
 import Check from "lucide-react-native/icons/check";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 
@@ -110,7 +111,7 @@ export function ImageChoiceGroup(props: ImageChoiceGroupProps) {
     // A FlatList of tile rows, not VirtualList: VirtualList exposes a plain list, and this group must stay the
     // radiogroup/list that names its radio/checkbox tiles. Row height is fixed, so getItemLayout skips measuring.
     return <View style={{ gap: tokens.spacing.xs }}>
-      {showLabel ? <Text variant="label">{label}</Text> : null}
+      {showLabel ? <FieldLabel>{label}</FieldLabel> : null}
       <View ref={tilesRef} style={{ height: virtualized.height }} onLayout={event => onWidthLayout(event.nativeEvent.layout.width)}>
         {columns ? <FlatList data={rows} keyExtractor={(row) => row[0]!.id} accessibilityLabel={label} accessibilityRole={groupRole}
           style={{ height: virtualized.height, flexGrow: 0 }} initialNumToRender={Math.ceil(virtualized.height / stride) + overscan}
@@ -120,7 +121,7 @@ export function ImageChoiceGroup(props: ImageChoiceGroupProps) {
     </View>;
   }
   return <View style={{ gap: tokens.spacing.xs }}>
-    {showLabel ? <Text variant="label">{label}</Text> : null}
+    {showLabel ? <FieldLabel>{label}</FieldLabel> : null}
     <View ref={tilesRef} accessibilityLabel={label} accessibilityRole={groupRole} onLayout={event => onWidthLayout(event.nativeEvent.layout.width)} style={{ gap: recipe.gap }}>
       {rows.map(row => <View key={row[0]!.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: askedColumns === undefined ? recipe.gap : 0 }}>{renderRow(row)}</View>)}
     </View>

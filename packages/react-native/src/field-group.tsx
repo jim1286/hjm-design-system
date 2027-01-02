@@ -43,7 +43,7 @@ export function FieldGroup({ descriptor, renderField, layout = fieldGroupRecipe.
   // accessible=true on this container would combine and hide independently editable children.
   return <View accessible={false} style={[layoutStyle, { gap: spacing[recipe.headingGap] }]}>
     <Text variant={recipe.heading.textVariant} emphasis={recipe.heading.emphasis}>{resolved.label}</Text>
-    {resolved.description ? <Text>{resolved.description}</Text> : null}
+    {resolved.description ? <Text tone="muted">{resolved.description}</Text> : null}
     {resolved.error ? <Text tone="danger" accessibilityLiveRegion="assertive">{resolved.error}</Text> : null}
     <View ref={layout === "inline" ? rowRef : undefined} onLayout={layout === "inline" ? event => onWidthLayout(event.nativeEvent.layout.width) : undefined}
       style={{ gap, ...(layout === "inline" ? { flexDirection: "row", flexWrap: "wrap" } as const : {}) }}>

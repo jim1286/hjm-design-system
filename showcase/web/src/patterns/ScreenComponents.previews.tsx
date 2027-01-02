@@ -1,3 +1,4 @@
+import { notificationGutter } from "./notification-gutter";
 import { Heart } from "lucide-react";
 // 2026-10-17 screen compositions registered. Minimal previews for the screen composition catalog rows; the richer flows stay in the
 // 화면 stories. Products use the same public subpaths; nothing here is showcase-only API.
@@ -112,7 +113,7 @@ export function NotificationRowPreview() {
 }
 
 export function NotificationItemPreview() {
-  return <NotificationItem actorName="서연" title="서연님이 답글을 남겼어요" read={false} statusLabel="읽지 않음" timestamp="방금" />;
+  return <div style={notificationGutter}><NotificationItem actorName="서연" title="서연님이 답글을 남겼어요" read={false} statusLabel="읽지 않음" timestamp="방금" /></div>;
 }
 
 const photoAlbum = { count: 3, renderPage: (index: number) => <PreviewPhoto index={index} square label="" />, pageLabel: (index: number, count: number) => `사진 ${index + 1}/${count}`, previousLabel: "이전 사진", nextLabel: "다음 사진" };

@@ -158,7 +158,7 @@ export function CollectionRail<Item extends CollectionRailItem = CollectionRailI
       style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "var(--hjm-space-xs)", marginBlockStart: "var(--hjm-space-sm)" }}>
       {/* Tool actions: icon buttons named by the localized label, as Carousel (2026-10-17 review E9). */}
       <IconButton label={labels.previous} tone="ghost" aria-disabled={resolved.atStart} onClick={() => navigate("previous")}><Icon name="chevronStart" /></IconButton>
-      <IconButton label={labels.next} tone="ghost" aria-disabled={resolved.atEnd} onClick={() => navigate("next")}><Icon name="chevronEnd" /></IconButton>
+      <IconButton label={labels.next} tone="ghost" edge="end" aria-disabled={resolved.atEnd} onClick={() => navigate("next")}><Icon name="chevronEnd" /></IconButton>
     </div>}
   </div>;
 }

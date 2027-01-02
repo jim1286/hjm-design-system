@@ -75,7 +75,7 @@ import { SurfaceFrameContext } from "./internal/surface-frame.js";
 import type { HjmCompositionStyleProp } from "./composition-style.js";
 import { assignRef, classNames, useControllableState, useElementWidth } from "./internal.js";
 import { useOptionalHjmTheme } from "./provider.js";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown } from "lucide";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { semanticIconNodes } from "./semantic-lucide.js";
 
@@ -1085,7 +1085,7 @@ function TimelineInner<Id extends string = string>(
             <span className="hjm-timeline__heading">
               <strong className="hjm-timeline__label hjm-selection-label"
                 style={item.labelLines === undefined ? undefined : { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: item.labelLines, overflow: "hidden" }}>{item.label}</strong>
-              {!journal ? renderMetadata?.(item) : selectable ? <span className="hjm-timeline__chevron" aria-hidden="true"><LucideGlyph node={ChevronDown} /></span> : null}
+              {!journal ? renderMetadata?.(item) : selectable ? <CollapsibleMarker open={expanded} /> : null}
             </span>
             {journal && item.timestamp ? <time className="hjm-timeline__timestamp" dateTime={item.dateTime}>{item.timestamp}</time> : null}
             <span className="hjm-timeline__details" id={`${idPrefix}-${index}-details`} hidden={journal && !expanded}>

@@ -66,7 +66,7 @@ export function ExpandableSearch<T>(props:ExpandableSearchProps<T>){
  const current=snapshot?.query===props.query?snapshot.response:null;
  // Opening and closing are tool actions: a search icon at the area's end, and the search screen's own header-leading
  // close exit. A full-width primary "Expand" button and a text "Close" button read as product actions (2026-10-17 review).
- return <Stack ref={host} gap="sm">{!props.expanded?<IconButton ref={opener} label={props.labels.open} tone="ghost" disabled={props.disabled===true} layoutStyle={{alignSelf:"flex-end"}} onClick={()=>props.onExpandedChange(true)}><Icon name="search" /></IconButton>:<>
+ return <Stack ref={host} gap="sm">{!props.expanded?<IconButton ref={opener} label={props.labels.open} tone="ghost" disabled={props.disabled===true} edge="end" layoutStyle={{alignSelf:"flex-end"}} onClick={()=>props.onExpandedChange(true)}><Icon name="search" /></IconButton>:<>
  <SearchScreen title={props.labels.title} titleVisibility="hidden" exit={{kind:"close",label:props.labels.cancel,onClick:cancel}} queryLabel={props.labels.query} queryClearLabel={props.labels.clear} query={props.query} onQueryChange={props.onQueryChange} onSearch={search}
  {...(props.debounceMs===undefined?{}:{debounceMs:props.debounceMs})} {...(props.recentQueries?{recentQueries:props.recentQueries}:{})}
  committedQuery={committed} onSubmit={commit} searching={pending} searchingLabel={props.labels.searching}
@@ -140,7 +140,7 @@ export function ChatRoomMembers({members,title,emptyLabel,countLabel,onSelection
  {invite?<ListRow title={invite.label} tone="brand" leading={<span className="hjm-chat-room__add"><Icon name="add" size="sm"/></span>} disabled={disabled} onClick={invite.onPress}/>:null}
  {members.length===0?<Text tone="muted">{emptyLabel}</Text>:members.map(member=>onSelectionChange?
  <Checkbox key={member.id} presentation="plain" label={member.name} {...(member.detail?{description:member.detail}:{})} renderLeading={()=>leading(member)} checked={member.selected===true} disabled={disabled||member.disabled===true} onCheckedChange={selected=>onSelectionChange(member.id,selected)} layoutStyle={{width:"100%"}}/>:
- <ListRow key={member.id} title={member.name} {...(member.detail?{description:member.detail}:{})} leading={leading(member)} {...(memberProfile?{leadingAction:{label:memberProfile.label(member),onPress:()=>memberProfile.onPress(member)},onClick:()=>memberProfile.onPress(member)}:{})} {...(member.role?{trailing:<Text variant="caption" tone="brand">{member.role}</Text>}:{})}
+ <ListRow key={member.id} title={member.name} {...(member.detail?{description:member.detail}:{})} leading={leading(member)} {...(memberProfile?{leadingAction:{label:memberProfile.label(member),onPress:()=>memberProfile.onPress(member)},onClick:()=>memberProfile.onPress(member)}:{})} {...(member.role?{trailing:<Text variant="body" emphasis="medium" tone="brand">{member.role}</Text>}:{})}
  {...commandsOf(member)}/> )}</Stack>;
 }
 

@@ -38,7 +38,7 @@ export function FieldGroup({ descriptor, renderField, layout = fieldGroupRecipe.
     {/* Same rhythm as Native's View gap: legend→description→error→fields at headingGap, support under a field at
         supportGap. Raw <p> carried browser margins that made Web gaps about 1.5x Native's (2026-10-17 review). */}
     <div style={{ display: "grid", gap: `var(--hjm-space-${recipe.headingGap})`, minInlineSize: 0 }}>
-    {resolved.description ? <Text as="p" id={`${groupId}-description`}>{resolved.description}</Text> : null}
+    {resolved.description ? <Text as="p" id={`${groupId}-description`} tone="muted">{resolved.description}</Text> : null}
     {resolved.error ? <Text as="p" id={`${groupId}-error`} role="alert" tone="danger">{resolved.error}</Text> : null}
     <div style={{ display: layout === "inline" ? "flex" : "grid", ...(layout === "inline" ? { flexWrap: "wrap" } : {}), gap: `var(--hjm-space-${recipe.gap})`, minInlineSize: 0 }}>
       {resolved.fields.map(field => {
