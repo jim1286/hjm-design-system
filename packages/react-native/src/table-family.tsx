@@ -179,7 +179,7 @@ export function ComparisonTable({ rows, sides, showSideNames = true, accessibili
       {names}
     </View>}
     {rows.map((row, rowIndex) => {
-      const { winner, shares } = resolveComparisonRow(row);
+      const { winner, shares } = resolveComparisonRow(row), comparable = row.values[0] !== null || row.values[1] !== null;
       const shown = row.display ?? [row.values[0] === null ? "—" : String(row.values[0]), row.values[1] === null ? "—" : String(row.values[1])];
       return <View key={row.id} accessible accessibilityLabel={`${row.label} ${sides[0].name} ${shown[0]}, ${sides[1].name} ${shown[1]}`} style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: rowIndex === 0 && !showSideNames ? 0 : 1, borderColor: color(dataTableRecipe.row.borderBottom), gap: spacing.xs }}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -187,12 +187,13 @@ export function ComparisonTable({ rows, sides, showSideNames = true, accessibili
           <NativeText style={{ color: colors.text, fontSize: 13, fontWeight: textRecipe.emphasis.medium }}>{row.label}</NativeText>
           <NativeText style={{ flex: 1, textAlign: "right", color: winner === 1 ? colors.text : colors.textSub, fontSize: 16, fontWeight: winner === 1 ? textRecipe.emphasis.medium : textRecipe.emphasis.regular, ...num }}>{shown[1]}</NativeText>
         </View>
-        <View style={{ flexDirection: "row", gap: spacing.sm, height: 5 }}>
+        {/* A row that compares nothing keeps its numbers only: two empty tracks read as bars of zero (2027-01-02 Yajalal). */}
+        {comparable && <View style={{ flexDirection: "row", gap: spacing.sm, height: 5 }}>
           {[0, 1].map(index => <View key={index} style={{ flex: 1, flexDirection: index === 0 ? "row-reverse" : "row", backgroundColor: colors.surfaceAlt, borderRadius: 2 }}>
             {/* A share of its half: sized from a measured table, the bars were missing on the first frames (2026-12-23). */}
             <View style={{ width: `${shares[index as 0 | 1] * 100}%`, borderRadius: 2, backgroundColor: sides[index as 0 | 1].color, opacity: winner === null || winner === index ? 1 : 0.6 }} />
           </View>)}
-        </View>
+        </View>}
       </View>;
     })}
     {/* Whose numbers these are, once the names above have scrolled away, also where the product draws them itself (2027-01-01). */}

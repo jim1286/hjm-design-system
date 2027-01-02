@@ -199,7 +199,7 @@ export function ComparisonTable({ rows, sides, showSideNames = true, accessibili
       </div>}
       <ul className="hjm-comparison-table__rows" role="list">
         {rows.map((row) => {
-          const { winner, shares } = resolveComparisonRow(row);
+          const { winner, shares } = resolveComparisonRow(row), comparable = row.values[0] !== null || row.values[1] !== null;
           const shown = row.display ?? [row.values[0] === null ? "—" : String(row.values[0]), row.values[1] === null ? "—" : String(row.values[1])];
           return (
             <li key={row.id} className="hjm-comparison-table__row" data-winner={winner ?? undefined}>
@@ -210,7 +210,8 @@ export function ComparisonTable({ rows, sides, showSideNames = true, accessibili
                 <span className="hjm-comparison-table__label">{row.label}</span>
                 <span data-win={winner === 1 || undefined}>{isolateValue(shown[1])}</span>
               </div>
-              <div className="hjm-comparison-table__bars" aria-hidden="true">
+              {/* A row that compares nothing keeps its numbers only: two empty tracks read as bars of zero (2027-01-02 Yajalal). */}
+              {comparable && <div className="hjm-comparison-table__bars" aria-hidden="true">
                 {([0, 1] as const).map((index) => (
                   <span key={index} className="hjm-comparison-table__track" data-side={index}>
                     <span
@@ -219,7 +220,7 @@ export function ComparisonTable({ rows, sides, showSideNames = true, accessibili
                     />
                   </span>
                 ))}
-              </div>
+              </div>}
             </li>
           );
         })}
