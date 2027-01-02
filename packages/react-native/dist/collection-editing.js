@@ -96,13 +96,13 @@ export function SelectionActionBar(props) {
     snapshotSelection(props.selectedIds);
     if (!props.selectedIds.length && !props.recovery && !action.pending && !action.failed)
         return null;
-    return _jsx(View, { accessible: false, children: _jsxs(Stack, { gap: "sm", children: [_jsx(Text, { accessibilityLiveRegion: "polite", children: props.selectionLabel(props.selectedIds.length) }), _jsxs(Stack, { axis: "inline", gap: "xs", wrap: true, children: [props.actions.map(item => _jsx(Button, { tone: item.destructive ? "danger" : "secondary", loading: action.active === `action:${item.id}`, disabled: props.disabled === true || (action.pending && action.active !== `action:${item.id}`) || !props.selectedIds.length, onPress: () => {
+    return _jsx(View, { accessible: false, children: _jsxs(Stack, { gap: "sm", children: [props.selectedIds.length || action.pending ? _jsx(Text, { accessibilityLiveRegion: "polite", children: props.selectionLabel(props.selectedIds.length) }) : null, _jsxs(ActionRow, { capped: true, children: [props.selectedIds.length || action.pending ? _jsx(Button, { tone: "secondary", disabled: props.disabled === true || action.pending || !props.selectedIds.length, onPress: props.onClear, children: props.clearLabel }) : null, props.selectedIds.length || action.pending ? props.actions.map((item, index) => _jsx(Button, { tone: item.destructive ? "danger" : index === 0 ? "primary" : "secondary", loading: action.active === `action:${item.id}`, disabled: props.disabled === true || (action.pending && action.active !== `action:${item.id}`) || !props.selectedIds.length, onPress: () => {
                                 if (props.disabled)
                                     return;
                                 const scope = snapshotSelection(props.selectedIds);
                                 if (scope.length)
                                     void action.run(`action:${item.id}`, () => props.onAction(item.id, scope));
-                            }, children: item.label }, item.id)), _jsx(Button, { tone: "ghost", disabled: props.disabled === true || action.pending || !props.selectedIds.length, onPress: props.onClear, children: props.clearLabel }), props.recovery ? _jsx(Button, { tone: "ghost", loading: action.active === "undo", disabled: props.disabled === true || (action.pending && action.active !== "undo"), onPress: () => {
+                            }, children: item.label }, item.id)) : null, props.recovery ? _jsx(Button, { tone: "secondary", loading: action.active === "undo", disabled: props.disabled === true || (action.pending && action.active !== "undo"), onPress: () => {
                                 if (!props.disabled)
                                     void action.run("undo", () => props.recovery.onUndo());
                             }, children: props.recovery.label }) : null] }), action.failed ? _jsx(ErrorMessage, { children: props.errorLabel }) : null] }) });

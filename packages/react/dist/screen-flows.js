@@ -2,6 +2,7 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useRetained } from "./internal/overlay-origin-motion.js";
 import { Children, Fragment, isValidElement } from "react";
+import { bottomCtaRecipe } from "@hjmds/design-contracts/recipes";
 import { IdentityAction, IdentityNameAction } from "./internal/identity-action.js";
 import { ImageViewerTrigger } from "./image-viewer.js";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -36,8 +37,9 @@ import { EmptyState, Skeleton } from "./feedback.js";
 // `header`: a header tool, sized as the exit button beside it: 36, no touch overhang, no edge margin (2026-10-21 top-tool rule).
 // `emphasis` overrides the primary/ghost pair for footers whose hierarchy a contract resolves (PermissionScreen), and for
 // the button that steps back in a footer row.
-function Action({ action, secondary = false, emphasis, buttonRef, header = false, fullWidth = false, edge }) { if (action.icon)
-    return _jsx(IconButton, { ref: buttonRef, label: action.label, tone: "ghost", ...(header ? { size: "small", hitSlop: 0 } : edge ? { edge } : {}), disabled: !!(action.disabled || action.pending), onClick: action.onAction, children: action.icon }); return _jsx(Button, { ref: buttonRef, fullWidth: fullWidth, tone: emphasis ?? (secondary ? "ghost" : "primary"), ...(header ? { size: "small" } : edge ? { edge } : {}), disabled: !!(action.disabled || action.pending), loading: action.pending ?? false, onClick: action.onAction, children: action.label }); }
+// `bar`: a button in the screen's bottom bar, as tall as BottomCTA's there (44 beside 56 before 2027-01-02).
+function Action({ action, secondary = false, emphasis, buttonRef, header = false, small = false, bar = false, fullWidth = false, edge }) { if (action.icon)
+    return _jsx(IconButton, { ref: buttonRef, label: action.label, tone: "ghost", ...(header ? { size: "small", hitSlop: 0 } : edge ? { edge } : {}), disabled: !!(action.disabled || action.pending), onClick: action.onAction, children: action.icon }); return _jsx(Button, { ref: buttonRef, fullWidth: fullWidth, tone: emphasis ?? (secondary ? "ghost" : "primary"), ...(header || small ? { size: "small" } : bar ? { size: bottomCtaRecipe.button.size } : {}), ...(edge && !header ? { edge } : {}), disabled: !!(action.disabled || action.pending), loading: action.pending ?? false, onClick: action.onAction, children: action.label }); }
 /** Keep the list mounted so input and scroll survive a detail visit. Routers may instead restore host scroll state. */
 export function ListDetailScreen({ list, detail, back, refresh, loadMore, layoutStyle, ...screen }) {
     const open = !!detail;
@@ -62,7 +64,7 @@ export function ListDetailScreen({ list, detail, back, refresh, loadMore, layout
     }, [open]);
     // layoutStyle places the outer host that owns both panes, not the inner list ScreenLayout.
     // "Load more" ends the list inside the scroll body, centered like LoadMore; the fixed footer is the bottom CTA slot (2026-10-17 review).
-    return _jsxs("div", { style: { height: "100%", ...layoutStyle }, children: [_jsx("div", { ref: listHost, tabIndex: -1, hidden: open, style: { height: "100%" }, onFocusCapture: event => { returnFocus.current = event.target; }, children: _jsx(ScreenLayout, { ...screen, ...(refresh || screen.actions ? { actions: _jsxs(_Fragment, { children: [screen.actions, refresh ? _jsx(Action, { action: refresh, secondary: true, header: true }) : null] }) } : {}), children: loadMore ? _jsxs("div", { style: { display: "flex", flexDirection: "column", flex: "1 1 auto", minHeight: 0, gap: screenPatternRecipe.itemGap }, children: [list, _jsx("div", { style: { display: "flex", justifyContent: "center" }, children: _jsx(Action, { action: loadMore, secondary: true }) })] }) : list }) }), detail ? _jsx("div", { ref: detailHost, style: { height: "100%" }, children: _jsx(ScreenLayout, { title: detail.title, ...(detail.titleVisibility === undefined ? {} : { titleVisibility: detail.titleVisibility }), ...(detail.headerAlignment === undefined ? {} : { headerAlignment: detail.headerAlignment }), ...(detail.state === undefined ? {} : { state: detail.state }), stateAction: detail.stateAction, notice: detail.notice, actions: detail.actions, footer: detail.footer, exit: { kind: "back", label: back.label, onClick: back.onAction, disabled: !!(back.disabled || back.pending) }, children: detail.content }) }) : null] });
+    return _jsxs("div", { style: { height: "100%", ...layoutStyle }, children: [_jsx("div", { ref: listHost, tabIndex: -1, hidden: open, style: { height: "100%" }, onFocusCapture: event => { returnFocus.current = event.target; }, children: _jsx(ScreenLayout, { ...screen, ...(refresh || screen.actions ? { actions: _jsxs(_Fragment, { children: [screen.actions, refresh ? _jsx(Action, { action: refresh, secondary: true, header: true }) : null] }) } : {}), children: loadMore ? _jsxs("div", { style: { display: "flex", flexDirection: "column", flex: "1 1 auto", minHeight: 0, gap: screenPatternRecipe.itemGap }, children: [list, _jsx("div", { style: { display: "flex", justifyContent: "center" }, children: _jsx(Action, { action: loadMore, emphasis: "link", small: true }) })] }) : list }) }), detail ? _jsx("div", { ref: detailHost, style: { height: "100%" }, children: _jsx(ScreenLayout, { title: detail.title, ...(detail.titleVisibility === undefined ? {} : { titleVisibility: detail.titleVisibility }), ...(detail.headerAlignment === undefined ? {} : { headerAlignment: detail.headerAlignment }), ...(detail.state === undefined ? {} : { state: detail.state }), stateAction: detail.stateAction, notice: detail.notice, actions: detail.actions, footer: detail.footer, exit: { kind: "back", label: back.label, onClick: back.onAction, disabled: !!(back.disabled || back.pending) }, children: detail.content }) }) : null] });
 }
 export function EditorScreen({ children, dirty, submitPlacement = "footer", submit, cancel, discard, draftStatus, stepBack, initialFocus = initialFocusDefaults.editor, ...screen }) {
     const [confirm, setConfirm] = useState(false);
@@ -84,11 +86,11 @@ export function EditorScreen({ children, dirty, submitPlacement = "footer", subm
                             return; if (dirty)
                             setConfirm(true);
                         else
-                            leave(); } }, actions: submitPlacement === "header" ? _jsx(Action, { action: submitAction, header: true }) : screen.actions, footer: submitPlacement === "header" ? draftStatus : _jsxs(Stack, { gap: "sm", children: [draftStatus, _jsx(Action, { action: submitAction })] }), children: children }), _jsx(AlertDialog, { open: confirm && !cancelLocked && !stepping, onOpenChange: setConfirm, request: { ...discard, mode: "confirm", onConfirm: leave } })] });
+                            leave(); } }, actions: submitPlacement === "header" ? _jsx(Action, { action: submitAction, header: true }) : screen.actions, footer: submitPlacement === "header" ? draftStatus : _jsxs(Stack, { gap: "sm", children: [draftStatus, _jsx(Action, { action: submitAction, bar: true })] }), children: children }), _jsx(AlertDialog, { open: confirm && !cancelLocked && !stepping, onOpenChange: setConfirm, request: { ...discard, mode: "confirm", onConfirm: leave } })] });
 }
 export function ProfileScreen({ summary, edit, children, accountActions, editPlacement = "below-summary", ...screen }) { return _jsx(ScreenLayout, { ...screen, children: _jsxs(Stack, { gap: "xl", children: [editPlacement === "summary" ? _jsx(ProfileEditContext.Provider, { value: edit, children: summary }) : (edit ? _jsx(CompositionLayout, { footer: _jsx(Action, { action: edit, emphasis: "secondary", fullWidth: true }), children: summary }) : summary), children, accountActions] }) }); }
 /** Body, stacked actions and confirmations shared by ModerationScreen (screen chrome) and ModerationForm (none). */
-function useModeration(fields, ready, cancel) {
+function useModeration(fields, ready, { cancel, bar = false }) {
     const [confirm, setConfirm] = useState(false);
     const [confirmId, setConfirmId] = useState(null);
     const review = fields.variant === "review" ? fields : null, report = fields.variant === "review" ? null : fields;
@@ -101,7 +103,7 @@ function useModeration(fields, ready, cancel) {
     // Same rule for a decision: its confirmation closes when the decision or its confirmation is withdrawn or resolved.
     useEffect(() => { if (confirmId !== null && !confirming)
         setConfirmId(null); }, [confirmId, confirming]);
-    const cancelAction = cancel ? _jsx(Action, { action: cancel, emphasis: "secondary" }) : null;
+    const cancelAction = cancel ? _jsx(Action, { action: cancel, emphasis: "secondary", bar: bar }) : null;
     if (review) {
         const busy = review.decisions.some(decision => decision.pending);
         const reasonMissing = (review.decisionReason.required ?? true) && !review.decisionReason.value.trim();
@@ -109,7 +111,7 @@ function useModeration(fields, ready, cancel) {
         // One decision at a time: a pending decision locks the others and the reason it was taken with.
         const decisions = review.resolution ? [] : review.decisions.map(decision => {
             const locked = !!decision.disabled || busy || !ready || reasonMissing;
-            return _jsx(Button, { tone: decision.tone ?? "secondary", disabled: locked, loading: decision.pending ?? false, onClick: () => { if (locked)
+            return _jsx(Button, { ...(bar ? { size: bottomCtaRecipe.button.size } : {}), tone: decision.tone ?? "secondary", disabled: locked, loading: decision.pending ?? false, onClick: () => { if (locked)
                     return; if (decision.confirmation)
                     setConfirmId(decision.id);
                 else
@@ -124,7 +126,7 @@ function useModeration(fields, ready, cancel) {
     const r = report;
     return { body: _jsxs(Stack, { gap: "lg", children: [r.reasonPicker ?? (r.reasons.length ? _jsx(RadioGroup, { accessibilityLabel: r.reasonLabel, orientation: "vertical", items: r.reasons, value: r.reason, onValueChange: value => { if (value)
                         r.onReasonChange(value); } }) : null), r.children] }),
-        actions: _jsxs(ActionRow, { confirmFirst: true, children: [cancelAction, r.block ? _jsx(Action, { action: { ...r.block.action, onAction: () => setConfirm(true) }, emphasis: "secondary" }) : null, _jsx(Action, { action: { ...r.submit, disabled: r.submit.disabled || !ready || !r.reasons.some(item => item.value === r.reason) } })] }),
+        actions: _jsxs(ActionRow, { confirmFirst: true, children: [cancelAction, r.block ? _jsx(Action, { action: { ...r.block.action, onAction: () => setConfirm(true) }, emphasis: "secondary", bar: bar }) : null, _jsx(Action, { action: { ...r.submit, disabled: r.submit.disabled || !ready || !r.reasons.some(item => item.value === r.reason) }, bar: bar })] }),
         dialogs: r.block ? _jsx(AlertDialog, { open: confirm, onOpenChange: setConfirm, request: r.block.confirmation }) : null };
 }
 // Every key of either variant, so the rest of the props reach ScreenLayout unchanged whichever variant is used.
@@ -133,11 +135,11 @@ export function ModerationScreen(props) {
     const screen = { ...props };
     for (const key of moderationFieldKeys)
         delete screen[key];
-    const { body, actions, dialogs } = useModeration(props, !props.state || props.state.kind === "ready");
+    const { body, actions, dialogs } = useModeration(props, !props.state || props.state.kind === "ready", { bar: true });
     return _jsxs(_Fragment, { children: [_jsx(ScreenLayout, { ...screen, footer: actions, children: body }), dialogs] });
 }
 export function ModerationForm(props) {
-    const { body, actions, dialogs } = useModeration(props, true, props.cancel);
+    const { body, actions, dialogs } = useModeration(props, true, { cancel: props.cancel });
     return _jsxs(_Fragment, { children: [_jsx(CompositionLayout, { ...(props.title === undefined ? {} : { title: props.title }), ...(props.headingLevel === undefined ? {} : { headingLevel: props.headingLevel }), ...(props.description === undefined ? {} : { description: props.description }), ...(props.actions === undefined ? {} : { actions: props.actions }), ...(props.layoutStyle === undefined ? {} : { layoutStyle: props.layoutStyle }), footer: actions, children: body }), dialogs] });
 }
 // PhotoSourceSheet moved to internal so PhotoAttachmentField (image-viewer subpath) composes it without an import cycle.
@@ -206,7 +208,7 @@ export function MediaSelectionScreen({ library, selectionSummary, items, add, do
             reveal(target);
         }
     });
-    return _jsx(ScreenLayout, { ...screen, ...(add || screen.actions ? { actions: _jsxs(_Fragment, { children: [screen.actions, add ? _jsx(Action, { action: add, buttonRef: addButton, header: true }) : null] }) } : {}), footer: _jsxs(Stack, { gap: "sm", children: [selectionSummary, _jsx(Action, { action: done })] }), children: library ?? _jsx(Grid, { ref: grid, columns: { compact: 2, expanded: 3 }, gap: { compact: "md" }, onFocusCapture: event => {
+    return _jsx(ScreenLayout, { ...screen, ...(add || screen.actions ? { actions: _jsxs(_Fragment, { children: [screen.actions, add ? _jsx(Action, { action: add, buttonRef: addButton, header: true }) : null] }) } : {}), footer: _jsxs(Stack, { gap: "sm", children: [selectionSummary, _jsx(Action, { action: done, bar: true })] }), children: library ?? _jsx(Grid, { ref: grid, columns: { compact: 2, expanded: 3 }, gap: { compact: "md" }, onFocusCapture: event => {
                 const node = event.target, row = node.closest("[data-hjm-media-item]");
                 const id = row?.dataset.hjmMediaItem;
                 if (id !== undefined)
@@ -281,7 +283,7 @@ function SearchResultsHeader({ summary, applied, cause, appliedHost, onRemove, o
         return null;
     // The sort trigger ends the count row: edge="end" puts its chevron on the gutter like the count text starts on it
     // (2026-10-17 measured audit: chevron 29 from the edge against 16).
-    return _jsxs(Stack, { gap: "sm", children: [summary?.notice, showCount || showSort ? _jsxs(Stack, { axis: "inline", justify: showCount ? "between" : "end", align: "center", gap: "sm", wrap: true, children: [showCount ? (summary.count === null ? _jsx(Skeleton, { shape: "text", width: "30%" }) : _jsx(Text, { tone: "muted", children: summary.countLabel(summary.count) })) : null, sort ? _jsx(Menu, { presentation: "anchored", label: sort.label, align: "end", selectionMode: "single", value: sort.value, onValueChange: onSortChange, items: sort.options.map(option => ({ id: option.id, label: option.label })), trigger: _jsx(Button, { size: "small", tone: "ghost", edge: "end", ...(sort.icon === undefined ? {} : { trailing: sort.icon }), children: sort.triggerLabel }) }) : null] }) : null, applied?.items.length ? _jsxs(Stack, { ref: appliedHost, axis: "inline", wrap: true, gap: "xs", align: "center", children: [applied.items.map((item, index) => _jsx(Chip, { "data-search-applied-filter": "", label: item.label, "aria-label": applied.removeLabel(item.label), trailing: applied.removeIcon ?? _jsx(LucideGlyph, { node: X }), onPress: () => onRemove(item.key, index) }, item.key)), _jsx(Button, { tone: "ghost", size: "small", onClick: onClearAll, children: applied.clearAllLabel })] }) : null] });
+    return _jsxs(Stack, { gap: "sm", children: [summary?.notice, showCount || showSort ? _jsxs(Stack, { axis: "inline", justify: showCount ? "between" : "end", align: "center", gap: "sm", wrap: true, children: [showCount ? (summary.count === null ? _jsx(Skeleton, { shape: "text", width: "30%" }) : _jsx(Text, { tone: "muted", children: summary.countLabel(summary.count) })) : null, sort ? _jsx(Menu, { presentation: "anchored", label: sort.label, align: "end", selectionMode: "single", value: sort.value, onValueChange: onSortChange, items: sort.options.map(option => ({ id: option.id, label: option.label })), trigger: _jsx(Button, { size: "small", tone: "ghost", edge: "end", ...(sort.icon === undefined ? {} : { trailing: sort.icon }), children: sort.triggerLabel }) }) : null] }) : null, applied?.items.length ? _jsxs(Stack, { ref: appliedHost, axis: "inline", wrap: true, gap: "xs", align: "center", children: [applied.items.map((item, index) => _jsx(Chip, { "data-search-applied-filter": "", label: item.label, "aria-label": applied.removeLabel(item.label), trailing: applied.removeIcon ?? _jsx(LucideGlyph, { node: X }), onPress: () => onRemove(item.key, index) }, item.key)), cause === "filters" ? null : _jsx(Button, { tone: "ghost", size: "small", onClick: onClearAll, children: applied.clearAllLabel })] }) : null] });
 }
 function SearchResultsBody({ summary, applied, suggested, cause, onCommit, onClearAll, children }) {
     // Loading keeps each row's own height (ListRow `loading`), so the list does not jump when results land.
@@ -408,8 +410,9 @@ export function PermissionScreen({ status, illustration, icon, explanation, requ
     const primary = kind === "request" ? request : kind === "settings" ? settings : kind === "continue" ? continueAction : null;
     // Order and emphasis come from the contract: primary → recheck (denied) → alternative → skip.
     const actions = { primary, recheck, alternative, skip };
-    const footer = resolvePermissionFooter(status, { recheck: !!recheck, alternative: !!alternative, skip: !!skip });
-    return _jsx(ScreenLayout, { ...screen, contentAlignment: screen.contentAlignment ?? "center", ...(footer.length ? { footer: _jsx(Stack, { gap: "xs", children: footer.map(({ slot, emphasis }) => _jsx(Action, { action: actions[slot], emphasis: emphasis }, slot)) }) } : {}), children: _jsxs(Stack, { gap: "xl", align: "center", children: [illustration ?? (icon ? _jsx("span", { className: "hjm-permission-mark", "aria-hidden": "true", children: icon }) : null), explanation] }) });
+    // A screen that is loading or failed offers only its own retry; the permission request waits until there is something to read.
+    const footer = resolvePermissionFooter(status, { recheck: !!recheck, alternative: !!alternative, skip: !!skip }).filter(({ slot }) => slot === "skip" || !screen.state || screen.state.kind === "ready");
+    return _jsx(ScreenLayout, { ...screen, contentAlignment: screen.contentAlignment ?? "center", ...(footer.length ? { footer: _jsx(Stack, { gap: "xs", children: footer.map(({ slot, emphasis }) => _jsx(Action, { action: actions[slot], emphasis: emphasis, bar: true }, slot)) }) } : {}), children: _jsxs(Stack, { gap: "xl", align: "center", children: [illustration ?? (icon ? _jsx("span", { className: "hjm-permission-mark", "aria-hidden": "true", children: icon }) : null), explanation] }) });
 }
 export function OnboardingScreen({ steps, index, onIndexChange, nextLabel, backLabel, complete, skip, progressLabel, exit, layoutStyle }) {
     const position = resolveOnboardingStep(steps.length, index);
@@ -422,7 +425,7 @@ export function OnboardingScreen({ steps, index, onIndexChange, nextLabel, backL
     const pending = !!(complete.pending || skip?.pending);
     // The step's guidance opens the body, as on Native: ScreenLayout stopped drawing header copy on 2026-10-18, and passing it
     // there left every step without its explanation until 2026-12-23.
-    return _jsx("div", { ref: host, style: { display: "contents" }, children: _jsx(ScreenLayout, { ...(layoutStyle === undefined ? {} : { layoutStyle }), title: step.title, ...(exit ? { exit: { ...exit, disabled: !!(exit.disabled || pending) } } : {}), actions: skip ? _jsx(Action, { action: { ...skip, disabled: !!(skip.disabled || pending) }, secondary: true, header: true }) : null, notice: _jsx(Text, { variant: "caption", tone: "muted", children: progressLabel(index + 1, steps.length) }), footer: _jsxs(ActionRow, { confirmFirst: true, children: [!position.first ? _jsx(Action, { action: { label: backLabel, disabled: pending, onAction: () => onIndexChange(index - 1) }, emphasis: "secondary" }) : null, _jsx(Action, { action: position.last ? { ...complete, disabled: !!(complete.disabled || pending) } : { label: nextLabel, disabled: pending, onAction: () => onIndexChange(index + 1) } })] }), children: _jsxs(Stack, { gap: "md", children: [_jsx(Text, { tone: "muted", children: step.description }), step.content] }) }) });
+    return _jsx("div", { ref: host, style: { display: "contents" }, children: _jsx(ScreenLayout, { ...(layoutStyle === undefined ? {} : { layoutStyle }), title: step.title, ...(exit ? { exit: { ...exit, disabled: !!(exit.disabled || pending) } } : {}), actions: skip ? _jsx(Action, { action: { ...skip, disabled: !!(skip.disabled || pending) }, secondary: true, header: true }) : null, notice: _jsx(Text, { variant: "caption", tone: "muted", children: progressLabel(index + 1, steps.length) }), footer: _jsxs(ActionRow, { confirmFirst: true, children: [!position.first ? _jsx(Action, { action: { label: backLabel, disabled: pending, onAction: () => onIndexChange(index - 1) }, emphasis: "secondary", bar: true }) : null, _jsx(Action, { action: position.last ? { ...complete, disabled: !!(complete.disabled || pending) } : { label: nextLabel, disabled: pending, onAction: () => onIndexChange(index + 1) }, bar: true })] }), children: _jsxs(Stack, { gap: "md", children: [_jsx(Text, { tone: "muted", children: step.description }), step.content] }) }) });
 }
 function CommentTextAction({ label, onPress, disabled = false, expanded }) {
     return _jsx("button", { type: "button", className: "hjm-comment-row__action", disabled: disabled, "aria-expanded": expanded, onClick: onPress, children: label });

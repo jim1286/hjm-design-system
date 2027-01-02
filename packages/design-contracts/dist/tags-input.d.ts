@@ -136,7 +136,7 @@ export declare const tagsInputRecipe: {
     readonly input: {
         readonly placeholder: Readonly<{
             source: "theme";
-            key: "textMuted";
+            key: "textSub";
             alpha?: number;
         }>;
     };

@@ -48,6 +48,7 @@ export type TargetSummaryProps = Readonly<{
     actual: number;
     target: number;
     formatActual: (actual: number) => string;
+    unit?: string;
     summaryLabel: (summary: ReturnType<typeof resolveTarget>) => string;
 }>;
 export declare function TargetSummary(props: TargetSummaryProps): import("react").JSX.Element;

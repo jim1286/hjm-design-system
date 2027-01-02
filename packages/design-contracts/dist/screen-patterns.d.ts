@@ -865,8 +865,8 @@ export declare const notificationRowRecipe: {
     readonly thumbnailSize: 44;
     readonly previewLines: 2;
     readonly paddingBlock: 12;
-    /** Wider than the screen gutter: at 16 the unread dot stood 4 from the glass (2027-01-01 user report). It now has 12. */
-    readonly paddingInline: 24;
+    /** The unread dot, not the picture, stands on the 16 content edge: 16 + dot 8 + gap 4 (2027-01-02 user report: 12 from the glass was still too close). */
+    readonly paddingInline: 28;
 };
 /** Shared profile identity geometry; product owns the avatar content. */
 export declare const profileSummaryRecipe: Readonly<{

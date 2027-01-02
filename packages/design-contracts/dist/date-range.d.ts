@@ -123,10 +123,10 @@ export declare const dateRangeRecipe: {
     readonly summary: {
         readonly gap: 8;
         readonly field: {
-            readonly paddingVertical: 8;
-            readonly paddingHorizontal: 12;
+            readonly paddingVertical: 7;
+            readonly paddingHorizontal: 14;
             readonly radius: "md";
-            readonly gap: 4;
+            readonly gap: 0;
             readonly border: Readonly<{
                 source: "theme";
                 key: "border";
@@ -141,7 +141,7 @@ export declare const dateRangeRecipe: {
             readonly activeBorderWidth: 2;
         };
         readonly label: {
-            readonly textVariant: "label";
+            readonly textVariant: "caption";
             readonly color: Readonly<{
                 source: "theme";
                 key: "textMuted";
@@ -149,7 +149,7 @@ export declare const dateRangeRecipe: {
             }>;
         };
         readonly value: {
-            readonly textVariant: "body";
+            readonly textVariant: "bodyLarge";
             readonly color: Readonly<{
                 source: "theme";
                 key: "text";

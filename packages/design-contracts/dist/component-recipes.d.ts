@@ -719,7 +719,7 @@ export declare const searchFieldRecipe: {
         }>;
         readonly placeholder: Readonly<{
             source: "theme";
-            key: "textMuted";
+            key: "textSub";
             alpha?: number;
         }>;
         readonly leading: Readonly<{
@@ -1810,7 +1810,7 @@ export declare const selectRecipe: {
         }>;
         readonly placeholderColor: Readonly<{
             source: "theme";
-            key: "textMuted";
+            key: "textSub";
             alpha?: number;
         }>;
         readonly gap: 12;
@@ -2150,7 +2150,7 @@ export declare const comboboxRecipe: {
         }>;
         readonly placeholderColor: Readonly<{
             source: "theme";
-            key: "textMuted";
+            key: "textSub";
             alpha?: number;
         }>;
         readonly gap: 12;

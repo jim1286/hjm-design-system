@@ -359,7 +359,7 @@ export const fieldRecipe = {
         // formSupportContract.gap: 6 put a TextField's hint 2 above a Select's or NumberField's beside it, and off Web's 8.
         gap: spacing.xs,
     },
-    placeholder: { color: "textMuted" },
+    placeholder: { color: "textSub" },
     disabledOpacity: 0.6,
     /**
      * Which slots `disabledOpacity` fades (2026-10-06). Label and control dim; the

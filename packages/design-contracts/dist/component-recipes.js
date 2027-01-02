@@ -304,7 +304,7 @@ export const searchFieldRecipe = {
         // surface pill) was removed with it.
         background: semanticColors.surface.default,
         content: semanticColors.content.primary,
-        placeholder: semanticColors.content.secondary,
+        placeholder: semanticColors.content.tertiary,
         leading: semanticColors.content.decorative,
         clear: semanticColors.content.secondary,
         border: semanticColors.border.control,
@@ -900,7 +900,7 @@ export const selectRecipe = {
     support: formSupportContract,
     value: {
         color: semanticColors.content.body,
-        placeholderColor: semanticColors.content.secondary,
+        placeholderColor: semanticColors.content.tertiary,
         gap: spacing.sm,
     },
     leading: { color: semanticColors.content.secondary },

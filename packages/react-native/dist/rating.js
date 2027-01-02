@@ -7,7 +7,7 @@ import { Text } from "./primitives.js";
 import { Button } from "./actions.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
-import { fieldActionOverhang } from "./internal/field-frame.js";
+import { FieldLabel, fieldActionOverhang } from "./internal/field-frame.js";
 function Star({ fraction, size }) {
     const { colors } = useHjmNativeTheme();
     return _jsxs(View, { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants", style: { position: "relative" }, children: [_jsx(LucideGlyph, { icon: StarIcon, size: size, color: colors.contentBrand }), _jsx(View, { style: { position: "absolute", left: 0, top: 0, bottom: 0, width: `${fraction * 100}%`, overflow: "hidden" }, children: _jsx(LucideGlyph, { icon: StarIcon, size: size, color: colors.contentBrand, fill: colors.contentBrand }) })] });
@@ -26,7 +26,7 @@ export function Rating(props) {
         return _jsxs(View, { accessible: true, accessibilityRole: "image", accessibilityLabel: `${label}: ${valueLabel}`, style: row, children: [fractions.map((fraction, index) => _jsx(Star, { fraction: fraction, size: metrics.star }, index)), showValue ? _jsx(Text, { accessible: false, variant: metrics.valueTextVariant, children: valueLabel }) : null] });
     // The same bare stars as the read-only row: an outline around each read as five boxes (2026-12-23 iOS captures). The 44
     // targets touch, which spaces the stars, and the first star starts under the label.
-    return _jsxs(View, { style: { gap: spacing.xs }, children: [_jsx(Text, { variant: "label", children: label }), _jsx(View, { accessibilityRole: "radiogroup", accessibilityLabel: label, style: { ...row, gap: 0, marginStart: -fieldActionOverhang(control.minTouchTarget, metrics.star) }, children: Array.from({ length: max }, (_, index) => {
+    return _jsxs(View, { style: { gap: spacing.xs }, children: [_jsx(FieldLabel, { children: label }), _jsx(View, { accessibilityRole: "radiogroup", accessibilityLabel: label, style: { ...row, gap: 0, marginStart: -fieldActionOverhang(control.minTouchTarget, metrics.star) }, children: Array.from({ length: max }, (_, index) => {
                     const score = index + 1;
                     const optionLabel = getValueLabel(score);
                     if (!optionLabel.trim())

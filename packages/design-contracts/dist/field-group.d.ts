@@ -16,6 +16,8 @@ export declare const fieldGroupRecipe: {
         /** @deprecated Renderers read `minWidth` (scaled by text size) so Web and Native wrap at the same width. */
         readonly minCharacters: 10;
         readonly minWidth: number;
+        /** Plain text parts (year/month/day) have no stepper buttons, so all three fit one phone row. */
+        readonly textMinWidth: number;
         /** Parts stop growing here so short values do not float in ~400px fields on desktop (2026-10-17 review). */
         readonly maxWidth: number;
         /**

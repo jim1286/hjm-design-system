@@ -182,5 +182,6 @@ export const stepsRecipe = {
     // User selected the focus proposal on 2026-10-23: neutral current fill, quieter completed rail.
     transitionDuration: motion.normal,
     segmentHeight: spacing.xxs,
+    segmentUnreached: semanticColors.selection.background,
 };
 //# sourceMappingURL=steps.js.map

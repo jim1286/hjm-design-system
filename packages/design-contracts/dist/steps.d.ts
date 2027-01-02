@@ -208,5 +208,10 @@ export declare const stepsRecipe: {
     };
     readonly transitionDuration: 200;
     readonly segmentHeight: 4;
+    readonly segmentUnreached: Readonly<{
+        source: "theme";
+        key: "surfaceSelected";
+        alpha?: number;
+    }>;
 };
 //# sourceMappingURL=steps.d.ts.map

@@ -1,12 +1,12 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { notificationRowRecipe } from "@hjmds/design-contracts/screen-patterns";
+import { notificationRowRecipe, screenPatternRecipe } from "@hjmds/design-contracts/screen-patterns";
 import { AvatarMaxSizeContext, AvatarSlotContext, PortraitSizeContext } from "./internal/avatar-slot.js";
 import { IdentityAction } from "./internal/identity-action.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
 import { FilledSlotContext } from "./internal/filled-slot.js";
 import { resolveNativeCardLift } from "./internal/card-lift.js";
 import { PressableSurface, resolvePressTarget } from "./internal/pressable-surface.js";
-import { ListItemLeadingContext, ListItemMotionContext } from "./internal/slot-contexts.js";
+import { ListItemLeadingContext, ListItemMotionContext, MessageHoldContext } from "./internal/slot-contexts.js";
 import { FrameContentContext, noFrameEdges, resolveFrameContent, resolveFrameEdges, RowFrameEdgesContext, SurfaceFrameContext } from "./internal/surface-frame.js";
 import { DisclosureMark, DisclosurePanel } from "./internal/disclosure.js";
 import { HeldPictureContext } from "./internal/held-picture.js";
@@ -182,6 +182,7 @@ export function Card({ children, title, description, titleLines, textSize = card
     const split = onActivate !== undefined && Boolean(actions || headerActions || leadingAction);
     const activate = () => { if (!disabled)
         onActivate?.(); };
+    const hold = useMessageHold();
     const activationA11y = {
         accessibilityRole: "button",
         accessibilityLabel,
@@ -217,14 +218,20 @@ export function Card({ children, title, description, titleLines, textSize = card
         return frame;
     // Keep Surface's material/clip inside one native action host. App-owned wrappers
     // previously had to reinvent disabled/selected naming and press feedback.
-    return _jsx(PressableSurface, { ...activationA11y, press: resolvePressTarget(pressMotion, "surface"), scrollAware: true, disabled: disabled, onPress: activate, layoutStyle: layoutStyle, style: ({ pressed }) => [minimumTargetStyle, { opacity: feedbackOpacity(pressed) }, fillsSlot ? { flexGrow: 1 } : null], children: frame });
+    return _jsx(PressableSurface, { ...activationA11y, press: resolvePressTarget(pressMotion, "surface"), scrollAware: true, disabled: disabled, onPress: activate, ...hold, layoutStyle: layoutStyle, style: ({ pressed }) => [minimumTargetStyle, { opacity: feedbackOpacity(pressed) }, fillsSlot ? { flexGrow: 1 } : null], children: frame });
+}
+/** Inside a message with a menu, holding a card that opens something brings up that menu, like holding the bubble. */
+function useMessageHold() {
+    const message = useContext(MessageHoldContext);
+    return message ? { delayLongPress: screenPatternRecipe.reactionHoldMs, onLongPress: event => message.open(event.nativeEvent.pageY) } : {};
 }
 /** Media and body as the card's own target when actions sit beside it; otherwise a transparent passthrough. */
 function CardActivationRegion({ split, activation, disabled, onPress, feedbackOpacity, children }) {
+    const hold = useMessageHold();
     if (!split)
         return _jsx(_Fragment, { children: children });
     // Part of a card: shrinking it alone would pull it off the card's edge and away from the actions beside it.
-    return _jsx(PressableSurface, { press: "none", scrollAware: true, ...activation, disabled: disabled, onPress: onPress, style: ({ pressed }) => [minimumTargetStyle, { flexGrow: 1, opacity: feedbackOpacity(pressed) }], children: children });
+    return _jsx(PressableSurface, { press: "none", scrollAware: true, ...activation, disabled: disabled, onPress: onPress, ...hold, style: ({ pressed }) => [minimumTargetStyle, { flexGrow: 1, opacity: feedbackOpacity(pressed) }], children: children });
 }
 /** The quotation and caption stay one visual unit; nested disclosures remain independently accessible. */
 export function QuoteCard({ children, attribution, renderMark, ...props }) {
@@ -397,7 +404,7 @@ export function ListRow({ title, tone = listRowRecipe.defaults.tone, description
                 // A preceding trailing value or check pulls the chevron to the tighter accessory gap (iOS detail → chevron).
                 style: { flexShrink: 0, ...(trailing || trailingText || selectionMark ? { marginStart: accessory.gap - listRowRecipe.gap } : {}) }, children: _jsx(ChevronGlyph, { direction: "end", size: glyph[accessory.glyph], color: resolveColorReference(accessory.color, theme.palette), strokeWidth: iconRecipe.weights[accessory.weight] }) })) : null] }));
     // With a picture the dot is the portrait's (internal/notification-parts.tsx); without one it stands in the row's own padding.
-    const unreadDot = hjmUnread && !hjmPortrait ? _jsx(NotificationDot, { start: Math.max(0, metrics.paddingHorizontal - notificationRowRecipe.unreadDot.gap - notificationRowRecipe.unreadDot.size) }) : null;
+    const unreadDot = hjmUnread && !hjmPortrait ? _jsx(NotificationDot, { start: metrics.paddingHorizontal - notificationRowRecipe.unreadDot.gap - notificationRowRecipe.unreadDot.size }) : null;
     const rowStyle = [
         minimumTargetStyle,
         {
@@ -596,6 +603,7 @@ function FilledAccordion({ label, items, expandedValues, defaultExpandedValues =
                                     ? accordionRecipe.states.disabledOpacity
                                     : 1,
                                 paddingHorizontal: accordionRecipe.paddingHorizontal,
+                                marginHorizontal: -accordionRecipe.paddingHorizontal,
                                 paddingVertical: metrics.paddingVertical,
                             },
                         ], children: [_jsxs(View, { style: { flex: 1, gap: spacing.xxs }, children: [_jsx(Text, { fontRole: "ui", style: [
@@ -613,7 +621,7 @@ function FilledAccordion({ label, items, expandedValues, defaultExpandedValues =
                             {
                                 paddingBottom: accordionRecipe.panel.paddingBottom,
                                 // Both sides, as Web's panel: the copy ends on the trigger's inner edge, not past its indicator.
-                                paddingHorizontal: accordionRecipe.panel.paddingInlineStart,
+                                paddingHorizontal: 0,
                             },
                         ], children: item.content })] }, item.value));
         }) }));
@@ -1227,7 +1235,7 @@ function FilledTimeline({ items, variant = timelineDefaults.variant, composeAcce
                                         ...(journal ? { flex: 1 } : {}),
                                         color: resolveColorReference(timelineRecipe.label.color, theme.palette),
                                         ...resolveCurrentLabelStyle(theme.palette, current),
-                                    }, variant: timelineRecipe.label.textVariant, numberOfLines: item.labelLines, children: item.label }), !journal ? renderMetadata?.(item) : selectable ? _jsx(ChevronGlyph, { direction: expanded ? "up" : "down", size: glyph.xs, color: theme.colors.textMuted }) : null] }), journal && item.timestamp ? _jsx(Text, { tone: "muted", variant: timelineRecipe.timestamp.textVariant, children: item.timestamp }) : null, journal && expanded ? renderMetadata?.(item) : null, item.description && (!journal || expanded) ? (_jsx(Text, { style: {
+                                    }, variant: timelineRecipe.label.textVariant, numberOfLines: item.labelLines, children: item.label }), !journal ? renderMetadata?.(item) : selectable ? _jsx(DisclosureMark, { open: expanded, transition: overlayMotion.disclosure, size: glyph.sm, color: theme.colors.textMuted }) : null] }), journal && item.timestamp ? _jsx(Text, { tone: "muted", variant: timelineRecipe.timestamp.textVariant, children: item.timestamp }) : null, journal && expanded ? renderMetadata?.(item) : null, item.description && (!journal || expanded) ? (_jsx(Text, { style: {
                                 color: resolveColorReference(timelineRecipe.description.color, theme.palette),
                             }, variant: timelineRecipe.description.textVariant, children: item.description })) : null, !journal && item.timestamp ? _jsx(Text, { tone: "muted", variant: timelineRecipe.timestamp.textVariant, children: item.timestamp }) : null] }), actions ? _jsx(View, { style: { flexDirection: "row", alignSelf: "center", alignItems: "center", gap: spacing.xs }, children: actions }) : null] }, item.id));
     };

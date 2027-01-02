@@ -3412,7 +3412,7 @@ export declare const recipeRegistry: {
         readonly input: {
             readonly placeholder: Readonly<{
                 source: "theme";
-                key: "textMuted";
+                key: "textSub";
                 alpha?: number;
             }>;
         };
@@ -4526,7 +4526,7 @@ export declare const recipeRegistry: {
             }>;
             readonly placeholderColor: Readonly<{
                 source: "theme";
-                key: "textMuted";
+                key: "textSub";
                 alpha?: number;
             }>;
             readonly gap: 12;
@@ -5441,10 +5441,10 @@ export declare const recipeRegistry: {
         readonly summary: {
             readonly gap: 8;
             readonly field: {
-                readonly paddingVertical: 8;
-                readonly paddingHorizontal: 12;
+                readonly paddingVertical: 7;
+                readonly paddingHorizontal: 14;
                 readonly radius: "md";
-                readonly gap: 4;
+                readonly gap: 0;
                 readonly border: Readonly<{
                     source: "theme";
                     key: "border";
@@ -5459,7 +5459,7 @@ export declare const recipeRegistry: {
                 readonly activeBorderWidth: 2;
             };
             readonly label: {
-                readonly textVariant: "label";
+                readonly textVariant: "caption";
                 readonly color: Readonly<{
                     source: "theme";
                     key: "textMuted";
@@ -5467,7 +5467,7 @@ export declare const recipeRegistry: {
                 }>;
             };
             readonly value: {
-                readonly textVariant: "body";
+                readonly textVariant: "bodyLarge";
                 readonly color: Readonly<{
                     source: "theme";
                     key: "text";
@@ -5719,7 +5719,7 @@ export declare const recipeRegistry: {
             readonly gap: 8;
         };
         readonly placeholder: {
-            readonly color: "textMuted";
+            readonly color: "textSub";
         };
         readonly disabledOpacity: 0.6;
         readonly disabledScope: {
@@ -7037,7 +7037,7 @@ export declare const recipeRegistry: {
             readonly medium: {
                 readonly minHeight: 44;
                 readonly paddingHorizontal: 4;
-                readonly textVariant: "body";
+                readonly textVariant: "bodyLarge";
                 readonly stepperDiameter: 44;
             };
             readonly large: {
@@ -7281,7 +7281,7 @@ export declare const recipeRegistry: {
             }>;
             readonly placeholder: Readonly<{
                 source: "theme";
-                key: "textMuted";
+                key: "textSub";
                 alpha?: number;
             }>;
             readonly leading: Readonly<{
@@ -7409,7 +7409,7 @@ export declare const recipeRegistry: {
             }>;
             readonly placeholderColor: Readonly<{
                 source: "theme";
-                key: "textMuted";
+                key: "textSub";
                 alpha?: number;
             }>;
             readonly gap: 12;
@@ -9452,6 +9452,11 @@ export declare const recipeRegistry: {
         };
         readonly transitionDuration: 200;
         readonly segmentHeight: 4;
+        readonly segmentUnreached: Readonly<{
+            source: "theme";
+            key: "surfaceSelected";
+            alpha?: number;
+        }>;
     };
     readonly surfaceRecipe: {
         readonly default: {
@@ -10980,7 +10985,7 @@ export declare const recipeRegistry: {
         readonly thumbnailSize: 44;
         readonly previewLines: 2;
         readonly paddingBlock: 12;
-        readonly paddingInline: 24;
+        readonly paddingInline: 28;
     };
     readonly profileSummaryRecipe: Readonly<{
         avatarSize: 48;

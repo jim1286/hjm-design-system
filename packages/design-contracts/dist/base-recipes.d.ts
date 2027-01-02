@@ -474,7 +474,7 @@ export declare const fieldRecipe: {
         readonly gap: 8;
     };
     readonly placeholder: {
-        readonly color: "textMuted";
+        readonly color: "textSub";
     };
     readonly disabledOpacity: 0.6;
     /**

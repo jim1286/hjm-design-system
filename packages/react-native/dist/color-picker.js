@@ -8,7 +8,7 @@ import { radius, spacing } from '@hjmds/design-contracts/foundations';
 import { TextField } from './inputs.js';
 import { Slider } from './slider.js';
 import { ColorEdge, ColorThumb } from './internal/color-thumb.js';
-import { FieldMessage } from './internal/field-frame.js';
+import { FieldLabel, FieldMessage } from './internal/field-frame.js';
 import { Text } from './primitives.js';
 import { PressableSurface } from './internal/pressable-surface.js';
 import { useContainerWidth } from './internal/use-measure-before-paint.js';
@@ -154,7 +154,7 @@ export function ColorPicker({ label, labels, value, onValueChange, onDraftValidi
     // Wrapping decides the columns, as on Web. Chosen here from a measured width, they changed the width they were chosen
     // from, and a device pixel of rounding switched them without end in a horizontal scroll (2026-12-24).
     const column = { width: columns.minWidth, maxWidth: '100%', minWidth: 0, flexGrow: 1, flexShrink: 1 };
-    return _jsxs(View, { style: [{ gap: spacing.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, opacity: disabled ? 0.5 : 1 }, layoutStyle], children: [_jsxs(View, { children: [_jsx(Text, { variant: "label", children: label }), _jsx(View, { style: { width: '100%', aspectRatio: 10000 } })] }), _jsxs(View, { style: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: columns.gap }, children: [_jsxs(View, { ref: areaRef, ...responder.panHandlers, onTouchStartCapture: () => sheet?.keepScroll(), accessible: true, accessibilityRole: "adjustable", accessibilityLabel: `${labels.brightness}, ${labels.saturation}`, accessibilityValue: { text: `${labels.brightness} ${Math.round(hsv.brightness)}%, ${labels.saturation} ${Math.round(hsv.saturation)}%` }, accessibilityState: { disabled }, accessibilityActions: disabled ? [] : [
+    return _jsxs(View, { style: [{ gap: spacing.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, opacity: disabled ? 0.5 : 1 }, layoutStyle], children: [_jsxs(View, { children: [_jsx(FieldLabel, { children: label }), _jsx(View, { style: { width: '100%', aspectRatio: 10000 } })] }), _jsxs(View, { style: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: columns.gap }, children: [_jsxs(View, { ref: areaRef, ...responder.panHandlers, onTouchStartCapture: () => sheet?.keepScroll(), accessible: true, accessibilityRole: "adjustable", accessibilityLabel: `${labels.brightness}, ${labels.saturation}`, accessibilityValue: { text: `${labels.brightness} ${Math.round(hsv.brightness)}%, ${labels.saturation} ${Math.round(hsv.saturation)}%` }, accessibilityState: { disabled }, accessibilityActions: disabled ? [] : [
                             { name: 'increment', label: `${labels.brightness} +` }, { name: 'decrement', label: `${labels.brightness} −` },
                             { name: 'saturationIncrement', label: `${labels.saturation} +` }, { name: 'saturationDecrement', label: `${labels.saturation} −` },
                         ], onAccessibilityAction: event => {
@@ -194,7 +194,7 @@ export function ColorSwatchPicker({ label, colors: swatchColors, value, onValueC
                 onValueChange(color); }, style: { width: pitch, height: swatch.target, alignItems: 'center', justifyContent: 'center' }, children: _jsx(View, { style: { width: swatch.diameter + (swatch.ringGap + swatch.ringWidth) * 2, height: swatch.diameter + (swatch.ringGap + swatch.ringWidth) * 2,
                     borderRadius: swatch.target, borderWidth: swatch.ringWidth, borderColor: checked ? colors.textBody : 'transparent', alignItems: 'center', justifyContent: 'center' }, children: _jsx(View, { style: { width: swatch.diameter, height: swatch.diameter, borderRadius: swatch.diameter / 2, backgroundColor: color, borderWidth: colorPickerRecipe.edge.width, borderColor: edgeColor } }) }) }, color);
     });
-    return _jsxs(View, { accessibilityRole: "radiogroup", accessibilityLabel: label, style: [{ direction: environment.direction, gap: spacing.xs, opacity: disabled ? 0.5 : 1 }, layoutStyle], children: [labelVisibility === 'visible' ? _jsx(Text, { variant: "label", accessibilityElementsHidden: true, importantForAccessibility: "no", children: label }) : null, layout === 'scroll'
+    return _jsxs(View, { accessibilityRole: "radiogroup", accessibilityLabel: label, style: [{ direction: environment.direction, gap: spacing.xs, opacity: disabled ? 0.5 : 1 }, layoutStyle], children: [labelVisibility === 'visible' ? _jsx(Text, { variant: "body", tone: "body", style: { fontWeight: '500' }, accessibilityElementsHidden: true, importantForAccessibility: "no", children: label }) : null, layout === 'scroll'
                 ? _jsx(ScrollView, { ref: rowRef, horizontal: true, showsHorizontalScrollIndicator: false, keyboardShouldPersistTaps: "handled", snapToInterval: pitch, decelerationRate: "fast", onLayout: event => onWidthLayout(event.nativeEvent.layout.width), children: items })
                 : _jsx(View, { style: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xxs }, children: items })] });
 }

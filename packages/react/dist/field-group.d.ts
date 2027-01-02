@@ -16,9 +16,11 @@ export type FieldGroupProps = Readonly<{
     descriptor: FieldGroupDescriptor;
     renderField: (field: FieldGroupBinding) => ReactNode;
     layout?: FieldGroupLayout;
+    /** "text": parts are plain short inputs without stepper buttons. */
+    inlineParts?: "stepper" | "text";
     className?: string;
     layoutStyle?: HjmCompositionStyleProp;
 }>;
 /** Named related fields inside an existing form; never creates a submission boundary. */
-export declare function FieldGroup({ descriptor, renderField, layout, className, layoutStyle }: FieldGroupProps): import("react").JSX.Element;
+export declare function FieldGroup({ descriptor, renderField, layout, inlineParts, className, layoutStyle }: FieldGroupProps): import("react").JSX.Element;
 //# sourceMappingURL=field-group.d.ts.map

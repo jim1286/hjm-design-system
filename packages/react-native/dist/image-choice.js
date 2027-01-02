@@ -8,6 +8,7 @@ import { PressableSurface } from "./internal/pressable-surface.js";
 import { useContainerWidth } from "./internal/use-measure-before-paint.js";
 import { useHjmNativeTheme } from "./provider.js";
 import { Text } from "./primitives.js";
+import { FieldLabel } from "./internal/field-frame.js";
 import Check from "lucide-react-native/icons/check";
 import { LucideGlyph } from "./internal/lucide-glyph.js";
 /**
@@ -57,8 +58,8 @@ export function ImageChoiceGroup(props) {
         resolveVirtualWindow(0, stride, virtualized.height, 0, overscan);
         // A FlatList of tile rows, not VirtualList: VirtualList exposes a plain list, and this group must stay the
         // radiogroup/list that names its radio/checkbox tiles. Row height is fixed, so getItemLayout skips measuring.
-        return _jsxs(View, { style: { gap: tokens.spacing.xs }, children: [showLabel ? _jsx(Text, { variant: "label", children: label }) : null, _jsx(View, { ref: tilesRef, style: { height: virtualized.height }, onLayout: event => onWidthLayout(event.nativeEvent.layout.width), children: columns ? _jsx(FlatList, { data: rows, keyExtractor: (row) => row[0].id, accessibilityLabel: label, accessibilityRole: groupRole, style: { height: virtualized.height, flexGrow: 0 }, initialNumToRender: Math.ceil(virtualized.height / stride) + overscan, getItemLayout: (_data, index) => ({ length: stride, offset: index * stride, index }), renderItem: ({ item: row }) => _jsx(View, { style: { flexDirection: "row", justifyContent: "space-between", gap: askedColumns === undefined ? recipe.gap : 0, height: stride, paddingBottom: recipe.gap }, children: renderRow(row) }) }) : null })] });
+        return _jsxs(View, { style: { gap: tokens.spacing.xs }, children: [showLabel ? _jsx(FieldLabel, { children: label }) : null, _jsx(View, { ref: tilesRef, style: { height: virtualized.height }, onLayout: event => onWidthLayout(event.nativeEvent.layout.width), children: columns ? _jsx(FlatList, { data: rows, keyExtractor: (row) => row[0].id, accessibilityLabel: label, accessibilityRole: groupRole, style: { height: virtualized.height, flexGrow: 0 }, initialNumToRender: Math.ceil(virtualized.height / stride) + overscan, getItemLayout: (_data, index) => ({ length: stride, offset: index * stride, index }), renderItem: ({ item: row }) => _jsx(View, { style: { flexDirection: "row", justifyContent: "space-between", gap: askedColumns === undefined ? recipe.gap : 0, height: stride, paddingBottom: recipe.gap }, children: renderRow(row) }) }) : null })] });
     }
-    return _jsxs(View, { style: { gap: tokens.spacing.xs }, children: [showLabel ? _jsx(Text, { variant: "label", children: label }) : null, _jsx(View, { ref: tilesRef, accessibilityLabel: label, accessibilityRole: groupRole, onLayout: event => onWidthLayout(event.nativeEvent.layout.width), style: { gap: recipe.gap }, children: rows.map(row => _jsx(View, { style: { flexDirection: "row", justifyContent: "space-between", gap: askedColumns === undefined ? recipe.gap : 0 }, children: renderRow(row) }, row[0].id)) })] });
+    return _jsxs(View, { style: { gap: tokens.spacing.xs }, children: [showLabel ? _jsx(FieldLabel, { children: label }) : null, _jsx(View, { ref: tilesRef, accessibilityLabel: label, accessibilityRole: groupRole, onLayout: event => onWidthLayout(event.nativeEvent.layout.width), style: { gap: recipe.gap }, children: rows.map(row => _jsx(View, { style: { flexDirection: "row", justifyContent: "space-between", gap: askedColumns === undefined ? recipe.gap : 0 }, children: renderRow(row) }, row[0].id)) })] });
 }
 //# sourceMappingURL=image-choice.js.map

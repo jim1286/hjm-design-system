@@ -1,7 +1,7 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { resolveEntryFocus } from "@hjmds/design-contracts/screen-patterns";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { TextInput } from "react-native";
+import { Platform, TextInput } from "react-native";
 /**
  * Nearest screen/overlay scope that chooses the field focused on entry (rules: screen-patterns `resolveEntryFocus`).
  * Fields register by context rather than the scope searching the host tree, which Native cannot query; a scope with
@@ -136,6 +136,16 @@ export function useInitialFocusScope({ mode, active: ownActive = true, layer: ow
 export function InitialFocusProvider({ scope, children }) {
     return _jsx(EntryFocusEnabledContext.Provider, { value: scope.enabled, children: _jsx(OverlayLayerContext.Provider, { value: scope.layer, children: _jsx(ScopeActiveContext.Provider, { value: scope.active, children: _jsx(InitialFocusContext.Provider, { value: scope.registry, children: children }) }) }) });
 }
+/**
+ * A pushed screen's fields exist before Android attaches them to the window; asked then, the field takes focus and the
+ * system drops the keyboard request ("view is not served"; Choose Window, 2027-01-02: 1 opening in 8, more on a slow
+ * transition). The host's own `autoFocus` asks again as the view attaches, and does nothing once it is attached.
+ */
+function focusOnEntry(field) {
+    if (Platform.OS === "android")
+        field?.setNativeProps({ autoFocus: true });
+    field?.focus();
+}
 /** Registers a text field with the nearest scope. `preference` is the field's public `initialFocusTarget`. */
 export function useInitialFocusTarget(input, preference, focusable) {
     const registry = useContext(InitialFocusContext);
@@ -149,7 +159,7 @@ export function useInitialFocusTarget(input, preference, focusable) {
         // Only the first registration of this field instance counts as "appeared"; a later `preference` change does not.
         const mounted = order.current === null;
         order.current ??= registry.nextOrder();
-        return registry.register({ order: order.current, preference, focusable: () => focusableRef.current(), focus: () => input.current?.focus() }, mounted);
+        return registry.register({ order: order.current, preference, focusable: () => focusableRef.current(), focus: () => focusOnEntry(input.current) }, mounted);
     }, [registry, preference, input]);
 }
 /** Page footer inputs are bottom-anchored, so entry must not open their keyboard (2026-10-18 user request).

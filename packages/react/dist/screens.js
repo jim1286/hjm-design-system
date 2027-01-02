@@ -305,7 +305,7 @@ export function ChatMessage({ direction, author, timestamp, timestampPresentatio
  * The live role wraps only the copy: an alert around the retry action announced the button too (2026-10-17).
  */
 function ScreenStateCopy({ state }) {
-    return _jsx("div", { role: state.kind === "error" ? "alert" : "status", style: { textAlign: "center" }, children: _jsxs(Stack, { gap: "xs", align: "center", children: [_jsx(Text, { as: "p", variant: resolveScreenContentState(state).titleVariant, children: state.title }), state.description ? _jsx(Text, { as: "p", tone: "muted", children: state.description }) : null] }) });
+    return _jsx("div", { role: state.kind === "error" ? "alert" : "status", style: { textAlign: "center" }, children: _jsxs(Stack, { gap: "xs", align: "center", children: [_jsx(Text, { as: "p", variant: resolveScreenContentState(state).titleVariant, emphasis: "strong", children: state.title }), state.description ? _jsx(Text, { as: "p", tone: "muted", children: state.description }) : null] }) });
 }
 export function CompositionLayout({ title, titleSize = "default", headingLevel = 3, description, badge, leading, actions, notice, children, footer, aside, footerAside, state = { kind: "ready" }, stateAction, stateHeight = "fit", loadingIndicator, loadingPlaceholder, layoutStyle }) {
     const resolved = resolveScreenContentState(state);

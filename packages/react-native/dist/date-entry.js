@@ -11,7 +11,7 @@ export function DateEntry(props) {
     const resolved = resolveDateEntryControl(props);
     const current = useRef(props);
     current.current = props;
-    return _jsx(FieldGroup, { layout: "inline", layoutStyle: props.layoutStyle, descriptor: { label: props.labels.label, disabled: props.disabled ?? false,
+    return _jsx(FieldGroup, { layout: "inline", inlineParts: "text", layoutStyle: props.layoutStyle, descriptor: { label: props.labels.label, disabled: props.disabled ?? false,
             ...(props.description ? { description: props.description } : {}),
             ...(resolved.error ? { error: { message: resolved.error, fieldIds: resolved.fields.filter(field => field.invalid).map(field => field.part) } } : {}),
             fields: resolved.fields.map(field => ({ id: field.part, label: props.labels[field.part] })) }, renderField: ({ id, controlProps, guardChange }) => {

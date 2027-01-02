@@ -306,7 +306,7 @@ export const NumberField = forwardRef(function NumberField({ label, min, max, st
             if (pendingCaret !== null)
                 setPendingCaret(null);
             onSelectionChange?.(event);
-        }, ...(pendingCaret === null ? {} : { selection: { start: pendingCaret, end: pendingCaret } }), placeholderTextColor: colors.textWeak, value: shown }));
+        }, ...(pendingCaret === null ? {} : { selection: { start: pendingCaret, end: pendingCaret } }), placeholderTextColor: colors.textSub, value: shown }));
     return (_jsxs(View, { ref: fieldFrameRef, collapsable: false, style: [{ gap: numberFieldRecipe.support.gap }, layoutStyle], children: [steppers ? _jsx(NativeText, { ...scaledText([
                     tokens.typography[numberFieldRecipe.support.label.textVariant],
                     {

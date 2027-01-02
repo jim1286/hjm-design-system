@@ -6,6 +6,7 @@ import { Button } from "./actions.js";
 import { assertNoRemovedStyleProps } from "./internal/diagnostics.js";
 import { ScreenFooterContext, resolveScreenBottomPadding } from "./internal/screen-footer.js";
 import { ContentBelowContext, ScrollEdgeFade } from "./internal/scroll-edge-fade.js";
+import { ScreenBodyInsetContext } from "./internal/screen-body-inset.js";
 import { Text } from "./primitives.js";
 import { useHjmNativeTheme } from "./provider.js";
 function BottomCTAButton({ action, fallbackTone }) {
@@ -30,6 +31,8 @@ export function BottomCTA({ primaryAction, secondaryAction, description, topAcce
     const screenFooter = useContext(ScreenFooterContext);
     // A ScreenLayout with contentInset="none" leaves the bar to BottomCTA but still knows what its body holds.
     const screenContentBelow = useContext(ContentBelowContext);
+    // A padded ScreenLayout body already holds the gutter; a second one pushed the actions off the content edge (2027-01-02).
+    const bodyInset = useContext(ScreenBodyInsetContext);
     const stackActions = environment.textScale >= 1.6;
     const renderedSecondary = secondaryAction === undefined || secondaryAction === null
         ? null
@@ -47,7 +50,7 @@ export function BottomCTA({ primaryAction, secondaryAction, description, topAcce
                 gap: bottomCtaRecipe.gap,
                 minHeight: bottomCtaRecipe.minHeight + safeAreaBottom,
                 paddingBottom: resolveScreenBottomPadding(bottomCtaRecipe.paddingBottom, safeAreaBottom, false),
-                paddingHorizontal: bottomCtaRecipe.paddingHorizontal,
+                paddingHorizontal: Math.max(0, bottomCtaRecipe.paddingHorizontal - bodyInset),
                 paddingTop: bottomCtaRecipe.paddingTop,
             },
             layoutStyle,

@@ -136,8 +136,30 @@ function useTitleAway(enabled) {
     const [offset] = useState(() => new Animated.Value(0));
     const [gone, setGone] = useState(false);
     const { distance, rise } = screenHeaderRecipe.titleAway;
-    const onOffset = useCallback((y) => { if (!enabled)
-        return; offset.setValue(y); setGone(y >= distance); }, [distance, enabled, offset]);
+    // A body that stops partway, or has too little to scroll, left the title half faded like a disabled word (2027-01-02
+    // Choose Window QA). At rest it goes to the nearer end and stays there until the scroll leaves the fading stretch.
+    const rest = useRef(null), rested = useRef(null);
+    const stopWaiting = () => { if (rest.current !== null)
+        clearTimeout(rest.current); rest.current = null; };
+    useEffect(() => stopWaiting, []);
+    const onOffset = useCallback((y) => {
+        if (!enabled)
+            return;
+        stopWaiting();
+        const between = y > 0 && y < distance;
+        if (between && rested.current !== null)
+            return;
+        rested.current = null;
+        offset.setValue(y);
+        setGone(y >= distance);
+        if (between)
+            rest.current = setTimeout(() => {
+                const end = y < distance / 2 ? 0 : distance;
+                rested.current = end;
+                setGone(end === distance);
+                Animated.timing(offset, { toValue: end, duration: environment.reducedMotion ? 0 : motion.fast, useNativeDriver: false }).start();
+            }, 120);
+    }, [distance, enabled, environment.reducedMotion, offset]);
     const [leaving] = useState(() => ({
         opacity: offset.interpolate({ inputRange: [0, distance], outputRange: [1, 0], extrapolate: "clamp" }),
         translateY: offset.interpolate({ inputRange: [0, distance], outputRange: [0, -rise], extrapolate: "clamp" }),
@@ -700,7 +722,7 @@ function ScreenStateCopy({ state }) {
         lastSpoken.current = spoken;
         AccessibilityInfo.announceForAccessibilityWithOptions(spoken, { queue: announcement === "polite" });
     }, [announcement, hidden, spoken]);
-    return _jsxs(View, { accessibilityRole: state.kind === "error" ? "alert" : "text", accessibilityLiveRegion: announcement, style: { alignItems: "center", gap: screenPatternRecipe.stateCopyGap }, children: [_jsx(Text, { variant: titleVariant, align: "center", children: state.title }), state.description ? _jsx(Text, { tone: "muted", align: "center", children: state.description }) : null] });
+    return _jsxs(View, { accessibilityRole: state.kind === "error" ? "alert" : "text", accessibilityLiveRegion: announcement, style: { alignItems: "center", gap: screenPatternRecipe.stateCopyGap }, children: [_jsx(Text, { variant: titleVariant, emphasis: "strong", align: "center", children: state.title }), state.description ? _jsx(Text, { tone: "muted", align: "center", children: state.description }) : null] });
 }
 /** Busy name of a loading region, from the state's own copy. */
 const loadingLabel = (state) => "title" in state ? [state.title, "description" in state ? state.description : undefined].filter(Boolean).join(". ") : undefined;

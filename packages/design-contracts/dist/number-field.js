@@ -390,7 +390,7 @@ export const numberFieldRecipe = {
         medium: {
             minHeight: fieldFrameContract.minHeight,
             paddingHorizontal: spacing.xxs,
-            textVariant: "body",
+            textVariant: "bodyLarge",
             stepperDiameter: control.minTouchTarget,
         },
         large: {

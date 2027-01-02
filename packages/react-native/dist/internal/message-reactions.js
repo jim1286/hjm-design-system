@@ -1,5 +1,5 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { createContext, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { createContext, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Keyboard, Pressable, ScrollView, StyleSheet, View, findNodeHandle, useWindowDimensions } from "react-native";
 import { control, glyph, resolveScrim } from "@hjmds/design-contracts/foundations";
 import { chatMessageRecipe, holdMenuRecipe, screenPatternRecipe } from "@hjmds/design-contracts/screen-patterns";
@@ -12,6 +12,7 @@ import { RaisedSurfaceContext } from "./raised-surface.js";
 import { ChevronGlyph, LucideGlyph } from "./lucide-glyph.js";
 import { FixedGlyph } from "./fixed-glyph.js";
 import { WindowModal } from "./overlay-containment.js";
+import { MessageHoldContext } from "./slot-contexts.js";
 import { steadySize } from "./use-measure-before-paint.js";
 import { useOverlayGate } from "./overlay-gate.js";
 import { Text } from "../primitives.js";
@@ -175,6 +176,10 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
     // Opened from the summary, the menu still anchors on the pressed bubble so the preview stays in place.
     useImperativeHandle(menuRef, () => ({ open: () => { if (!picker.disabled)
             openAt(height / 2); } }), [picker.disabled, height, windowWidth]);
+    // One object for the life of the message, so opening or measuring the menu does not draw its card again.
+    const openLatest = useRef(openAt);
+    useEffect(() => { openLatest.current = openAt; });
+    const hold = useMemo(() => picker.disabled ? null : { open: (pageY) => openLatest.current(pageY) }, [picker.disabled]);
     const lastTap = useRef(0);
     const onTap = (time) => {
         const second = time - lastTap.current <= chatMessageRecipe.doubleTapMs;
@@ -189,7 +194,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
                     replyAction.onPress();
             }
             else if (!picker.disabled)
-                openAt(height / 2); }, children: children }) });
+                openAt(height / 2); }, children: _jsx(MessageHoldContext.Provider, { value: hold, children: children }) }) });
     return _jsxs(_Fragment, { children: [attachment === undefined ? target : _jsxs(View, { style: { flexShrink: 1, alignItems: align === "end" ? "flex-end" : "flex-start", ...lifted }, children: [target, attachment] }), interactiveContent && !mediaHold ? _jsx(IconButton, { label: picker.label, tone: "ghost", size: "small", disabled: picker.disabled ?? false, onPress: () => openAt(height / 2), accessibilityActions: replyAction && !replyAction.disabled ? [{ name: "reply", label: replyAction.label }] : [], onAccessibilityAction: event => { if (event.nativeEvent.actionName === "reply" && replyAction && !replyAction.disabled)
                     replyAction.onPress(); }, children: _jsx(LucideGlyph, { icon: EllipsisVertical, size: glyph.sm, color: resolveIconButtonPresentation("ghost", palette).content }) }) : null, _jsx(WindowModal, { visible: open, transparent: true, statusBarTranslucent: true, animationType: environment.reducedMotion ? "none" : "fade", onRequestClose: close, onDismiss: () => { restore(); runQueuedAction(); }, onShow: () => { if (open) {
                     setPresented(true);

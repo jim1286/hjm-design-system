@@ -102,15 +102,24 @@ export function SelectionActionBar(props) {
     const action = useCompositionAction(props.disabled);
     assertDistinctIds(props.actions);
     snapshotSelection(props.selectedIds);
+    const hasSelection = props.selectedIds.length > 0 || action.pending;
+    const bar = useRef(null);
+    const focusInside = useRef(false);
+    // The buttons that empty the selection leave with it; with `recovery` the bar stays, so the keyboard moves to what is left.
+    useLayoutEffect(() => {
+        if (!hasSelection && focusInside.current && !bar.current?.contains(document.activeElement))
+            bar.current?.querySelector("button")?.focus();
+    }, [hasSelection]);
     if (!props.selectedIds.length && !props.recovery && !action.pending && !action.failed)
         return null;
-    return _jsx("div", { role: "group", "aria-label": props.selectionLabel(props.selectedIds.length), children: _jsxs(Stack, { gap: "sm", children: [_jsx(Text, { role: "status", children: props.selectionLabel(props.selectedIds.length) }), _jsxs(Stack, { axis: "inline", gap: "xs", wrap: true, children: [props.actions.map(item => _jsx(Button, { tone: item.destructive ? "danger" : "secondary", loading: action.active === `action:${item.id}`, disabled: props.disabled === true || (action.pending && action.active !== `action:${item.id}`), "aria-disabled": !props.selectedIds.length, onClick: () => {
+    return _jsx("div", { ref: bar, role: "group", "aria-label": props.selectionLabel(props.selectedIds.length), onFocus: () => { focusInside.current = true; }, onBlur: event => { if (event.relatedTarget)
+            focusInside.current = false; }, children: _jsxs(Stack, { gap: "sm", children: [_jsx(Text, { role: "status", children: hasSelection ? props.selectionLabel(props.selectedIds.length) : null }), _jsxs(ActionRow, { capped: true, children: [hasSelection ? _jsx(Button, { tone: "secondary", disabled: props.disabled === true || action.pending, "aria-disabled": !props.selectedIds.length, onClick: props.onClear, children: props.clearLabel }) : null, hasSelection ? props.actions.map((item, index) => _jsx(Button, { tone: item.destructive ? "danger" : index === 0 ? "primary" : "secondary", loading: action.active === `action:${item.id}`, disabled: props.disabled === true || (action.pending && action.active !== `action:${item.id}`), "aria-disabled": !props.selectedIds.length, onClick: () => {
                                 if (props.disabled)
                                     return;
                                 const scope = snapshotSelection(props.selectedIds);
                                 if (scope.length)
                                     void action.run(`action:${item.id}`, () => props.onAction(item.id, scope));
-                            }, children: item.label }, item.id)), _jsx(Button, { tone: "ghost", disabled: props.disabled === true || action.pending, "aria-disabled": !props.selectedIds.length, onClick: props.onClear, children: props.clearLabel }), props.recovery ? _jsx(Button, { tone: "ghost", loading: action.active === "undo", disabled: props.disabled === true || (action.pending && action.active !== "undo"), onClick: () => {
+                            }, children: item.label }, item.id)) : null, props.recovery ? _jsx(Button, { tone: "secondary", loading: action.active === "undo", disabled: props.disabled === true || (action.pending && action.active !== "undo"), onClick: () => {
                                 if (!props.disabled)
                                     void action.run("undo", () => props.recovery.onUndo());
                             }, children: props.recovery.label }) : null] }), action.failed ? _jsx(ErrorMessage, { children: props.errorLabel }) : null] }) });

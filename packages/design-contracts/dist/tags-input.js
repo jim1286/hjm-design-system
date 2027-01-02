@@ -98,7 +98,7 @@ export const tagsInputRecipe = {
         },
         color: semanticColors.content.secondary,
     },
-    input: { placeholder: semanticColors.content.secondary },
+    input: { placeholder: semanticColors.content.tertiary },
     selectedTagOutline: semanticColors.border.focus,
     states: { focus: focusIndicatorContract },
 };

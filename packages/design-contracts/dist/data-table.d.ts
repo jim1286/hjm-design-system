@@ -459,6 +459,7 @@ export declare function resolveMatrix<Key extends string>(ids: readonly Key[], g
 export type ComparisonRow = Readonly<{
     id: string;
     label: string;
+    /** Both null with `display` set: the numbers are shown without a bar or a winner (neither side is better). */
     values: readonly [number | null, number | null];
     /** Display strings; defaults to String(value). */
     display?: readonly [string, string];

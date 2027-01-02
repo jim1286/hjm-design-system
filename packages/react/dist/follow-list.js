@@ -8,6 +8,8 @@ import { ListRow } from "./display.js";
 import { Avatar, List } from "./advanced-display.js";
 import { Stack, Text } from "./layout.js";
 import { Button } from "./actions.js";
+import { Search } from "lucide";
+import { LucideGlyph } from "./internal/lucide-glyph.js";
 import { useCompositionAction } from "./internal/use-composition-action.js";
 /** Products own queries, pagination, permissions and mutations. HJM owns the two-tab people layout. */
 export function FollowListScreen({ tab, labels, people, query, onTabChange, onQueryChange, onOpenProfile, onFollowChange, state, notice, toolbar, searchVisible = true, density = "comfortable", renderPeople, ...screen }) {
@@ -15,7 +17,7 @@ export function FollowListScreen({ tab, labels, people, query, onTabChange, onQu
     const contentState = (state?.kind ?? "ready") === "ready" && people.length === 0
         ? { kind: "empty", title: labels.empty } : state;
     const renderPerson = (person) => _jsx(FollowPersonRow, { person: person, labels: labels, density: density, onOpenProfile: onOpenProfile, onFollowChange: onFollowChange }, person.id);
-    return _jsx(ScreenLayout, { ...screen, initialFocus: screen.initialFocus ?? "none", contentInset: "default", ...(contentState ? { state: contentState } : {}), notice: _jsxs(Stack, { gap: "sm", children: [_jsx(Tabs, { id: tabsId, label: labels.tabs, value: tab, onValueChange: value => onTabChange(value), items: [{ id: "followers", label: labels.followers }, { id: "following", label: labels.following }], layout: "fitted", appearance: "standard", indicator: "underline", panelMode: "dynamic", renderPanels: false }), _jsxs(Stack, { gap: "xs", children: [toolbar, searchVisible && _jsx(SearchField, { "aria-label": labels.search, placeholder: labels.search, clearLabel: labels.clearSearch, value: query, onValueChange: onQueryChange })] }), notice] }), children: _jsx(TabPanel, { className: "hjm-follow-list__panel", tabsId: tabsId, activeValue: tab, mode: "dynamic", children: renderPeople ? renderPeople(people, renderPerson) : _jsx(List, { label: labels[tab], separator: "none", appearance: "plain", children: people.map(renderPerson) }) }) });
+    return _jsx(ScreenLayout, { ...screen, initialFocus: screen.initialFocus ?? "none", contentInset: "default", ...(contentState ? { state: contentState } : {}), notice: _jsxs(Stack, { gap: "sm", children: [_jsx(Tabs, { id: tabsId, label: labels.tabs, value: tab, onValueChange: value => onTabChange(value), items: [{ id: "followers", label: labels.followers }, { id: "following", label: labels.following }], layout: "fitted", appearance: "standard", indicator: "underline", panelMode: "dynamic", renderPanels: false }), _jsxs(Stack, { gap: "xs", children: [toolbar, searchVisible && _jsx(SearchField, { renderSearchIcon: ({ size }) => _jsx(LucideGlyph, { node: Search, size: size }), "aria-label": labels.search, placeholder: labels.search, clearLabel: labels.clearSearch, value: query, onValueChange: onQueryChange })] }), notice] }), children: _jsx(TabPanel, { className: "hjm-follow-list__panel", tabsId: tabsId, activeValue: tab, mode: "dynamic", children: renderPeople ? renderPeople(people, renderPerson) : _jsx(List, { label: labels[tab], separator: "none", appearance: "plain", children: people.map(renderPerson) }) }) });
 }
 function FollowPersonRow({ person, labels, density, onOpenProfile, onFollowChange }) {
     const compact = density === "compact";

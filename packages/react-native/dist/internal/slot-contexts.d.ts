@@ -37,6 +37,13 @@ export declare const DangerActionContext: import("react").Context<boolean>;
 export declare const FieldErrorRevealContext: import("react").Context<((line: unknown) => void) | null>;
 /** Lets a page's status tell its media album frame that the page is not an image yet. */
 export declare const MediaAlbumPageContext: import("react").Context<((shown: boolean) => void) | null>;
+/**
+ * Opens the menu of the message around it. A Card that opens something takes the whole touch, so the bubble never saw a
+ * hold that started on the card and the card opened instead of the menu (2027-01-02 Yajalal chat QA).
+ */
+export declare const MessageHoldContext: import("react").Context<Readonly<{
+    open: (pageY: number) => void;
+}> | null>;
 /** The hero follows the auth layout's density and arrangement without the product passing them twice (same as Web). */
 export declare const AuthScreenHeroContext: import("react").Context<Readonly<{
     density?: AuthScreenDensity;

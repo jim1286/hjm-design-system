@@ -1,5 +1,38 @@
 # @hjmds/react
 
+## 2.13.1
+
+### Patch Changes
+
+- 5e52e92: ComparisonTable: a row whose two values are both null shows its numbers without the empty bar tracks.
+- e070618: Consistency pass over 22 parts.
+
+  - Fields: every placeholder is one step lighter than a value and still readable (Combobox and NumberField were too faint); DateRangePicker's two boxes use the type and height of other labelled fields; NumberField's value is 16; FilePicker, ImageChoiceGroup, Rating and ColorPicker use the one field label.
+  - Edges: Accordion's title and mark, and the edge buttons of SwipeActions, DrawingEditor, CollectionRail and ExpandableSearch, line up with the content edge.
+  - Notifications: `notificationRowRecipe.paddingInline` is 28 (was 24), so the unread dot stands on the 16 content edge; lists of NotificationItem that read the recipe follow.
+  - NotificationItem's unread dot no longer touches the sentence; VoiceNote shows its position once; Timeline opens with the same mark as Accordion; CodeBlock's header gap is halved; compact Steps drops its grey; a ChatRoomMembers role is 14; FieldGroup's description is muted.
+
+- 9afffd1: Consistency pass over screens.
+
+  - An empty screen's title is as strong as the error and sign-in titles.
+  - EditorScreen, ModerationScreen, MediaSelectionScreen, OnboardingScreen and PermissionScreen draw their bottom buttons at BottomCTA's height (56, was 44). ModerationForm inside a host keeps 44.
+  - PermissionScreen asks for permission only once its content is ready; loading and failed states keep their own retry and the skip action.
+  - BottomCTA inside a padded ScreenLayout body lines up with the content instead of adding a second gutter.
+  - OnboardingScreen (Native) keeps the description next to its title.
+  - FollowListScreen's search field carries a search icon.
+  - SearchScreen shows "clear all" once when filters leave no results.
+  - ListDetailScreen's "load more" looks like LoadMore.
+
+- 802bcf3: Consistency pass over compositions.
+
+  - PricingChoice no longer repeats the chosen price under the options.
+  - DateEntry keeps year, month and day on one phone row; FieldGroup takes `inlineParts="text"` for parts without stepper buttons, and its help text matches TextField's.
+  - SelectionActionBar: equal-width buttons, clear before the action, and nothing but recovery once the selection is empty (on Web the keyboard moves to it).
+  - SortableCollection's move buttons stand side by side, so a row is one control high.
+  - CollectionRail draws no previous/next buttons for an empty list.
+  - TargetSummary takes an optional `unit`, drawn smaller than the number.
+  - ImportFieldMapping's title is larger than its values; DocumentResource's file name uses the card title type.
+
 ## 2.13.0
 
 ### Minor Changes

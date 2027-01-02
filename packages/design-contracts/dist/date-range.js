@@ -1,4 +1,5 @@
 import { assertIsoCalendarDate, calendarRecipe, readCalendarDate } from "./calendar.js";
+import { fieldRecipe } from "./base-recipes.js";
 import { semanticColors } from "./semantic-colors.js";
 import { accentTint } from "./colors.js";
 import { themeColor } from "./color-references.js";
@@ -184,18 +185,19 @@ export const dateRangeRecipe = {
     summary: {
         gap: spacing.xs,
         field: {
-            paddingVertical: spacing.xs,
-            paddingHorizontal: spacing.sm,
+            // 라벨이 칸 안에 있는 다른 입력과 같은 크기(2027-01-02).
+            paddingVertical: fieldRecipe.inside.paddingVertical,
+            paddingHorizontal: fieldRecipe.inside.paddingHorizontal,
             radius: "md",
-            gap: spacing.xxs,
+            gap: 0,
             // 회색 면 대신 가는 테두리로 두 칸을 나눈다(2026-12-08 사용자 지시: 회색 채움을 배경으로 쓰지 않는다).
             border: semanticColors.border.default,
             borderWidth: stroke.default,
             activeBorder: semanticColors.action.brand.background,
             activeBorderWidth: stroke.strong,
         },
-        label: { textVariant: "label", color: semanticColors.content.secondary },
-        value: { textVariant: "body", color: semanticColors.content.primary, placeholderColor: semanticColors.content.tertiary },
+        label: { textVariant: "caption", color: semanticColors.content.secondary },
+        value: { textVariant: "bodyLarge", color: semanticColors.content.primary, placeholderColor: semanticColors.content.tertiary },
     },
     // 프리셋 칩 줄(Chip 단일 선택, 작은 크기). 요약 아래·달력 위에서 줄바꿈한다.
     presets: {
