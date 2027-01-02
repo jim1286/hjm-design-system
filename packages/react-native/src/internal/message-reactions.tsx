@@ -1,5 +1,5 @@
 import type { ComponentRef } from "react";
-import { createContext, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { createContext, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { AccessibilityInfo, Keyboard, Pressable, ScrollView, StyleSheet, View, findNodeHandle, useWindowDimensions, type GestureResponderEvent, type ViewStyle } from "react-native";
 import { control, glyph, resolveScrim } from "@hjmds/design-contracts/foundations";
 import { chatMessageRecipe, holdMenuRecipe, screenPatternRecipe, type ChatReactionSummaryItem } from "@hjmds/design-contracts/screen-patterns";
@@ -12,6 +12,7 @@ import { RaisedSurfaceContext } from "./raised-surface.js";
 import { ChevronGlyph, LucideGlyph } from "./lucide-glyph.js";
 import { FixedGlyph } from "./fixed-glyph.js";
 import { WindowModal } from "./overlay-containment.js";
+import { MessageHoldContext } from "./slot-contexts.js";
 import { steadySize } from "./use-measure-before-paint.js";
 import { useOverlayGate } from "./overlay-gate.js";
 import { Text } from "../primitives.js";
@@ -177,6 +178,10 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
   };
   // Opened from the summary, the menu still anchors on the pressed bubble so the preview stays in place.
   useImperativeHandle(menuRef, () => ({ open: () => { if (!picker.disabled) openAt(height / 2); } }), [picker.disabled, height, windowWidth]);
+  // One object for the life of the message, so opening or measuring the menu does not draw its card again.
+  const openLatest = useRef(openAt);
+  useEffect(() => { openLatest.current = openAt; });
+  const hold = useMemo(() => picker.disabled ? null : { open: (pageY: number) => openLatest.current(pageY) }, [picker.disabled]);
   const lastTap = useRef(0);
   const onTap = (time: number) => {
     const second = time - lastTap.current <= chatMessageRecipe.doubleTapMs;
@@ -203,7 +208,7 @@ export function MessageReactions({ children, closeLabel, replyAction, menuAction
       onLongPress={event => openAt(event.nativeEvent.pageY)}
       {...(doubleTapValue === undefined ? {} : { onPress: (event: GestureResponderEvent) => onTap(event.nativeEvent.timestamp) })}
       accessibilityActions={[{ name: "activate", label: picker.label }, ...(replyAction && !replyAction.disabled ? [{name:"reply",label:replyAction.label}] : [])]}
-      onAccessibilityAction={event => { if(event.nativeEvent.actionName === "reply") { if(replyAction && !replyAction.disabled) replyAction.onPress(); } else if (!picker.disabled) openAt(height / 2); }}>{children}</Pressable>
+      onAccessibilityAction={event => { if(event.nativeEvent.actionName === "reply") { if(replyAction && !replyAction.disabled) replyAction.onPress(); } else if (!picker.disabled) openAt(height / 2); }}><MessageHoldContext.Provider value={hold}>{children}</MessageHoldContext.Provider></Pressable>
   </>;
   return <>
     {/* As wide as the wider of the two, so a long row of reactions on a one-letter message stays inside the screen. */}

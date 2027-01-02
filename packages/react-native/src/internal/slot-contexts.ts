@@ -36,6 +36,12 @@ export const FieldErrorRevealContext = createContext<((line: unknown) => void) |
 /** Lets a page's status tell its media album frame that the page is not an image yet. */
 export const MediaAlbumPageContext = createContext<((shown: boolean) => void) | null>(null);
 
+/**
+ * Opens the menu of the message around it. A Card that opens something takes the whole touch, so the bubble never saw a
+ * hold that started on the card and the card opened instead of the menu (2027-01-02 Yajalal chat QA).
+ */
+export const MessageHoldContext = createContext<Readonly<{ open: (pageY: number) => void }> | null>(null);
+
 /** The hero follows the auth layout's density and arrangement without the product passing them twice (same as Web). */
 export const AuthScreenHeroContext = createContext<Readonly<{ density?: AuthScreenDensity; arrangement?: AuthScreenArrangement }>>({});
 

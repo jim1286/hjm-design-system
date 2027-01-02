@@ -1,11 +1,11 @@
-import { notificationRowRecipe } from "@hjmds/design-contracts/screen-patterns";
+import { notificationRowRecipe, screenPatternRecipe } from "@hjmds/design-contracts/screen-patterns";
 import { AvatarMaxSizeContext, AvatarSlotContext, PortraitSizeContext } from "./internal/avatar-slot.js";
 import { IdentityAction } from "./internal/identity-action.js";
 import { ChosenMark } from "./internal/chosen-mark.js";
 import { FilledSlotContext } from "./internal/filled-slot.js";
 import { resolveNativeCardLift } from "./internal/card-lift.js";
 import { PressableSurface, resolvePressTarget, type PressMotion } from "./internal/pressable-surface.js";
-import { ListItemLeadingContext, ListItemMotionContext, type ListItemMotion } from "./internal/slot-contexts.js";
+import { ListItemLeadingContext, ListItemMotionContext, MessageHoldContext, type ListItemMotion } from "./internal/slot-contexts.js";
 import { FrameContentContext, noFrameEdges, resolveFrameContent, resolveFrameEdges, RowFrameEdgesContext, SurfaceFrameContext, type FrameEdges } from "./internal/surface-frame.js";
 import { DisclosureMark, DisclosurePanel } from "./internal/disclosure.js";
 import { HeldPictureContext } from "./internal/held-picture.js";
@@ -464,6 +464,7 @@ export function Card({
   // Whole-card open plus separate commands (2026-10-18 unairplane journey card: open + delete); see `onActivate`.
   const split = onActivate !== undefined && Boolean(actions || headerActions || leadingAction);
   const activate = () => { if (!disabled) onActivate?.(); };
+  const hold = useMessageHold();
   const activationA11y = {
     accessibilityRole: "button" as const,
     accessibilityLabel,
@@ -588,8 +589,14 @@ export function Card({
   // Keep Surface's material/clip inside one native action host. App-owned wrappers
   // previously had to reinvent disabled/selected naming and press feedback.
   return <PressableSurface {...activationA11y} press={resolvePressTarget(pressMotion, "surface")} scrollAware
-    disabled={disabled} onPress={activate} layoutStyle={layoutStyle}
+    disabled={disabled} onPress={activate} {...hold} layoutStyle={layoutStyle}
     style={({ pressed }) => [minimumTargetStyle, { opacity: feedbackOpacity(pressed) }, fillsSlot ? { flexGrow: 1 } : null]}>{frame}</PressableSurface>;
+}
+
+/** Inside a message with a menu, holding a card that opens something brings up that menu, like holding the bubble. */
+function useMessageHold(): Pick<PressableProps, "onLongPress" | "delayLongPress"> {
+  const message = useContext(MessageHoldContext);
+  return message ? { delayLongPress: screenPatternRecipe.reactionHoldMs, onLongPress: event => message.open(event.nativeEvent.pageY) } : {};
 }
 
 /** Media and body as the card's own target when actions sit beside it; otherwise a transparent passthrough. */
@@ -601,9 +608,10 @@ function CardActivationRegion({ split, activation, disabled, onPress, feedbackOp
   feedbackOpacity: (pressed: boolean) => number;
   children: ReactNode;
 }>) {
+  const hold = useMessageHold();
   if (!split) return <>{children}</>;
   // Part of a card: shrinking it alone would pull it off the card's edge and away from the actions beside it.
-  return <PressableSurface press="none" scrollAware {...activation} disabled={disabled} onPress={onPress}
+  return <PressableSurface press="none" scrollAware {...activation} disabled={disabled} onPress={onPress} {...hold}
     style={({ pressed }) => [minimumTargetStyle, { flexGrow: 1, opacity: feedbackOpacity(pressed) }]}>{children}</PressableSurface>;
 }
 
