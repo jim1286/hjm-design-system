@@ -67,6 +67,7 @@ import { DrawingEditor } from '@hjmds/react/drawing-editor';
 | prop | 값 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | labels | `DrawingEditorLabels` | 필수 | 모든 도구·오류·닫기 확인 문구 |
+| getColorLabel | `(color: string) => string \| undefined` | — | 미게시. 빠른 색 줄과 추천 배경색을 화면 읽기가 읽을 이름. `#rrggbb` 소문자로 부른다. 없거나 `undefined`(직접 만든 색)면 HEX 코드를 읽는다 |
 | onSave | `(image: DrawingImage) => Promise<void>` | 필수 | 이미지 업로드 성공/실패를 제품이 확정 |
 | resolveErrorMessage | `(error: unknown) => string` | — | 미게시. `onSave`가 거절한 오류를 제품 문구로 바꾼다(Web·Native 같음). AlertDialog·Form과 같은 규칙으로, 없거나 빈 문구이거나 예외를 던지면 `labels.failed`를 보인다. 원래 오류 문장은 화면에 나오지 않는다. 그림을 이미지로 바꾸지 못한 실패는 `onSave`에 닿지 않았으므로 넘기지 않고 `labels.failed`를 보인다 |
 | onCancel | `() => void` | 필수 | 변경 취소 확인 후 나가기 |

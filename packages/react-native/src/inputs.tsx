@@ -550,6 +550,8 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
             keyboardAppearance={environment.theme}
             {...fieldCaretProps(colors)}
             {...keyboardDoneProps(theme.keyboardDoneLabel)}
+            // As in Text: iOS otherwise breaks Korean inside words, most visibly in a narrow field (2027-01-02 Spint QA).
+            lineBreakStrategyIOS="hangul-word"
             {...props}
             {...(count.maxLength === undefined ? {} : { maxLength: count.maxLength })}
             {...inputTextScaleProps}
@@ -602,8 +604,8 @@ const FieldRenderer = forwardRef<ComponentRef<typeof TextInput>, FieldRendererPr
     const entry = multiline && minVisibleLines !== undefined ? <View style={{ ...(inside ? { flexGrow: 1 } : { flex: 1 }), flexDirection: "row" }}>
             {/* iOS reports the constrained editor viewport as content height. Measure the same
                 text at its actual width without height constraints; this also preserves trailing newlines. */}
-            {/* Same face as the editor: another one breaks lines elsewhere and the height is wrong. */}
-            <NativeText {...resolveNativeTextScaleProps(textScaling, [{
+            {/* Same face and line breaking as the editor: another one breaks lines elsewhere and the height is wrong. */}
+            <NativeText lineBreakStrategyIOS="hangul-word" {...resolveNativeTextScaleProps(textScaling, [{
               ...(contentFontFamily ? { fontFamily: contentFontFamily } : { ...resolveNativeFontStyle(theme.tokens.fontFamily.ui), fontWeight: textStyle.fontWeight }), fontSize: textStyle.fontSize,
               lineHeight: textStyle.lineHeight,
               position: "absolute", left: 0, right: 0, opacity: 0,

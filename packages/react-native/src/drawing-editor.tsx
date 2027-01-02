@@ -33,7 +33,7 @@ const SIZE_PREVIEW_MS = drawingEditorRecipe.sizePreviewMs;
  * Tools, history, crop preview and failed-save draft preservation have one owner per renderer.
  * The product supplies localized labels, upload and navigation. Icons are per-file Lucide imports (the required
  * lucide-react-native peer, 2026-11-05); Metro does not tree-shake the package barrel. */
-export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, onDirtyChange, cropPreview = 'none', ground = 'paper', safeAreaBottom = 0, testID = 'drawing-editor' }: DrawingEditorProps) {
+export function DrawingEditor({ labels, getColorLabel, onSave, resolveErrorMessage, onCancel, onDirtyChange, cropPreview = 'none', ground = 'paper', safeAreaBottom = 0, testID = 'drawing-editor' }: DrawingEditorProps) {
   const { colors } = useHjmNativeTheme();
   const [history, dispatch] = useReducer(drawingReducer, emptyDrawing);
   const [draft, setDraft] = useState<DrawingStroke | null>(null);
@@ -76,6 +76,7 @@ export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, o
   // Pen and eraser share the slider value: the size shown is the size drawn (2026-10-25; a hidden 2× eraser confused people).
   const strokeWidth = brushWidth;
   const quickColors = drawingQuickColors(recent);
+  const colorLabel = (value: string) => getColorLabel?.(value) ?? value;
   const scale = canvas / 256;
   const point = (x: number, y: number): [number, number] => [
     Math.max(0, Math.min(256, x / scale)),
@@ -207,7 +208,7 @@ export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, o
         onValueChange={showSize} onValueChangeEnd={hideSize} disabled={busy} decrementLabel={`${labels.width} −`} incrementLabel={`${labels.width} +`} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
         <ColorSwatchPicker label={labels.penColor} labelVisibility="hidden" layout="scroll" layoutStyle={{ flex: 1 }}
-          colors={quickColors} value={tool === 'pen' && quickColors.includes(color) ? color : null} onValueChange={pickColor} disabled={busy} />
+          colors={quickColors} getColorLabel={colorLabel} value={tool === 'pen' && quickColors.includes(color) ? color : null} onValueChange={pickColor} disabled={busy} />
         <IconButton label={labels.moreColors} tone="secondary" disabled={busy} onPress={() => setColorOpen(true)}>{glyph('palette')}</IconButton>
       </View>
     </View>
@@ -217,7 +218,7 @@ export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, o
           opacity: labels.opacity, invalid: labels.invalidColor }} />
     </Sheet>
     <Sheet open={backgroundOpen} onOpenChange={setBackgroundOpen} title={labels.background} closeLabel={labels.close} scrollable>
-      <ColorPicker label={labels.background} value={background} onValueChange={setBackground} disabled={busy} presets={DRAWING_BACKGROUND_COLORS}
+      <ColorPicker label={labels.background} value={background} onValueChange={setBackground} disabled={busy} presets={DRAWING_BACKGROUND_COLORS} getPresetLabel={colorLabel}
         labels={{ hex: labels.hex, hue: labels.hue, saturation: labels.saturation, brightness: labels.brightness,
           opacity: labels.opacity, invalid: labels.invalidColor, presets: labels.backgroundPresets }} />
     </Sheet>

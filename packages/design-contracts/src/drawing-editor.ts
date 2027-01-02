@@ -89,6 +89,9 @@ export type DrawingEditorLabels = Readonly<{
 /** Upload, account identity and navigation stay in the product. Reject on failure to retain the drawing. */
 export type DrawingEditorProps = Readonly<{
   labels: DrawingEditorLabels;
+  /** Spoken name of a colour in the quick row and the background presets (`DRAWING_INK_COLORS`, `DRAWING_BACKGROUND_COLORS`).
+   * Called with a lower-case `#rrggbb`. Absent, or `undefined` for a colour the person mixed: its HEX code. */
+  getColorLabel?: (color: string) => string | undefined;
   onSave(image: DrawingImage): Promise<void>;
   /** Localized copy for a rejected `onSave`, as AlertDialog and Form take it. Absent, empty or throwing:
    * `labels.failed`, which a drawing that could not be exported shows too. */

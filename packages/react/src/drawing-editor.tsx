@@ -26,7 +26,7 @@ const SIZE_PREVIEW_MS = drawingEditorRecipe.sizePreviewMs;
 /** Shared paint editor extracted from Diairy and Spint (2026-10-27).
  * Tools, history, crop preview and failed-save draft preservation have one owner per renderer.
  * The product supplies localized labels, upload and navigation; SVG/lucide stay optional entry peers. */
-export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, onDirtyChange, cropPreview = 'none', ground = 'paper', testID = 'drawing-editor', layoutStyle }: DrawingEditorProps) {
+export function DrawingEditor({ labels, getColorLabel, onSave, resolveErrorMessage, onCancel, onDirtyChange, cropPreview = 'none', ground = 'paper', testID = 'drawing-editor', layoutStyle }: DrawingEditorProps) {
   const [history, dispatch] = useReducer(drawingReducer, emptyDrawing);
   const [draft, setDraft] = useState<DrawingStroke | null>(null);
   const strokes = draft ? [...history.present, draft] : history.present;
@@ -62,6 +62,7 @@ export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, o
   // Pen and eraser share the slider value: the size shown is the size drawn (2026-10-25; a hidden 2× eraser confused people).
   const strokeWidth = brushWidth;
   const quickColors = drawingQuickColors(recent);
+  const colorLabel = (value: string) => getColorLabel?.(value) ?? value;
   const point = (event: PointerEvent<SVGSVGElement>): [number, number] => {
     const rect = event.currentTarget.getBoundingClientRect();
     return [Math.max(0, Math.min(256, (event.clientX - rect.left) / rect.width * 256)), Math.max(0, Math.min(256, (event.clientY - rect.top) / rect.height * 256))];
@@ -171,7 +172,7 @@ export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, o
       <Slider label={labels.width} min={drawingEditorRecipe.brush.min} max={drawingEditorRecipe.brush.max} step={drawingEditorRecipe.brush.step} value={brushWidth} onValueChange={showSize} onValueChangeEnd={hideSize} disabled={busy} />
       <div style={{ display: 'flex', alignItems: 'center', gap: spacing.xs }}>
         <ColorSwatchPicker label={labels.penColor} labelVisibility="hidden" layout="scroll" layoutStyle={{ flex: 1, minWidth: 0 }}
-          colors={quickColors} value={tool === 'pen' && quickColors.includes(color) ? color : null} onValueChange={pickColor} disabled={busy} />
+          colors={quickColors} getColorLabel={colorLabel} value={tool === 'pen' && quickColors.includes(color) ? color : null} onValueChange={pickColor} disabled={busy} />
         <IconButton label={labels.moreColors} tone="secondary" disabled={busy} onClick={() => setColorOpen(true)}><Palette aria-hidden size={20} /></IconButton>
       </div>
     </Stack>
@@ -181,7 +182,7 @@ export function DrawingEditor({ labels, onSave, resolveErrorMessage, onCancel, o
           opacity: labels.opacity, invalid: labels.invalidColor }} />
     </Sheet>
     <Sheet open={backgroundOpen} onOpenChange={setBackgroundOpen} title={labels.background} closeLabel={labels.close}>
-      <ColorPicker label={labels.background} value={background} onValueChange={setBackground} disabled={busy} presets={DRAWING_BACKGROUND_COLORS}
+      <ColorPicker label={labels.background} value={background} onValueChange={setBackground} disabled={busy} presets={DRAWING_BACKGROUND_COLORS} getPresetLabel={colorLabel}
         labels={{ hex: labels.hex, hue: labels.hue, saturation: labels.saturation, brightness: labels.brightness,
           opacity: labels.opacity, invalid: labels.invalidColor, presets: labels.backgroundPresets }} />
     </Sheet>

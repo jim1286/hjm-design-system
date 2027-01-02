@@ -107,6 +107,7 @@ Native는 제품 프로필의 `tokens.fontFamily.ui`를 실제 텍스트/입력 
 | 배치 | `layoutStyle`(필드 전체), 바깥 틀 class는 `fieldClassName` | `layoutStyle`(필드 전체) |
 | `style` | `textarea`에 전달 | 타입에서 제외 |
 | 진행 표시 | 없음 | `busy` |
+| 한국어 줄바꿈 | 낱말을 지킨다(`word-break: keep-all`) | iOS는 `Text`처럼 낱말을 지킨다(`hangul-word`, 2027-01-02). Android는 낱말 중간에서 바뀔 수 있다([Text](text.md)) |
 | 라벨·문구 타입 | `ReactNode` | `string` |
 | import 경로 | `/forms` | `/inputs` |
 
