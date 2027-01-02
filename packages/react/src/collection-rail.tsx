@@ -154,7 +154,7 @@ export function CollectionRail<Item extends CollectionRailItem = CollectionRailI
         {items.length === 0 ? emptyContent : null}
       </div>
     </div>
-    {showNavigation && <div data-collection-rail-controls role="group" aria-label={labels.navigation}
+    {showNavigation && items.length > 0 && <div data-collection-rail-controls role="group" aria-label={labels.navigation}
       style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "var(--hjm-space-xs)", marginBlockStart: "var(--hjm-space-sm)" }}>
       {/* Tool actions: icon buttons named by the localized label, as Carousel (2026-10-17 review E9). */}
       <IconButton label={labels.previous} tone="ghost" aria-disabled={resolved.atStart} onClick={() => navigate("previous")}><Icon name="chevronStart" /></IconButton>

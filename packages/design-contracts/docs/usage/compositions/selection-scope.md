@@ -27,7 +27,6 @@
 | `Heading level="level3" semanticLevel={2}` | 질문형 제목 `t("share.scopeQuestion")` | [Heading](../components/heading.md) |
 | `Text` | 묶음 설명: 대표 1개 포함 전체 N개 | [Text](../components/text.md) |
 | `SegmentedControl` | 범위 선택: "대표만 · 1개" / "묶음 전체 · N개". 라벨에 개수를 넣는다 | [SegmentedControl](../components/segmented-control.md) |
-| `Text` | 선택 범위 요약(범위 이름 + 개수) | [Text](../components/text.md) |
 | `Button`(primary) | 적용. 라벨에 개수를 넣는다 `t("share.apply", { count })`. 진행 중은 `loading` | [Button](../components/button.md) |
 | `Text` 상태 | 적용 결과·안내·실패 | [Text](../components/text.md) |
 | `Container`·`Stack` | 바깥 틀, 바깥 `gap="md"`, 선택지 내부는 SegmentedControl recipe | [Container](../components/container.md), [Stack](../components/stack.md) |
@@ -44,7 +43,6 @@
 │ │          ↕ spacing.sm 12         │                              │
 │ │ [ 묶음 전체 · 3개       ]        │ secondary                    │
 │ └──────────────────────────────────┘       ↕ spacing.md 16        │
-│ 선택 범위: 대표 사진만 (1개)                                       │
 │ [ 1개 공유 대상으로 정하기 ]         ← 주 행동(primary), 개수 포함 │
 │ 결과·안내 (Web role=status, Native live region)                    │
 │ ░ 하단 안전 영역(화면 host 소유) ░                                 │
@@ -56,7 +54,6 @@
 | 바깥 틀 | Web: `Container size="reading"` → `Stack gap="md"`. Native: `ScrollView` → `Container` → `Stack gap="md"` | 화면 본문 스크롤. 안전 영역은 화면 host(SafeArea·navigation header)가 준다. 입력이 없어 키보드 처리는 없다. 적용 버튼을 하단에 고정하면 [BottomCTA](../components/bottom-cta.md)가 하단 안전 영역을 맡는다 | Native `ScrollView` 위아래 `spacing.md` 16, 좌우는 `Container` `gutter`(폭 600 미만 `compact` 16, 이상 `regular` 20). 최대 폭 `layout.readingMaxWidth` 720 |
 | 질문·설명 | `Heading` + `Text` | 맨 위 | 사이 `spacing.md` 16 |
 | 범위 선택 | `SegmentedControl` 단일 선택 | 설명 아래, 세로 묶음 | 각 `medium` 44(`control.buttonHeight`), 서로 `spacing.sm` 12 |
-| 범위 요약 | `Text` | 범위 선택 아래 | `spacing.md` 16 |
 | 주 행동 | `Button` 적용 | 요약 아래 | `medium` 44, `spacing.md` 16 |
 | 결과 | `Text` 상태 | 맨 아래 | `spacing.md` 16 |
 

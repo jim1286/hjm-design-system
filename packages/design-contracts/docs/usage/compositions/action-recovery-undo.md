@@ -24,7 +24,7 @@
 | 컴포넌트 | 역할 | 지침 |
 | --- | --- | --- |
 | `createActionSession` | 보관·복구 요청의 진행·실패 상태. 값은 "보관됨" 여부 | [계약](../../action-session.md) |
-| `Heading` | 묶음 제목(선택). 크기 `level3`(24), 문서 단계는 화면 구조에 맞춰 `semanticLevel` | [Heading](../components/heading.md) |
+| `Heading` | 묶음 제목(선택). 크기 `level5`(18), 문서 단계는 화면 구조에 맞춰 `semanticLevel` | [Heading](../components/heading.md) |
 | `Text` | 대상의 현재 위치(목록·보관함) | [Text](../components/text.md) |
 | `Button` 보관/실행 취소 | 같은 자리의 한 버튼, 라벨이 바뀜. pending 중 `loading` | [Button](../components/button.md) |
 | `Button` 다시 시도 | error일 때만 나타나는 보조 행동, `tone="secondary"` | [Button](../components/button.md) |
@@ -45,7 +45,7 @@ Toast의 `action`을 진입점으로 쓰면 토스트는 진입점만, 세션은
 │ ↕ Native 위아래 spacing.lg 20            │
 │ ←gutter 16|20→ Container ←gutter 16|20→ │
 │ ┌ Stack gap="md" ──────────────────────┐ │
-│ │ 제목 Heading level3 (선택)           │ │
+│ │ 제목 Heading level5 (선택)           │ │
 │ │          ↕ spacing.md 16             │ │
 │ │ 대상: 목록 / 보관함 + 항목 이름      │ │
 │ │          ↕ spacing.md 16             │ │
@@ -62,7 +62,7 @@ Toast의 `action`을 진입점으로 쓰면 토스트는 진입점만, 세션은
 | 영역 | 컴포넌트 | 위치 | 크기·간격 |
 | --- | --- | --- | --- |
 | 바깥 틀 | Web 문서 스크롤 > `Container size="reading"`. Native `ScrollView` > `Container size="reading"` | 이 구성을 감싸는 제품 화면. 넓은 화면에서도 버튼이 읽기 폭을 넘지 않는다. 상단 안전 영역은 내비게이션 헤더(또는 [TopBar](../components/top-bar.md))가 맡는다 | 좌우 `Container gutter`: 폭 600 미만 `compact` 16, 이상 `regular` 20([화면 여백](../tokens/layout.md)). Native 위아래는 `contentContainerStyle` `paddingVertical: spacing.lg` 20 |
-| 제목(선택) | `Heading level="level3"` | Stack 맨 위 | 아래 `spacing.md` 16 |
+| 제목(선택) | `Heading level="level5"` | Stack 맨 위 | 아래 `spacing.md` 16 |
 | 대상 표시 | `Text` | 행동 위, 스크롤 | 아래 `spacing.md` 16 |
 | 행동 | `Button` 보관/실행 취소(primary) | 대상 아래, 스크롤 | `medium` 44(`control.buttonHeight`). 재시도와 함께 `Stack gap="xs"` 행동 묶음에 둔다. Stack 기본 `align="stretch"`로 꽉 찬 폭 |
 | 재시도 | `Button tone="secondary"` | 행동 아래, error일 때만 | `medium` 44, 행동과 `spacing.xs` 8(`actionGroupRecipe`). 라벨은 무엇을 다시 하는지 적는다(스토리 "실패한 작업 다시 시도") |

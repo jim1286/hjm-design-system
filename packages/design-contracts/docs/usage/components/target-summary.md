@@ -56,6 +56,7 @@ import { TargetSummary } from "@hjmds/react-native/data-workflows";
 | `label` | string | 필수 | 수치 라벨이자 막대 이름 |
 | `actual` · `target` | number | 필수 | 유한한 0 이상 값. 아니면 `RangeError` |
 | `formatActual` | `(actual) => string` | 필수 | 실적 표시 문자열 |
+| `unit` | string | 없음 | 숫자 뒤에 작게 붙는 단위("개"·"원"). 주면 `formatActual`은 숫자만 돌려준다 |
 | `summaryLabel` | `(summary) => string` | 필수 | `summary`는 `{ actual, target, difference, ratio, progress }`. 목표 0이면 `ratio`·`progress`가 `null` |
 
 ## 배치

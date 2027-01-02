@@ -12,7 +12,7 @@ export function DateEntry(props: DateEntryProps) {
   const resolved = resolveDateEntryControl(props);
   const current = useRef(props);
   current.current = props;
-  return <FieldGroup layout="inline" layoutStyle={props.layoutStyle}
+  return <FieldGroup layout="inline" inlineParts="text" layoutStyle={props.layoutStyle}
     descriptor={{ label: props.labels.label, disabled: props.disabled ?? false,
       ...(props.description ? { description: props.description } : {}),
       ...(resolved.error ? { error: { message: resolved.error, fieldIds: resolved.fields.filter(field => field.invalid).map(field => field.part) } } : {}),

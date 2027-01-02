@@ -43,11 +43,11 @@ CheckboxGroup/RadioGroup, 날짜 조각이면 DateEntry를 먼저 사용한다. 
 | 바깥 틀 | Web fieldset / Native View | 기존 폼 안 | 테두리 없음, Web 최소 폭 0 |
 | 그룹 이름 | Web legend / Native Text, `fieldGroupRecipe.heading`(bodyLarge·semibold, 각 칸 label보다 크게) | 맨 위 | Web 아래 spacing.sm 12, Native 그룹 간격 spacing.sm 12 |
 | 입력 묶음 | renderField | descriptor.fields 순서 | `layout="stack"`은 세로, `layout="inline"`은 모든 칸이 한 줄에 들어갈 때만 한 행, 아니면 모두 세로. 간격 spacing.md 16 |
-| 개별 도움말 | FieldGroup | 해당 입력 바로 아래 | Native 간격 spacing.xs 8, 글자 크기는 Text 기본 |
+| 개별 도움말 | FieldGroup | 해당 입력 바로 아래 | Native 간격 spacing.xs 8, 글자는 TextField 도움말과 같은 label·muted(오류는 danger) |
 
 ### 배치 축
 
-`layout`은 `stack`(기본) 또는 `inline`이다. `inline`은 날짜·소요 시간처럼 짧은 값들이 하나의 질문을 이루는 입력에 쓴다. 두 renderer 모두 `fieldGroupRecipe.inline`의 `minWidth`(글자 배율 비례)로 모든 칸이 들어가는지 보고, 들어가면 한 행에 칸마다 최대 `maxWidth`까지, 아니면 모든 칸을 세로로 쌓는다(`wrap: "all-or-none"`). 2+1처럼 일부만 줄바꿈하지 않는다. `layoutStyle`은 바깥 배치만, Web `className`은 그룹 host에 적용된다.
+`layout`은 `stack`(기본) 또는 `inline`이다. 칸에 증감 단추가 없는 짧은 글자 입력이면 `inlineParts="text"`로 칸 최소 폭을 88(`textMinWidth`)로 줄인다(기본 `"stepper"` 128, 2027-01-02 DateEntry의 연·월·일이 폰에서 세로로 쌓여 추가). `inline`은 날짜·소요 시간처럼 짧은 값들이 하나의 질문을 이루는 입력에 쓴다. 두 renderer 모두 `fieldGroupRecipe.inline`의 `minWidth`(글자 배율 비례)로 모든 칸이 들어가는지 보고, 들어가면 한 행에 칸마다 최대 `maxWidth`까지, 아니면 모든 칸을 세로로 쌓는다(`wrap: "all-or-none"`). 2+1처럼 일부만 줄바꿈하지 않는다. `layoutStyle`은 바깥 배치만, Web `className`은 그룹 host에 적용된다.
 
 2026-10-13 DateEntry와 DurationField가 같은 그룹 제목·입력 행을 직접 만들고 있어 `fieldGroupRecipe`를 `@hjmds/design-contracts/field-group`에 모았다. 두 컴포넌트는 FieldGroup의 descriptor·renderField·guardChange를 재사용한다. 날짜 파싱과 시간 단위 변환은 각각의 기존 계약에 남는다.
 

@@ -26,7 +26,6 @@
 | `attachmentAction`·`attachments`·`onRemoveAttachment` | 사진 추가(여러 장), 썸네일마다 제거 | [MessageComposer](../components/message-composer.md) |
 | `replyTo` | 답장할 메시지 발췌와 취소 | [MessageComposer](../components/message-composer.md) |
 | `context` 슬롯 + `Text tone="danger"` | 실패 문구를 입력 바로 위에 둔다 | [Text](../components/text.md) |
-| `Heading level="level5"` | 구획 제목(선택). 화면 composer 슬롯에 넣을 때는 두지 않는다 | [Heading](../components/heading.md) |
 | `createActionSession` | 전송 진행·중복 차단·재시도 | [계약](../../action-session.md) |
 
 ## 배치
@@ -34,17 +33,14 @@
 ```text
 ┌ 바깥 틀: Web 문서 스크롤 · Native ScrollView(위아래 spacing.md 16) ┐
 │ ← Container reading, gutter 16(폭 600 미만)/20 →                    │
-│ ┌ Surface padding lg ────────────────────────────────┐              │
-│ │ 메시지 작성                     Heading level5     │              │
-│ │ ┌ MessageComposer ───────────────────────────────┐ │              │
-│ │ │ context: 실패 문구(실패일 때만)                │ │              │
-│ │ │ 답장 대상: 서연 · 발췌 ............ [답장 취소]│ │              │
-│ │ │ [사진][사진] [+ 사진 추가]   ← 가로 스크롤     │ │              │
-│ │ │ [ 메시지 입력 (1~5줄)                 (↑) ]    │ │ ← circle 전송│
-│ │ └────────────────────────────────────────────────┘ │              │
-│ │ 보낸 메시지 목록(예제)                             │              │
-│ └────────────────────────────────────────────────────┘              │
-│ 전송 상태 문구 (status, Surface 밖)                                   │
+│   ┌ MessageComposer ───────────────────────────────┐                │
+│   │ context: 실패 문구(실패일 때만)                │                │
+│   │ 답장 대상: 서연 · 발췌 ............ [답장 취소]│                │
+│   │ [사진][사진] [+ 사진 추가]   ← 가로 스크롤     │                │
+│   │ [ 메시지 입력 (1~5줄)                 (↑) ]    │   ← circle 전송│
+│   └────────────────────────────────────────────────┘                │
+│   보낸 메시지 목록(예제)                                            │
+│ 전송 상태 문구 (status, composer 아래)                              │
 │ 미리보기 도구: [답장할 메시지 선택] [다음 전송 실패시키기]            │
 └──────────────────────────────────────────────────────────────────────┘
 ```
@@ -52,10 +48,9 @@
 | 영역 | 컴포넌트 | 위치 | 크기·간격 |
 | --- | --- | --- | --- |
 | 바깥 틀 | 화면의 composer 슬롯(ChatScreen·CommentThreadScreen `composer`). 단독 예제는 Web 문서 스크롤 > `Container size="reading"`, Native `ScrollView` > `Container size="reading"` | 화면 하단(footer). 키보드 adapter는 화면 host 하나만 | 좌우 `Container gutter`: 폭 600 미만 `compact` 16, 이상 `regular` 20. Native 위아래 `spacing.md` 16 |
-| 제목(선택) | `Heading level5` | Surface 맨 위 | 아래 `spacing.md` 16 |
-| composer | `MessageComposer` | 제목 아래 | 입력 1~5줄(`composerMaxLines`), 세로 묶음 `screenPatternRecipe.itemGap` 12(두 플랫폼, 1.12.1 이하 Web은 8)([배치](../components/message-composer.md#배치)) |
+| composer | `MessageComposer` | 맨 위. 상자나 제목으로 감싸지 않는다(2027-01-02) | 입력 1~5줄(`composerMaxLines`), 세로 묶음 `screenPatternRecipe.itemGap` 12(두 플랫폼, 1.12.1 이하 Web은 8)([배치](../components/message-composer.md#배치)) |
 | 실패 문구 | `context` | composer 맨 위 | composer 세로 간격 |
-| 전송 상태 | `Text role="status"`(Native `StatusText`) | Surface 아래. 항상 마운트해 알림 영역을 유지하되 카드 안에 빈 줄을 만들지 않는다 | 바깥 `Stack` 간격 |
+| 전송 상태 | `Text role="status"`(Native `StatusText`) | composer 아래. 항상 마운트해 알림 영역을 유지하되 composer 위에 빈 줄을 만들지 않는다 | 바깥 `Stack` 간격 |
 | 데모 행동 | `PreviewTools` 안 `PreviewToolButton`([미리보기 도구](../SELECTION.md)) | 구성 뒤 | 제품에는 넣지 않는다 |
 
 ## 흐름과 상태

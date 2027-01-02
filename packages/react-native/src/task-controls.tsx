@@ -92,7 +92,6 @@ export function PricingChoice(props: PricingChoiceProps) {
   return <Card title={props.label}><Stack gap="md"><RadioGroup accessibilityLabel={props.label} presentation="plain" value={option.id} disabled={locked}
     items={props.options.map(price => ({ value: price.id, label: price.label, description: props.formatPrice(price), disabled: price.disabled === true }))}
     onValueChange={id => { if (id !== null && !locked && !resolveTaskChoice(props.options, id).disabled) props.onSelectionChange(id); }} />
-    <Text emphasis="strong">{props.formatPrice(option)}</Text>
     {option.benefits.map((benefit, index) => <Text key={index}>{benefit}</Text>)}
     <Button loading={action.pending} disabled={props.disabled === true || option.disabled === true} onPress={() => { if (!option.disabled) void action.run(option.id, () => props.onContinue(Object.freeze({ ...option, benefits: Object.freeze([...option.benefits]) }))); }}>{props.continueLabel}</Button>
     <Failure failed={action.failed} label={props.errorLabel} /></Stack></Card>;

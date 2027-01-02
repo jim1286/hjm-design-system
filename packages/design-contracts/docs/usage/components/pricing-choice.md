@@ -59,7 +59,7 @@ import { PricingChoice } from "@hjmds/react-native/task-controls";
 | `label` | `string` | 필수 | Card 제목이자 RadioGroup 접근성 이름 |
 | `options` | `PriceOption[]` | 필수 | `{ id, label, description?, disabled?, amountMinor, currency, interval: "month" \| "year", intervalCount, benefits }`. `amountMinor`는 0 이상 안전 정수, `currency`는 대문자 3자, `intervalCount`는 1 이상 정수가 아니면 `RangeError` |
 | `selectedId` / `onSelectionChange` | `string` / `(id) => void` | 필수 | controlled. 목록에 없는 id·중복 id는 `TypeError` |
-| `formatPrice` | `(option) => string` | 필수 | 라디오 설명과 선택 가격 줄에 같이 쓴다 |
+| `formatPrice` | `(option) => string` | 필수 | 라디오 설명에 쓴다 |
 | `continueLabel` / `errorLabel` | `string` | 필수 | 계속 버튼·실패 문구 |
 | `onContinue` | `(option) => void \| Promise<void>` | 필수 | 선택 옵션의 고정된(frozen) 사본을 받는다. reject하면 실패 표시 |
 | `disabled` | `boolean` | `false` | 선택과 계속을 모두 잠근다 |
@@ -70,7 +70,7 @@ import { PricingChoice } from "@hjmds/react-native/task-controls";
 | --- | --- | --- |
 | 크기 | Card 하나 안에 RadioGroup(`presentation="plain"`, 2026-12-23: 카드 안에 카드를 겹치지 않는다. Native는 미게시), 계속 Button 기본 크기 | 양 renderer `PricingChoice` |
 | 간격 | Card 안 `Stack gap="md"`(16) | 같은 구현, `foundations.ts` space.md |
-| 순서·정렬 | Card 제목 → 주기별 라디오 → 선택한 가격(strong) → 혜택 줄 → [계속] → 실패 문구(가운데 정렬) | 렌더 순서 |
+| 순서·정렬 | Card 제목 → 주기별 라디오(설명이 가격) → 혜택 줄 → [계속] → 실패 문구(가운데 정렬) | 렌더 순서 |
 | 고정·스크롤 | 자체 고정·스크롤 없음 | 별도 scroller 없음 |
 | 좁은 폭·큰 글자 | 라디오·혜택 Text는 줄바꿈되고 버튼은 Card 폭 안에 머문다 | 양 renderer |
 

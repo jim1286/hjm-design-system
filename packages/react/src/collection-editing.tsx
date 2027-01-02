@@ -123,21 +123,27 @@ export type SelectionActionBarProps = Readonly<{
 export function SelectionActionBar(props: SelectionActionBarProps) {
   const action = useCompositionAction(props.disabled);
   assertDistinctIds(props.actions); snapshotSelection(props.selectedIds);
+  const hasSelection = props.selectedIds.length > 0 || action.pending;
+  const bar = useRef<HTMLDivElement>(null); const focusInside = useRef(false);
+  // The buttons that empty the selection leave with it; with `recovery` the bar stays, so the keyboard moves to what is left.
+  useLayoutEffect(() => {
+    if (!hasSelection && focusInside.current && !bar.current?.contains(document.activeElement)) bar.current?.querySelector("button")?.focus();
+  }, [hasSelection]);
   if (!props.selectedIds.length && !props.recovery && !action.pending && !action.failed) return null;
-  return <div role="group" aria-label={props.selectionLabel(props.selectedIds.length)}><Stack gap="sm">
-    <Text role="status">{props.selectionLabel(props.selectedIds.length)}</Text>
-    {/* With `recovery` the bar outlives the selection its own buttons empty, so those turn off by aria-disabled and keep focus. */}
-    <Stack axis="inline" gap="xs" wrap>
-      {props.actions.map(item => <Button key={item.id} tone={item.destructive ? "danger" : "secondary"} loading={action.active === `action:${item.id}`} disabled={props.disabled === true || (action.pending && action.active !== `action:${item.id}`)} aria-disabled={!props.selectedIds.length} onClick={() => {
+  return <div ref={bar} role="group" aria-label={props.selectionLabel(props.selectedIds.length)}
+    onFocus={() => { focusInside.current = true; }} onBlur={event => { if (event.relatedTarget) focusInside.current = false; }}><Stack gap="sm">
+    <Text role="status">{hasSelection ? props.selectionLabel(props.selectedIds.length) : null}</Text>
+    <ActionRow capped>
+      {hasSelection ? <Button tone="secondary" disabled={props.disabled === true || action.pending} aria-disabled={!props.selectedIds.length} onClick={props.onClear}>{props.clearLabel}</Button> : null}
+      {hasSelection ? props.actions.map((item, index) => <Button key={item.id} tone={item.destructive ? "danger" : index === 0 ? "primary" : "secondary"} loading={action.active === `action:${item.id}`} disabled={props.disabled === true || (action.pending && action.active !== `action:${item.id}`)} aria-disabled={!props.selectedIds.length} onClick={() => {
         if (props.disabled) return;
         const scope = snapshotSelection(props.selectedIds);
         if (scope.length) void action.run(`action:${item.id}`, () => props.onAction(item.id, scope));
-      }}>{item.label}</Button>)}
-      <Button tone="ghost" disabled={props.disabled === true || action.pending} aria-disabled={!props.selectedIds.length} onClick={props.onClear}>{props.clearLabel}</Button>
-      {props.recovery ? <Button tone="ghost" loading={action.active === "undo"} disabled={props.disabled === true || (action.pending && action.active !== "undo")} onClick={() => {
+      }}>{item.label}</Button>) : null}
+      {props.recovery ? <Button tone="secondary" loading={action.active === "undo"} disabled={props.disabled === true || (action.pending && action.active !== "undo")} onClick={() => {
         if (!props.disabled) void action.run("undo", () => props.recovery!.onUndo());
       }}>{props.recovery.label}</Button> : null}
-    </Stack>
+    </ActionRow>
     {action.failed ? <ErrorMessage>{props.errorLabel}</ErrorMessage> : null}
   </Stack></div>;
 }

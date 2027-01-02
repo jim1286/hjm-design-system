@@ -84,8 +84,10 @@ export function EventTicket() {
       <DescriptionList aria-label={ticketCopy.detailsLabel} items={ticketCopy.details} />
       <Stack gap="sm">
         <QRCode value={ticketCopy.booking} label={ticketCopy.qrLabel} fallback={<Text tone="muted">{ticketCopy.qrFallback}</Text>} />
-        <Text variant="label" tone="muted">{ticketCopy.bookingLabel}</Text>
-        <Text variant="title" emphasis="strong">{ticketCopy.booking}</Text>
+        <Stack gap="xxs">
+          <Text variant="label" tone="muted">{ticketCopy.bookingLabel}</Text>
+          <Text variant="title" emphasis="strong">{ticketCopy.booking}</Text>
+        </Stack>
       </Stack>
     </Stack>
   </Card>;

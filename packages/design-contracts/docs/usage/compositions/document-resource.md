@@ -44,7 +44,7 @@
 | --- | --- | --- | --- |
 | 바깥 틀 | Surface `raised` | 제품 목록/상세 안 | padding md, radius lg |
 | 모든 영역 | Stack | 위→아래 | gap sm, spacing.sm 12 |
-| 파일명 | Text | 최상단 | strong, heading 역할을 자동 부여하지 않음 |
+| 파일명 | Text | 최상단 | bodyLarge medium(다른 카드 제목과 같음), heading 역할을 자동 부여하지 않음 |
 | 형식·크기 | Text | 이름 아래 `spacing.xxs` 4 | caption/muted, 제품 문자열 그대로 |
 | 행동 | Button | 미리보기 아래 | 둘이면 같은 폭 한 줄. 미리보기 재시도까지 셋이면 저장을 맨 위로 세로 배치. Native growWithContent |
 

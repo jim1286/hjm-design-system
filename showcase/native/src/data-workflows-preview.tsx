@@ -16,7 +16,7 @@ export function CohortPreview() { return <CohortRetentionTable label="주별 잔
   cohorts={[{ id: "1", label: "9월 1주", size: 100, retained: [100, 70, 45, 30] }, { id: "2", label: "9월 2주", size: 80, retained: [80, 40, 0] }, { id: "3", label: "9월 3주", size: 50, retained: [50, 35] }]}
   formatRate={rate => `${Math.round(rate * 100)}%`} missingLabel="미관측" />; }
 export function CorrelationPreview() { return <CorrelationMatrix label="사용 지표 상관" variableColumnLabel="변수" data={{ variables: [{ id: "visits", label: "방문" }, { id: "writes", label: "작성" }, { id: "gap", label: "방문 간격" }], values: [[1, .8, -.6], [.8, 1, -.4], [-.6, -.4, 1]] }} formatValue={value => value.toFixed(2)} missingLabel="미관측" />; }
-export function TargetPreview() { const [target, setTarget] = useState(20); return <Stack gap="lg"><TargetSummary label="이번 달 기록" actual={24} target={target} formatActual={value => `${value}개`}
+export function TargetPreview() { const [target, setTarget] = useState(20); return <Stack gap="lg"><TargetSummary label="이번 달 기록" actual={24} target={target} unit="개" formatActual={String}
   summaryLabel={summary => summary.ratio === null ? "목표 미설정" : `목표 ${summary.target}개 · ${Math.round(summary.ratio * 100)}% 달성`} /><PreviewTools><PreviewToolButton selected={target === 0} onPress={() => setTarget(target ? 0 : 20)}>목표 없이 보기</PreviewToolButton></PreviewTools></Stack>; }
 const samples = [1, 2, 2, 3, 3, 3, 4, 5, 7, 9, null];
 export function HistogramPreview() { const [count, setCount] = useState(4); return <HistogramExplorer label="작성 소요 시간" samples={samples} domain={[0, 10]} binCount={count} binCounts={[2, 4, 8]} onBinCountChange={setCount}

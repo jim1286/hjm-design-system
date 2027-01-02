@@ -30,17 +30,17 @@ function Row({ item, index, children, disabled, reduced, labels, move, count }: 
 }) {
   const { ref, handleRef, isDragging } = useSortable({ id: item.id, index, disabled: disabled || item.disabled === true,
     transition: reduced ? null : { duration: sortableRecipe.shift, easing: curve } });
-  // One row: [handle | item | move]. The move pair is a tool, so it is two named icon buttons stacked in the trailing
-  // column; the old text buttons on their own line made every item take three lines (2026-10-17 review).
+  // One row: [handle | item | move]. The move pair is a tool, so it is two named icon buttons side by side at the trailing
+  // edge, one row high (stacked, they made every row 112 tall, 2027-01-02); the old text buttons on their own line made every item take three lines (2026-10-17 review).
   // dnd-kit owns the transition and transform of the row it drags, so the lift is on a box inside it.
   const lift = reduced ? {} : { scale: isDragging ? sortableRecipe.liftedScale : "none", transition: `scale ${isDragging ? sortableRecipe.pickUp : sortableRecipe.drop}ms ${curve}` };
   return <li ref={ref} data-item-id={item.id}><div style={{ ...lift, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", alignItems: "center", gap: "var(--hjm-space-sm)", paddingBlock: "var(--hjm-space-xs)" }}>
     <Button ref={handleRef} tone="ghost" type="button" disabled={disabled || item.disabled} aria-label={labels.handle(item)}
       style={{ minWidth: control.minTouchTarget, minHeight: control.minTouchTarget, touchAction: "none", cursor: "grab" }}><LucideGlyph node={GripVertical} /></Button>
     <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>{children}</div>
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--hjm-space-xs)" }}>
+    <div style={{ display: "flex", flexDirection: "row", gap: "var(--hjm-space-xs)" }}>
       <IconButton tone="ghost" data-sortable-move="previous" label={labels.previous(item)} disabled={disabled || item.disabled || index === 0} onClick={() => move(index - 1)}><Icon name="chevronUp" /></IconButton>
-      <IconButton tone="ghost" data-sortable-move="next" label={labels.next(item)} disabled={disabled || item.disabled || index === count - 1} onClick={() => move(index + 1)}><Icon name="chevronDown" /></IconButton>
+      <IconButton tone="ghost" edge="end" data-sortable-move="next" label={labels.next(item)} disabled={disabled || item.disabled || index === count - 1} onClick={() => move(index + 1)}><Icon name="chevronDown" /></IconButton>
     </div>
   </div></li>;
 }

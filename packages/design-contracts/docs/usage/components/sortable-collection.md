@@ -98,7 +98,7 @@ import { SortableCollection } from "@hjmds/react-native/sortable";
 | --- | --- | --- |
 | 크기 | 핸들 터치 영역 44×44, 이동 버튼은 ghost [IconButton](icon-button.md) | Web·Native `sortable.tsx` |
 | 간격 | 행 위아래 `spacing.xs` 8, 핸들·내용·버튼 사이 `spacing.sm` 12, 이동 버튼 둘 사이 `spacing.xs` 8 | Web·Native `sortable.tsx` |
-| 순서·정렬 | 세로 목록 한 열. 행은 `[핸들][renderItem 내용][위/아래 버튼]` 한 줄이고 버튼은 끝에 세로로 쌓는다. Native `handle`은 `[내용][핸들]` | Web·Native `sortable.tsx` |
+| 순서·정렬 | 세로 목록 한 열. 행은 `[핸들][renderItem 내용][위/아래 버튼]` 한 줄이고 버튼은 끝에 가로로 나란히 둔다(2027-01-02, 세로일 때 한 줄이 112까지 커졌다). Native `handle`은 `[내용][핸들]` | Web·Native `sortable.tsx` |
 | 고정·스크롤 | 목록 자체는 스크롤하지 않는다. 부모 스크롤 안에 두고, 고정 저장 버튼이 필요하면 [BottomCTA](bottom-cta.md) | — |
 | 들린 행 | 1.03배로 커지고 다른 행은 그대로 불투명하다. 집기 120ms, 놓기 200ms, 이웃 이동 200ms | `sortableRecipe` |
 

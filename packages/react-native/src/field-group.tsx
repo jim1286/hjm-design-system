@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
 import { spacing } from "@hjmds/design-contracts/foundations";
+import { fieldRecipe } from "@hjmds/design-contracts/recipes/base";
 import { createFieldGroupEditSession, resolveFieldGroup, fieldGroupRecipe, type FieldGroupLayout, type FieldGroupDescriptor } from "@hjmds/design-contracts/field-group";
 import { useHjmNativeTheme } from "./provider.js";
 import { Text } from "./primitives.js";
@@ -16,13 +17,15 @@ export type FieldGroupProps = Readonly<{
   descriptor: FieldGroupDescriptor;
   renderField: (field: FieldGroupBinding) => ReactNode;
   layout?: FieldGroupLayout;
+  /** "text": parts are plain short inputs without stepper buttons. */
+  inlineParts?: "stepper" | "text";
   layoutStyle?: HjmCompositionStyleProp;
 }>;
 
-export function FieldGroup({ descriptor, renderField, layout = fieldGroupRecipe.defaults.layout, layoutStyle }: FieldGroupProps) {
+export function FieldGroup({ descriptor, renderField, layout = fieldGroupRecipe.defaults.layout, inlineParts = "stepper", layoutStyle }: FieldGroupProps) {
   const resolved = resolveFieldGroup(descriptor);
   const recipe = fieldGroupRecipe;
-  const { environment } = useHjmNativeTheme();
+  const { environment, colors } = useHjmNativeTheme();
   const session = useRef(createFieldGroupEditSession(resolved.fields));
   // fieldGroupRecipe.inline.wrap "all-or-none": parts share one row (each up to maxWidth) only when all fit,
   // otherwise each takes the full row — the same breakpoint as Web's flex-basis rule.
@@ -31,7 +34,7 @@ export function FieldGroup({ descriptor, renderField, layout = fieldGroupRecipe.
   const { width: rowWidth, onWidthLayout } = useContainerWidth(rowRef, undefined);
   const gap = spacing[recipe.gap];
   const count = resolved.fields.length;
-  const minWidth = recipe.inline.minWidth * environment.textScale;
+  const minWidth = (inlineParts === "text" ? recipe.inline.textMinWidth : recipe.inline.minWidth) * environment.textScale;
   const maxWidth = recipe.inline.maxWidth * environment.textScale;
   const partWidth = rowWidth === null ? null
     : rowWidth >= count * minWidth + (count - 1) * gap ? Math.min(maxWidth, (rowWidth - gap * (count - 1)) / count) : rowWidth;
@@ -54,7 +57,8 @@ export function FieldGroup({ descriptor, renderField, layout = fieldGroupRecipe.
             disabled: field.disabled, invalid: field.invalid, ...(hint ? { accessibilityHint: hint } : {}) },
             guardChange: callback => session.current.guard(field.id, callback) })}
           {field.support.filter(message => message.scope === "field").map(message => <Text key={message.kind}
-            {...(message.kind === "error" ? { tone: "danger" as const, accessibilityLiveRegion: "assertive" as const } : {})}>{message.text}</Text>)}
+            variant={fieldRecipe.support.textVariant} style={{ color: colors[message.kind === "error" ? fieldRecipe.support.errorColor : fieldRecipe.support.hintColor] }}
+            {...(message.kind === "error" ? { tone: "danger" as const, accessibilityLiveRegion: "assertive" as const } : { tone: "muted" as const })}>{message.text}</Text>)}
         </View>;
       })}
     </View>

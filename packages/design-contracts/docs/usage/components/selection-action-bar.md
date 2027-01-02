@@ -59,7 +59,7 @@ import { SelectionActionBar } from "@hjmds/react-native/collection-editing";
 | `selectedIds` | `string[]` | 필수 | 비어 있거나 겹치는 id는 `TypeError` |
 | `selectionLabel` | `(count) => string` | 필수 | 요약 문구이자 Web group 이름 |
 | `clearLabel` / `onClear` | `string` / `() => void` | 필수 | 선택 해제 |
-| `actions` | `{ id, label, destructive? }[]` | 필수 | `destructive`면 `tone="danger"`, 아니면 `secondary`. id 중복은 `TypeError` |
+| `actions` | `{ id, label, destructive? }[]` | 필수 | `destructive`면 `tone="danger"`, 아니면 첫 행동은 `primary`, 나머지는 `secondary`. id 중복은 `TypeError` |
 | `onAction` | `(actionId, selectedIds) => void \| Promise<void>` | 필수 | 실행 시점 선택의 고정 사본을 받는다. reject하면 실패 표시 |
 | `errorLabel` | `string` | 필수 | 실패 문구 |
 | `recovery` | `{ label, onUndo() }` | 없음 | 제품이 확정한 그 작업만 되돌리는 버튼 |
@@ -73,18 +73,18 @@ import { SelectionActionBar } from "@hjmds/react-native/collection-editing";
 | --- | --- | --- |
 | 크기 | Button 기본 크기 | 양 renderer `SelectionActionBar` |
 | 간격 | 요약·버튼 줄·실패 문구 사이 `Stack gap="sm"`(12), 버튼 사이 `xs`(8) | 같은 구현 |
-| 순서·정렬 | 선택 개수 요약 → [묶음 행동…] [선택 해제](ghost) [복구](ghost) → 실패 문구(가운데) | 렌더 순서 |
+| 순서·정렬 | 선택 개수 요약 → [선택 해제](secondary) [묶음 행동…] [복구](secondary) → 실패 문구(가운데). 선택이 0개면 복구만 남는다 | 렌더 순서 |
 | 고정·스크롤 | 자체 고정 없음. 대상 목록 바로 아래 또는 제품 footer 슬롯에 둔다 | [목록 편집과 복구](../compositions/collection-editing.md) |
-| 좁은 폭·큰 글자 | 버튼 줄은 `wrap`으로 다음 줄로 넘어간다 | `Stack axis="inline" wrap` |
+| 좁은 폭·큰 글자 | 둘이면 같은 폭 한 줄, 셋 이상이나 큰 글자면 세로 | `actionGroupRecipe.sideBySide` |
 
 ## 꼭 지킬 것
 
 - `recovery.onUndo`는 방금 확정된 작업만 되돌린다. 컬렉션 전체를 이전 상태로 복원하지 않는다.
 - 성공 뒤 선택 해제·목록 갱신·복구 대상 보관은 제품이 한다. 이 구성은 선택을 바꾸지 않는다.
-- 선택을 비워 막대가 사라지면(`recovery` 없음) 막대 안에 있던 키보드 초점도 사라진다. 돌아갈 자리는 목록을 가진 제품만 알므로, 제품이 `onClear`와 성공 처리에서 목록 제목이나 첫 항목으로 초점을 옮긴다. `recovery`가 있으면 막대가 남아 초점을 지킨다(2026-12-23 Web 키보드 확인).
+- 선택을 비워 막대가 사라지면(`recovery` 없음) 막대 안에 있던 키보드 초점도 사라진다. 돌아갈 자리는 목록을 가진 제품만 알므로, 제품이 `onClear`와 성공 처리에서 목록 제목이나 첫 항목으로 초점을 옮긴다. `recovery`가 있으면 막대가 남고 Web 초점은 복구 버튼으로 옮겨 간다(2027-01-02).
 - 위험 행동은 `destructive: true`로 표시하고, 필요한 확인 대화상자는 제품이 `onAction` 안에서 연다.
 
 ## 상태와 상호작용
 
-실행한 버튼만 로딩이 되고 다른 행동과 선택 해제는 잠긴다. 선택이 0개면 묶음 행동과 해제가 비활성이다(복구는 남는다).
+실행한 버튼만 로딩이 되고 다른 행동과 선택 해제는 잠긴다. 선택이 0개면 개수·묶음 행동·해제를 그리지 않고 복구만 남긴다(2027-01-02, 못 누르는 버튼이 남던 것을 고침).
 요약은 Web `role="status"`, Native `accessibilityLiveRegion="polite"`로 개수 변화를 알린다. 실패 문구는 Web `role="alert"`, Native assertive live region(iOS는 `announceForAccessibility`)이다.

@@ -29,7 +29,7 @@ export function ImportFieldMapping(props: ImportFieldMappingProps) {
   const locked = props.disabled === true || action.pending, rows = props.previewRows ?? [];
   assertDistinctIds(rows);
   const pairs = props.targets.flatMap(target => { const source = props.sources.find(source => props.mapping[source.id] === target.id); return source ? [{ source, target }] : []; });
-  return <Stack gap="md"><Text emphasis="strong">{props.label}</Text>
+  return <Stack gap="md"><Text variant="bodyLarge" emphasis="medium">{props.label}</Text>
     {props.sources.map(source => <Select key={source.id} label={source.label} placeholder={props.skipLabel} emptySelectionLabel={props.skipLabel} disabled={locked}
       items={[{ id: resolved.skipKey, label: props.skipLabel, textValue: props.skipLabel }, ...props.targets.map(target => ({ id: target.id, label: target.label, textValue: target.label }))]} selectedKey={props.mapping[source.id] ?? resolved.skipKey}
       onSelectionChange={key => { if (!locked) props.onMappingChange({ ...props.mapping, [source.id]: key === resolved.skipKey ? null : key }); }} />)}
@@ -48,7 +48,7 @@ export type ConversionFunnelProps = Readonly<{
 export function ConversionFunnel(props: ConversionFunnelProps) {
   const stages = resolveFunnel(props.stages), [chosen, setChosen] = useState<string | null>(null);
   const selected = Math.max(0, stages.findIndex(stage => stage.id === chosen));
-  return <Stack gap="md"><Text emphasis="strong">{props.label}</Text>
+  return <Stack gap="md"><Text variant="bodyLarge" emphasis="medium">{props.label}</Text>
     {stages.length ? <><BarChart categories={stages.map(stage => stage.label)} series={[{ id: "count", label: props.label, values: stages.map(stage => stage.count) }]}
       accessibilityLabel={props.label} formatValue={props.formatCount} missingLabel={props.missingLabel} orientation="horizontal" focusIndex={selected}
       onFocusChange={index => { if (index !== null && stages[index]) setChosen(stages[index]!.id); }} />
@@ -84,10 +84,10 @@ export function CorrelationMatrix(props: CorrelationMatrixProps) {
     renderCell={(row, column) => { if (column === "label") return props.data.variables.find(variable => variable.id === row)!.label; const value = valueOf(row, column); return value === null || value === undefined ? props.missingLabel : props.formatValue(value); }} />;
 }
 
-export type TargetSummaryProps = Readonly<{ label: string; actual: number; target: number; formatActual: (actual: number) => string; summaryLabel: (summary: ReturnType<typeof resolveTarget>) => string }>;
+export type TargetSummaryProps = Readonly<{ label: string; actual: number; target: number; formatActual: (actual: number) => string; unit?: string; summaryLabel: (summary: ReturnType<typeof resolveTarget>) => string }>;
 export function TargetSummary(props: TargetSummaryProps) {
   const summary = resolveTarget(props.actual, props.target), label = props.summaryLabel(summary);
-  return <Stack gap="sm"><Statistic density="hero" descriptor={{ id: "target-summary", label: props.label, value: props.formatActual(summary.actual), hint: label }} />
+  return <Stack gap="sm"><Statistic density="hero" descriptor={{ id: "target-summary", label: props.label, value: props.formatActual(summary.actual), ...(props.unit ? { suffix: props.unit } : {}), hint: label }} />
     {/* Statistic already prints the label and summary; the bar carries them only as its accessible name and value. */}
     {summary.progress === null ? null : <Progress aria-label={props.label} value={summary.progress} max={1} valueText={label} />}
   </Stack>;
@@ -103,7 +103,7 @@ export function HistogramExplorer(props: HistogramExplorerProps) {
   const variants = props.binCounts.map(count => binHistogram(props.samples, count, props.domain)), histogram = variants[props.binCounts.indexOf(props.binCount)]!;
   // Hold the y domain across rebinning. Normalizing each set to its tallest bar changes the meaning.
   const maximum = Math.max(...variants.map(variant => variant.maxCount));
-  return <Stack gap="md"><Text emphasis="strong">{props.label}</Text>
+  return <Stack gap="md"><Text variant="bodyLarge" emphasis="medium">{props.label}</Text>
     <SegmentedControl label={props.label} items={props.binCounts.map(count => ({ value: String(count), label: props.binCountLabel(count) }))} value={String(props.binCount)} onValueChange={value => props.onBinCountChange(Number(value))} />
     {histogram.observed ? <BarChart categories={histogram.bins.map(props.binLabel)} series={[{ id: "frequency", label: props.label, values: histogram.bins.map(bin => bin.count) }]}
       accessibilityLabel={props.label} formatValue={props.formatCount} missingLabel={props.missingLabel} domain={[0, maximum]} showValues /> : <Text style={{ textAlign: "center" }}>{props.missingLabel}</Text>}

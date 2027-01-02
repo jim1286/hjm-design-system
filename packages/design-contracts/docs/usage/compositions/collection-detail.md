@@ -56,7 +56,7 @@
 | 기본 | 여러 카드와 끝 controls | 목록/행동 이름, 선택값 없이 scroll anchor |
 | 진행 중 | host scroll 또는 상세 편집 | reduced-motion 즉시 탐색, 편집 키/초안 유지 |
 | 실패 | 이 fixture는 서버 요청을 실행하지 않음 | 제품 조회/저장 실패는 기존 Notice·복구 계약 합성; 가짜 서버 성공/실패 없음 |
-| 빈 목록 | 제품 emptyContent | 양 끝 controls 잠김, stale 선택/모달 생성 없음 |
+| 빈 목록 | 제품 emptyContent | 이전·다음 controls 없음, stale 선택/모달 생성 없음 |
 
 ## 코드 골격
 

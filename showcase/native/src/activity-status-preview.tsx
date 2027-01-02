@@ -94,7 +94,7 @@ function ActivityStatusScreen({ initial = "idle" }: ActivityStatusProps) {
         <Container gutter="compact" size="reading">
           <Stack gap="md">
             <Text>{copy.body}</Text>
-            <Button tone="secondary" onPress={start} disabled={phase === "running"}>
+            <Button onPress={start} disabled={phase === "running"}>
               {phase === "idle" ? copy.start : copy.restart}
             </Button>
             {notice ? <PatternStatus announceOnMount>{notice}</PatternStatus> : null}

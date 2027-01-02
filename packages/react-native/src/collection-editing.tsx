@@ -119,18 +119,18 @@ export function SelectionActionBar(props: SelectionActionBarProps) {
   assertDistinctIds(props.actions); snapshotSelection(props.selectedIds);
   if (!props.selectedIds.length && !props.recovery && !action.pending && !action.failed) return null;
   return <View accessible={false}><Stack gap="sm">
-    <Text accessibilityLiveRegion="polite">{props.selectionLabel(props.selectedIds.length)}</Text>
-    <Stack axis="inline" gap="xs" wrap>
-      {props.actions.map(item => <Button key={item.id} tone={item.destructive ? "danger" : "secondary"} loading={action.active === `action:${item.id}`} disabled={props.disabled === true || (action.pending && action.active !== `action:${item.id}`) || !props.selectedIds.length} onPress={() => {
+    {props.selectedIds.length || action.pending ? <Text accessibilityLiveRegion="polite">{props.selectionLabel(props.selectedIds.length)}</Text> : null}
+    <ActionRow capped>
+      {props.selectedIds.length || action.pending ? <Button tone="secondary" disabled={props.disabled === true || action.pending || !props.selectedIds.length} onPress={props.onClear}>{props.clearLabel}</Button> : null}
+      {props.selectedIds.length || action.pending ? props.actions.map((item, index) => <Button key={item.id} tone={item.destructive ? "danger" : index === 0 ? "primary" : "secondary"} loading={action.active === `action:${item.id}`} disabled={props.disabled === true || (action.pending && action.active !== `action:${item.id}`) || !props.selectedIds.length} onPress={() => {
         if (props.disabled) return;
         const scope = snapshotSelection(props.selectedIds);
         if (scope.length) void action.run(`action:${item.id}`, () => props.onAction(item.id, scope));
-      }}>{item.label}</Button>)}
-      <Button tone="ghost" disabled={props.disabled === true || action.pending || !props.selectedIds.length} onPress={props.onClear}>{props.clearLabel}</Button>
-      {props.recovery ? <Button tone="ghost" loading={action.active === "undo"} disabled={props.disabled === true || (action.pending && action.active !== "undo")} onPress={() => {
+      }}>{item.label}</Button>) : null}
+      {props.recovery ? <Button tone="secondary" loading={action.active === "undo"} disabled={props.disabled === true || (action.pending && action.active !== "undo")} onPress={() => {
         if (!props.disabled) void action.run("undo", () => props.recovery!.onUndo());
       }}>{props.recovery.label}</Button> : null}
-    </Stack>
+    </ActionRow>
     {action.failed ? <ErrorMessage>{props.errorLabel}</ErrorMessage> : null}
   </Stack></View>;
 }

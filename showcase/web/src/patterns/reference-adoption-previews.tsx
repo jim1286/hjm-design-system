@@ -43,10 +43,10 @@ export function ActionFeedbackPreview() {
   const feedback = resolveSaveFeedback({ phase: state.status, dirty: draft.trim() !== state.value, valid: !!draft.trim(), hasSaved: state.value !== "" });
   const { currentSaved } = feedback;
   const save=()=>{const submitted=draft.trim();if(submitted)void session.run(()=>request(submitted),{retryable:true});};
-  return <Container gutter="compact" size="reading"><Stack gap="md"><Heading level="level3">입력은 남기고, 결과는 분명하게</Heading><TextField label="기록 제목" value={draft} onValueChange={setDraft} />
-    <Button loading={busy} disabled={!feedback.canSubmit} completion={{ confirmed: currentSaved, label: "✓ 기록을 저장했어요" }} onClick={save}>기록 저장</Button>
-    <ContentTransition stateKey={status} animateHeight><StatusText>{busy?"저장을 확인하고 있어요":status==="error"?"저장하지 못했어요. 제목은 남아 있으니 다시 시도해 주세요.":state.value&&!currentSaved?"현재 제목은 아직 저장하지 않았어요.":currentSaved?"현재 제목을 저장했어요.":"제목을 입력한 뒤 저장해 주세요."}</StatusText></ContentTransition>
-    {state.value?<Text>저장한 제목: {state.value}</Text>:null}
+  return <Container gutter="compact" size="reading"><Stack gap="md"><Heading level="level5">입력은 남기고, 결과는 분명하게</Heading><TextField label="기록 제목" value={draft} onValueChange={setDraft} />
+    <Button loading={busy} disabled={!feedback.canSubmit} completion={{ confirmed: currentSaved, label: "기록을 저장했어요" }} onClick={save}>기록 저장</Button>
+    <ContentTransition stateKey={status} animateHeight><StatusText tone={status==="error"?"danger":"primary"}>{busy?"저장을 확인하고 있어요":status==="error"?"저장하지 못했어요. 제목은 남아 있으니 다시 시도해 주세요.":state.value&&!currentSaved?"현재 제목은 아직 저장하지 않았어요.":currentSaved?`저장한 제목: ${state.value}`:"제목을 입력한 뒤 저장해 주세요."}</StatusText></ContentTransition>
+    {state.value&&!currentSaved?<Text>저장한 제목: {state.value}</Text>:null}
     <Text>실제 서버 요청 없는 예제예요. 다시 저장하면 현재 입력한 제목을 사용해요.</Text>
     <PreviewTools><PreviewToolButton selected={failureArmed} disabled={busy} onClick={toggleFailure}>다음 저장 실패시키기</PreviewToolButton></PreviewTools></Stack></Container>;
 }
@@ -68,7 +68,7 @@ export function UploadRecoveryPreview() {
     if (region?.contains(document.activeElement)) region.focus();
     update(changeUploadState(itemsRef.current,id,state));
   };
-  return <Container gutter="compact" size="reading"><Stack gap="md"><Heading level="level3">파일 선택부터 다시 전송까지</Heading>
+  return <Container gutter="compact" size="reading"><Stack gap="md"><Heading level="level5">파일 선택부터 다시 전송까지</Heading>
     <FilePicker ref={picker} descriptor={{mode:"multiple",accept:["image/*"],maxCount:3,maxSizeBytes:5*1024*1024}} label="기록 사진" buttonLabel="사진 선택" dropzoneLabel="여기에 사진을 놓아 주세요" existingCount={items.length} getCandidateId={file=>`${file.name}:${file.size}:${file.lastModified}`} onSelect={select} />
     <Text>{uploadExampleNote}</Text>
     <PreviewTools><PreviewToolButton onClick={()=>select({accepted:[sampleFile],rejected:[]})}>예제 사진 추가</PreviewToolButton></PreviewTools>

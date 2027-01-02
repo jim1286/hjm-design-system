@@ -15,6 +15,8 @@ export const fieldGroupRecipe = {
     // Two 44pt steppers and a two-digit value: 120 (and Web's 10ch, about 96px) left a DurationField NumberField no
     // room to draw its value at 402pt (2026-10-17 review).
     minWidth: control.minTouchTarget * 2 + spacing.xxxl,
+    /** Plain text parts (year/month/day) have no stepper buttons, so all three fit one phone row. */
+    textMinWidth: control.minTouchTarget * 2,
     /** Parts stop growing here so short values do not float in ~400px fields on desktop (2026-10-17 review). */
     maxWidth: (control.minTouchTarget * 2 + spacing.xxxl) * 1.5,
     /**

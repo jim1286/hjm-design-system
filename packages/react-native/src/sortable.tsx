@@ -17,7 +17,7 @@ export type SortableCollectionProps = {
   /** Pass route focus when screens remain mounted across tabs; resets GH2 drag state. */
   active?: boolean;
   /**
-   * `buttons` (default): grip at the start, the item, the stacked move pair at the end. `handle`: the item, then a
+   * `buttons` (default): grip at the start, the item, the move pair at the end. `handle`: the item, then a
    * quiet grip at the trailing edge, the iOS edit-mode list (2026-12-07 Utilverse home editing, where the move pair made
    * every row twice the height of a list row). One-step moves stay on the grip as adjustable actions for assistive
    * tech. Drag is off under reduced motion, so there `handle` shows the move pair too: it is then the only visible way
@@ -91,10 +91,10 @@ export function SortableCollection(props: SortableCollectionProps) {
         return <View style={{ alignItems: "center", direction: environment.direction, flexDirection: "row", gap: tokens.spacing.sm, paddingVertical: tokens.spacing.xs }}>
           {handleOnly ? null : handle}
           <View style={{ flex: 1, minWidth: 0 }}>{props.renderItem(item)}</View>
-          {/* Same as Web: one row, the move pair stacked as named icon buttons in the trailing column. */}
-          {showMoveButtons ? <View style={{ gap: tokens.spacing.xs }}>
-            <IconButton tone="ghost" label={props.labels.previous(item)} disabled={props.disabled || item.disabled || index === 0} onPress={() => commit(item.id, index - 1, "accessibility-action")}><ChevronGlyph direction="up" size={glyph.md} color={colors.text} /></IconButton>
-            <IconButton tone="ghost" label={props.labels.next(item)} disabled={props.disabled || item.disabled || index === props.items.length - 1} onPress={() => commit(item.id, index + 1, "accessibility-action")}><ChevronGlyph direction="down" size={glyph.md} color={colors.text} /></IconButton>
+          {/* Same as Web: one row, the move pair side by side as named icon buttons at the trailing edge. */}
+          {showMoveButtons ? <View style={{ flexDirection: "row", gap: tokens.spacing.xs }}>
+            <IconButton tone="ghost" label={props.labels.previous(item)} disabled={props.disabled || item.disabled || index === 0} onPress={() => commit(item.id, index - 1, "accessibility-action")}><ChevronGlyph direction="up" size={glyph.sm} color={colors.text} /></IconButton>
+            <IconButton tone="ghost" edge="end" label={props.labels.next(item)} disabled={props.disabled || item.disabled || index === props.items.length - 1} onPress={() => commit(item.id, index + 1, "accessibility-action")}><ChevronGlyph direction="down" size={glyph.sm} color={colors.text} /></IconButton>
           </View> : null}
           {handleOnly ? handle : null}
         </View>;

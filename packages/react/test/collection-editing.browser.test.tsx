@@ -75,7 +75,7 @@ it("freezes the selected operation scope and preserves failures for retry", asyn
   const props = { selectionLabel: (n: number) => `${n}개 선택`, clearLabel: "해제", onClear: vi.fn(), actions: [{ id: "archive", label: "보관" }], onAction: mutation, errorLabel: "보관 실패" };
   const selected = ["a"];
   await act(async () => root.render(<HjmProvider><SelectionActionBar {...props} selectedIds={selected} /></HjmProvider>));
-  await act(async () => { const button = host.querySelector("button")!; button.click(); button.click(); });
+  await act(async () => { const button = [...host.querySelectorAll("button")].find(node => node.textContent === "보관")!; button.click(); button.click(); });
   selected.push("b");
   expect(mutation).toHaveBeenCalledTimes(1);
   expect(mutation.mock.calls[0]![1]).toEqual(["a"]);
@@ -173,5 +173,6 @@ it("keeps focus on buttons their own press turns off", async () => {
   expect(added).toHaveBeenCalledOnce();
   expect(button("추가").getAttribute("aria-disabled")).toBe("true"); expect(document.activeElement).toBe(button("추가"));
   await press("해제");
-  expect(button("해제").getAttribute("aria-disabled")).toBe("true"); expect(document.activeElement).toBe(button("해제"));
+  // The emptied selection takes its buttons with it; the keyboard moves to what is left (2027-01-02).
+  expect(button("해제")).toBeUndefined(); expect(document.activeElement).toBe(button("되돌리기"));
 });

@@ -24,7 +24,7 @@ function Demo() {
   const save: DocumentSaveState = state.status === "pending" ? { status: "pending" }
     : state.status === "error" ? { status: "error", message: "문서를 내보내지 못했습니다. 다시 시도할 수 있습니다.", retryable: true }
     : state.value;
-  return <ScrollView><Stack gap="md">
+  return <ScrollView contentContainerStyle={{ padding: 16 }}><Stack gap="md">
     <Text>자체 생성 TXT 파일을 공유합니다. 공유창을 연 것은 저장 완료나 취소 확인이 아닙니다.</Text>
     {!documentFileHostAvailable ? <Text>현재 개발 앱에는 파일 공유 기능이 없습니다.</Text> : null}
     {/* Missing sharing support only blocks export; the local preview is still readable. */}
@@ -45,7 +45,7 @@ function Demo() {
     </PreviewTools>
   </Stack></ScrollView>;
 }
-const meta = { title: "배포/구성/정보 표시/문서와 파일", component: Demo } satisfies Meta<typeof Demo>;
+const meta = { title: "배포/구성/정보 표시/문서와 파일", component: Demo, parameters: { hjm: { edgeToEdge: true } } } satisfies Meta<typeof Demo>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = { name: "기본" };

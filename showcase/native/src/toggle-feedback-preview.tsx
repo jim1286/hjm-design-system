@@ -15,7 +15,7 @@ export function ToggleFeedbackPreview() {
  const [liked,setLiked]=useState(false);
  return <Stack gap="sm"><Text tone="muted">{copy.hint}</Text>
   <Choice fail={fail}/>
-  <LikeButton liked={liked} onLikedChange={setLiked} label={copy.iconOnly} layoutStyle={{alignSelf:"flex-start"}}/>
+  <LikeButton liked={liked} onLikedChange={setLiked} label={copy.iconOnly} edge="start" layoutStyle={{alignSelf:"flex-start"}}/>
   <PreviewTools><PreviewToolButton selected={fail} onPress={()=>setFail(value=>!value)}>{copy.failTool}</PreviewToolButton></PreviewTools>
  </Stack>;
 }

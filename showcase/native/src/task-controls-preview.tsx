@@ -14,7 +14,7 @@ export function AccountSwitcherPreview() {
 }
 export function PasswordRulesPreview() {
  const [value,setValue]=useState("");
- return <PasswordRulesField label="새 비밀번호" value={value} onValueChange={setValue} autofillHint="new" revealLabel="비밀번호 보기" concealLabel="비밀번호 숨기기" description="아래 규칙 충족 여부만 표시합니다." progressLabel="비밀번호 규칙" summaryLabel={(n,total)=>`${total}개 조건 중 ${n}개 충족`} ruleLabel={r=>`${r.satisfied?"충족":"미충족"} · ${r.label}`}
+ return <PasswordRulesField label="새 비밀번호" value={value} onValueChange={setValue} autofillHint="new" revealLabel="비밀번호 보기" concealLabel="비밀번호 숨기기" progressLabel="비밀번호 규칙" summaryLabel={(n,total)=>`${total}개 조건 중 ${n}개 충족`} ruleLabel={r=>`${r.satisfied?"충족":"미충족"} · ${r.label}`}
  rules={[{id:"length",label:"8자 이상",test:v=>v.length>=8},{id:"number",label:"숫자 포함",test:v=>/\d/.test(v)},{id:"letter",label:"영문자 포함",test:v=>/[a-z]/i.test(v)}]}/>;
 }
 const prices:readonly PriceOption[]=[{id:"monthly",label:"월간",amountMinor:9000,currency:"KRW",interval:"month",intervalCount:1,benefits:["월별 기록 정리","공유 기록함"]},{id:"annual",label:"연간",amountMinor:80000,currency:"KRW",interval:"year",intervalCount:1,benefits:["연간 기록 정리","공유 기록함"]}];

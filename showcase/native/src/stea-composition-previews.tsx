@@ -41,8 +41,10 @@ export function OrderProgressRetry() {
         : <Button loading={state.phase === "requesting"} onPress={() => dispatch({ type: "request" })}>
             {state.phase === "failed" ? orderCopy.retry : orderCopy.request}
           </Button>}
-      <Text variant="label" tone="muted">{orderCopy.logLabel}</Text>
-      <Timeline items={state.log} composeAccessibleName={steaTimelineName} />
+      <Stack gap="xxs">
+        <Text variant="label" tone="muted">{orderCopy.logLabel}</Text>
+        <Timeline items={state.log} composeAccessibleName={steaTimelineName} />
+      </Stack>
     </Stack>
   </Card>
   {done ? null : <PreviewTools><PreviewToolButton selected={state.failNext} disabled={state.phase === "requesting"} onPress={() => dispatch({ type: "toggleFailNext" })}>{orderCopy.failNext}</PreviewToolButton></PreviewTools>}

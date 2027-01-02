@@ -28,7 +28,7 @@
 | `ContentTransition preset="slide"` | 단계 본문 교체 | [ContentTransition](../components/content-transition.md) |
 | `Heading level="level3"`, `Text` | 단계 본문 | [Heading](../components/heading.md), [Text](../components/text.md) |
 | `Notice tone="danger"` | 저장 실패 문구(시트 안) | [Notice](../components/notice.md) |
-| `Button` `ghost`·primary | 이전 · 계속/마치기. Sheet `footer`에 둔다 | [Button](../components/button.md) |
+| `Button` `secondary`·primary | 이전 · 계속/마치기. Sheet `footer`에 둔다 | [Button](../components/button.md) |
 | `Text` 상태 문구 | 완료 결과(시작 화면) | [Text](../components/text.md) |
 
 ## 배치
@@ -61,7 +61,7 @@
 | 시트 머리 | Sheet 손잡이, `title`은 보이지 않는 접근성 이름 | 시트 맨 위 고정 | 보이는 제목 줄 없음(2026-10-17 사용자 결정: 시트는 보이는 제목 없이 `title`을 접근성 이름으로만 쓴다) |
 | 단계 표시 | `Steps` | 본문 맨 위 | 항상 가로 한 줄, 아래 `spacing.xl` 24 |
 | 단계 본문 | `ContentTransition` > `Stack gap="md"` | Steps 아래, 본문 스크롤 | 제목·설명 사이 `spacing.md` 16, `slide` 가로 16 이동 |
-| 행동 | Sheet `footer` + Button ×2 | 시트 아래 고정(스크롤 밖) | 두 플랫폼 모두 [이전 ghost][계속 primary] 순서. 폭 480 미만은 같은 폭의 두 칸([Sheet 배치](../components/sheet.md#배치)), 사이 `spacing.xs` 8, 위 `spacing.sm` 12. 높이 `large` 56 |
+| 행동 | Sheet `footer` + Button ×2 | 시트 아래 고정(스크롤 밖) | 두 플랫폼 모두 [이전 secondary][계속 primary] 순서. 폭 480 미만은 같은 폭의 두 칸([Sheet 배치](../components/sheet.md#배치)), 사이 `spacing.xs` 8, 위 `spacing.sm` 12. 높이 `large` 56 |
 | 하단 안전 영역 | `Sheet` | 시트 아래 | Native `spacing.sm` 12 + inset, Web footer 아래 `spacing.lg` 20 + `env(safe-area-inset-bottom)` |
 
 - 마지막 단계의 "설정 마치기"가 저장이므로 행동은 Sheet `footer`에 둔다([Sheet](../components/sheet.md) 꼭 지킬 것). 본문만 스크롤되고 행동은 큰 글자에서도 보인다.

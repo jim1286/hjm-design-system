@@ -25,7 +25,7 @@
 | 컴포넌트 | 역할 | 지침 |
 | --- | --- | --- |
 | `createActionSession` + `optimisticValue` | pending 동안 새 값을 먼저 보이고, 실패하면 이전 확인 값으로 복구 | [계약](../../action-session.md) |
-| `Heading` | 묶음 제목(선택). 크기 `level3`(24), 문서 단계는 화면 구조에 맞춰 `semanticLevel` | [Heading](../components/heading.md) |
+| `Heading` | 묶음 제목(선택). 크기 `level5`(18), 문서 단계는 화면 구조에 맞춰 `semanticLevel` | [Heading](../components/heading.md) |
 | `Button selected` | 켜고 끄는 토글. `selected`=현재(낙관) 값, pending 중 `disabled` | [Button](../components/button.md) |
 | `Button` 다시 반영 | error일 때만 나타나는 보조 행동, `tone="secondary"` | [Button](../components/button.md) |
 | `Text` | 상태 문구. Web `role="status"`, Native 접근성 알림 | [Text](../components/text.md) |
@@ -43,7 +43,7 @@
 │ ↕ Native 위아래 spacing.lg 20            │
 │ ←gutter 16|20→ Container ←gutter 16|20→ │
 │ ┌ Stack gap="md" ──────────────────────┐ │
-│ │ 제목 Heading level3 (선택)           │ │
+│ │ 제목 Heading level5 (선택)           │ │
 │ │          ↕ spacing.md 16             │ │
 │ │ [ 북마크 추가 / 해제 (selected) ]    │ │ ← 토글, 높이 44
 │ │          ↕ spacing.xs 8 (행동 묶음)  │ │
@@ -57,7 +57,7 @@
 | 영역 | 컴포넌트 | 위치 | 크기·간격 |
 | --- | --- | --- | --- |
 | 바깥 틀 | Web 문서 스크롤 > `Container size="reading"`. Native `ScrollView` > `Container size="reading"` | 이 구성을 감싸는 제품 화면(대상 콘텐츠 상세 등). 넓은 화면에서도 버튼이 읽기 폭을 넘지 않는다. 상단 안전 영역은 내비게이션 헤더(또는 [TopBar](../components/top-bar.md))가 맡는다 | 좌우 `Container gutter`: 폭 600 미만 `compact` 16, 이상 `regular` 20([화면 여백](../tokens/layout.md)). Native 위아래는 `contentContainerStyle` `paddingVertical: spacing.lg` 20 |
-| 제목(선택) | `Heading level="level3"` | Stack 맨 위 | 아래 `spacing.md` 16 |
+| 제목(선택) | `Heading level="level5"` | Stack 맨 위 | 아래 `spacing.md` 16 |
 | 토글 | `Button selected` | 대상 콘텐츠 아래, 스크롤 | `medium` 44(`control.buttonHeight`), 위 블록과 `spacing.md` 16. 재시도와 함께 `Stack gap="xs"` 행동 묶음에 둔다. Stack 기본 `align="stretch"`로 꽉 찬 폭 |
 | 재시도 | `Button tone="secondary"` | 토글 아래, error일 때만 | `medium` 44, 토글과 `spacing.xs` 8(`actionGroupRecipe`). 라벨은 무엇을 다시 하는지 적는다(`t("bookmark.retry")`) |
 | 상태 | `Text` | 행동 아래 | `spacing.md` 16 |

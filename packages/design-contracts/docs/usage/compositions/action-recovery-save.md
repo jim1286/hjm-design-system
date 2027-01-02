@@ -26,7 +26,7 @@
 | 컴포넌트 | 역할 | 지침 |
 | --- | --- | --- |
 | `createActionSession` | idle → pending → success/error 상태, 같은 세션의 중복 실행 차단, `retry` | [계약](../../action-session.md) |
-| `Heading` | 묶음 제목. 크기 `level3`(24), 문서 단계는 화면 구조에 맞춰 `semanticLevel` | [Heading](../components/heading.md) |
+| `Heading` | 묶음 제목. 크기 `level5`(18), 문서 단계는 화면 구조에 맞춰 `semanticLevel` | [Heading](../components/heading.md) |
 | `TextField` | 저장할 입력. 값은 제품 state(초안)가 소유 | [Field](../components/field.md) |
 | `Button` 저장 | 주 행동. `loading`=pending, 입력이 비면 `disabled` | [Button](../components/button.md) |
 | `Button` 다시 저장 | error일 때만 나타나는 보조 행동, `tone="secondary"` | [Button](../components/button.md) |
@@ -44,7 +44,7 @@
 │ ↕ Native 위아래 spacing.lg 20            │
 │ ←gutter 16|20→ Container ←gutter 16|20→ │
 │ ┌ Stack gap="md" ──────────────────────┐ │
-│ │ 제목 Heading level3                  │ │
+│ │ 제목 Heading level5                  │ │
 │ │          ↕ spacing.md 16             │ │
 │ │ 라벨                                 │ │
 │ │ [ 입력                             ] │ │ TextField, 높이 44
@@ -64,7 +64,7 @@
 | 영역 | 컴포넌트 | 위치 | 크기·간격 |
 | --- | --- | --- | --- |
 | 바깥 틀 | Web 문서 스크롤 > `Container size="reading"`. Native `ScrollView`(`keyboardShouldPersistTaps="handled"`) > `Container size="reading"` | 이 구성을 감싸는 제품 화면. 상단 안전 영역은 내비게이션 헤더(또는 [TopBar](../components/top-bar.md))가 맡는다 | 좌우 `Container gutter`: 폭 600 미만 `compact` 16, 이상 `regular` 20([화면 여백](../tokens/layout.md)). Native 위아래는 `contentContainerStyle` `paddingVertical: spacing.lg` 20 |
-| 제목 | `Heading level="level3"` | Stack 맨 위, 스크롤 | 아래 `spacing.md` 16 |
+| 제목 | `Heading level="level5"` | Stack 맨 위, 스크롤 | 아래 `spacing.md` 16 |
 | 입력 | `TextField` | 제목 아래, 스크롤 | 높이 `control.fieldHeight` 44 |
 | 주 행동 | `Button` 저장(primary) | 입력 바로 아래, 스크롤 | `medium` 44(`control.buttonHeight`), 입력과 `spacing.md` 16. 재시도와 함께 `Stack gap="xs"` 행동 묶음에 둔다. Stack 기본 `align="stretch"`로 꽉 찬 폭이 되므로 `fullWidth`·`layoutStyle`은 필요 없다 |
 | 재시도 | `Button tone="secondary"` 다시 저장 | 주 행동 아래, error일 때만 | `medium` 44, 주 행동과 `spacing.xs` 8(`actionGroupRecipe`). 라벨은 무엇을 다시 하는지 적는다(스토리 "실패한 내용 다시 저장"). 일반 "다시 시도"만 쓰지 않는다 |
@@ -102,7 +102,7 @@
 
 - 상태→문구 키는 상수 표(`saveStatusKey`)로 둔다. 템플릿 문자열 키(`` `save.${status}` ``)는 키 추출·누락 검사가 찾지 못하고
   위 표의 키와 어긋난다.
-- 상태 문구 `Text`의 tone은 기본값을 쓴다(스토리). 오류를 색으로도 구분하려면 error일 때만 `tone="danger"`를 주되,
+- 상태 문구 `Text`의 tone은 기본값이고 error일 때만 `tone="danger"`다(전송·처리 단계와 같은 색, 2027-01-02).
   색만으로 의미를 전하지 않도록 문구 자체가 실패를 말해야 한다.
 - `retryable` 기본값은 `false`다. 재시도가 안전하다고 제품이 판단한 경우만 켠다.
 - 서버가 멱등 키를 지원하면 같은 제출의 재시도에 같은 제품 요청 키를 쓴다. 세션의 `operationId`는 서버 멱등 키가 아니다.
@@ -130,7 +130,7 @@ function SaveNote({ save }: { save(value: string): Promise<string> }) {
   return (
     <Container size="reading" gutter={gutter}>
       <Stack gap="md">
-        <Heading level="level3" semanticLevel={2}>{t("note.title")}</Heading>
+        <Heading level="level5" semanticLevel={2}>{t("note.title")}</Heading>
         <TextField label={t("note.body")} value={draft} onValueChange={setDraft} />
         <Stack gap="xs">
           <Button loading={state.status === "pending"} disabled={!draft.trim()}
@@ -171,7 +171,7 @@ function SaveNote({ save }: { save(value: string): Promise<string> }) {
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: spacing.lg }}>
       <Container size="reading" gutter={resolveWindowClass(width) === "compact" ? "compact" : "regular"}>
         <Stack gap="md">
-          <Heading level="level3" semanticLevel={2}>{t("note.title")}</Heading>
+          <Heading level="level5" semanticLevel={2}>{t("note.title")}</Heading>
           <TextField label={t("note.body")} value={draft} onValueChange={setDraft} />
           <Stack gap="xs">
             <Button loading={state.status === "pending"} disabled={!draft.trim()}

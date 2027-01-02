@@ -48,7 +48,7 @@ Native 화면(ScrollView, 위아래 spacing.lg 20) > Container gutter 16(폭 < 6
 │ [           다시 요청               ]        │  ← 주 행동(primary)
 │               ↕ spacing.lg 20                │
 │ 처리 기록                     (label muted)  │
-│               ↕ spacing.lg 20                │
+│               ↕ spacing.xxs 4                │
 │ ● 접수 · 주문을 받았어요.        ← Timeline  │
 │ ● 결제 확인 실패 · 단계는 바뀌지 않았어요.   │
 └──────────────────────────────────────────────┘
@@ -63,7 +63,7 @@ Native 화면(ScrollView, 위아래 spacing.lg 20) > Container gutter 16(폭 < 6
 | 진행 | 진행 문구 | 단계 아래 | `spacing.lg` 20 |
 | 실패 | `Notice` danger | 진행 문구 아래, 실패 때만 | `spacing.lg` 20 |
 | 행동 | `Button` primary(또는 완료 후 secondary) | Notice 아래, 꽉 찬 폭(`Stack` 기본 `align="stretch"`가 채우므로 Web `layoutStyle`·Native `fullWidth`를 따로 주지 않는다) | 높이 44, 버튼 하나만 둔다 |
-| 기록 | label + `Timeline` | 맨 아래, 스크롤 | `spacing.lg` 20, 기록은 아래로 쌓인다 |
+| 기록 | label + `Timeline` | 맨 아래, 스크롤 | 위 `spacing.lg` 20, label–목록 `spacing.xxs` 4, 기록은 아래로 쌓인다 |
 
 - 실패 Notice는 버튼 **위**에 둔다. 사용자가 이유를 읽은 다음 "다시 요청"에 닿는다.
 - 기록이 길어지면 Card 밖 화면 스크롤로 내려간다. 단계·행동은 위에 남는다(고정은 아님).

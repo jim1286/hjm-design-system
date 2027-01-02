@@ -11,7 +11,7 @@ import { HjmNativeProvider, useHjmNativeTheme } from "@hjmds/react-native/provid
 import { AlertDialog, Dialog } from "@hjmds/react-native/overlays";
 import { Button, IconButton } from "@hjmds/react-native/actions";
 import { Heading } from "@hjmds/react-native/heading";
-import { Container, Stack, Surface, Text } from "@hjmds/react-native/primitives";
+import { Container, Stack, Text } from "@hjmds/react-native/primitives";
 import { Avatar } from "@hjmds/react-native/data-display";
 import { ChatMessage, MessageComposer, NotificationItem, ScreenLayout } from "@hjmds/react-native/screens";
 import { chatMessageRecipe, resolveChatMessageGroups } from "@hjmds/design-contracts/screen-patterns";
@@ -24,7 +24,7 @@ import { composerCopy, composerEndPendingLabel, composerPreviewNote, type Compos
 
 // Failure arming is a demo-only tool: it sits in PreviewTools after each composition (SELECTION.md 조립 규칙).
 // The product screen owns the outer frame; the preview shows it so the example matches the usage guide.
-// The live status sits after the card: an always-mounted empty line inside it padded the Surface.
+// The live status sits after the composer: an always-mounted empty line above it left a gap.
 export type { ComposerPurpose };
 type ComposerOptions = { purpose?: ComposerPurpose; initialState?: "idle" | "pending" | "error"; initialPhotos?: number; /** Comments: takes one photo, and its button stays beside send. */ singlePhoto?: boolean };
 
@@ -50,8 +50,7 @@ function ComposerContents({ purpose = "comment", initialState = "idle", initialP
     if (outcome.status === "success") { setSent(items => [...items, text || `사진 ${photos.length}장`]); setValue(""); setReply(false); setPhotos([]); }
   };
   return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: spacing.md }}><Container gutter="compact" size="reading"><Stack gap="lg">
-    <Surface padding="lg"><Stack gap="md">
-      <Heading level="level5">{copy.title}</Heading>
+    <Stack gap="md">
       <MessageComposer label={copy.label} sendLabel={copy.send} value={value} onValueChange={setValue} pending={pending} onSend={send}
         sendIcon={<ArrowUp size={20} color={colors.onPrimary} />} sendPresentation="circle"
         context={error ? <StatusText announceOnMount tone="danger">전송하지 못했어요. 초안은 그대로예요. 다시 전송해 주세요.</StatusText> : null}
@@ -62,7 +61,7 @@ function ComposerContents({ purpose = "comment", initialState = "idle", initialP
           onRemoveAttachment: (id: string) => setPhotos(current => current.filter(photo => String(photo) !== id)),
         } : {})} />
       {sent.map((text, index) => <Text key={index}>{text}</Text>)}
-    </Stack></Surface>
+    </Stack>
     <StatusText>{sent.length ? `전송한 항목 ${sent.length}개` : ""}</StatusText>
     {/* Reply targeting and leaving the held pending state are demo-only tools, kept after the composition. */}
     <PreviewTools>
@@ -116,7 +115,7 @@ export function ChatMessagePreview() {
   const delivered = state.status === "success";
   if (profileOpen) return <MemberProfilePreview name="서연" avatar={<Avatar name="서연" size="large" decorative source={{uri:SEOYEON_PHOTO}}/>} onBack={()=>setProfileOpen(false)}/>;
   return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: spacing.md }}><Container gutter="compact"><Stack gap="lg">
-    <Heading level="level3">대화 메시지</Heading>
+    <Stack gap={0}><Heading level="level3">대화 메시지</Heading>
     <Stack gap="lg">
       <View style={{ borderWidth: 2, borderColor: highlight ? colors.primary : "transparent", borderRadius: radius.md }}>
         <ChatMessage avatarAction={{label:"서연 프로필 보기",onPress:()=>setProfileOpen(true)}} direction="incoming" author="서연" timestamp="오후 2:30" avatar={<Avatar name="서연" size={32} decorative source={{ uri: SEOYEON_PHOTO }} />}
@@ -136,12 +135,12 @@ export function ChatMessagePreview() {
         actions={delivered ? null : <IconButton label="다시 보내기" size="small" tone="secondary" loading={busy} onPress={resend}><RefreshCw size={18} color={colors.text} accessible={false} /></IconButton>}>
         <Text>주말 오후는 어때요?</Text>
       </ChatMessage>
-    </Stack>
+    </Stack></Stack>
     <SentMessageManagementPreview />
     <GroupReadPreview />
-    <Heading level="level3">묶음 표시</Heading>
+    <Stack gap={0}><Heading level="level3">묶음 표시</Heading>
     {/* Timeline lists add no gap: each message's group position owns the spacing above it. */}
-    <View>{groupedMessages.map(message => <ChatMessage key={message.id} avatarAction={{label:"서연 프로필 보기",onPress:()=>setProfileOpen(true)}} direction={message.authorId === "me" ? "outgoing" : "incoming"} author={message.authorId === "me" ? "" : "서연"} timestamp={message.timestamp} groupPosition={groupPositions.get(message.id) ?? "single"} {...(message.authorId === "me" ? {} : { avatar: <Avatar name="서연" size={chatMessageRecipe.avatarSize} decorative source={{ uri: SEOYEON_PHOTO }} /> })}><Text>{message.text}</Text></ChatMessage>)}</View>
+    <View>{groupedMessages.map(message => <ChatMessage key={message.id} avatarAction={{label:"서연 프로필 보기",onPress:()=>setProfileOpen(true)}} direction={message.authorId === "me" ? "outgoing" : "incoming"} author={message.authorId === "me" ? "" : "서연"} timestamp={message.timestamp} groupPosition={groupPositions.get(message.id) ?? "single"} {...(message.authorId === "me" ? {} : { avatar: <Avatar name="서연" size={chatMessageRecipe.avatarSize} decorative source={{ uri: SEOYEON_PHOTO }} /> })}><Text>{message.text}</Text></ChatMessage>)}</View></Stack>
     <StatusText>{state.status === "error" ? "다시 보내지 못했어요. 메시지는 그대로 남아 있어요." : status}</StatusText>
     <PreviewTools><PreviewToolButton selected={failureArmed} disabled={busy || delivered} onPress={toggleFailure}>다음 전송 실패시키기</PreviewToolButton></PreviewTools>
   </Stack></Container></ScrollView>;
@@ -195,14 +194,14 @@ function SentMessageManagementPreview() {
     if (outcome.status === "success") cancel();
   };
   return <Stack gap="md">
-    <Heading level="level3">보낸 메시지 관리</Heading>
+    <Stack gap={0}><Heading level="level3">보낸 메시지 관리</Heading>
     <ChatMessage direction="outgoing" author="나" timestamp="오후 3:10" {...(state.value.edited && !state.value.deleted ? { deliveryLabel: "수정됨" } : {})}
       {...(state.value.deleted ? {} : { reactions: { label: "보낸 메시지 메뉴", closeLabel: "메시지 메뉴 닫기", options: [], value: null, onValueChange: () => {}, disabled: busy,
         menuActions: [
           { id: "edit", label: "메시지 수정", icon: <Pencil size={20} color={colors.text} />, onPress: () => { setEditValue(state.value.text); setEditing(true); } },
           { id: "delete", label: "메시지 삭제", tone: "danger", icon: <Trash2 size={20} color={colors.text} />, onPress: () => setConfirmDelete(true) },
         ],
-      } })}><Text>{state.value.deleted ? "삭제된 메시지입니다" : state.value.text}</Text></ChatMessage>
+      } })}><Text>{state.value.deleted ? "삭제된 메시지입니다" : state.value.text}</Text></ChatMessage></Stack>
     <MessageComposer value={editing ? editValue : draft} label={editing ? "메시지 수정 내용" : "새 메시지"}
       onValueChange={editing ? setEditValue : setDraft} sendLabel={editing ? "수정 저장" : "전송"}
       sendIcon={editing ? <Check size={20} color={colors.onPrimary} /> : <ArrowUp size={20} color={colors.onPrimary} />} sendPresentation="circle" pending={busy}
@@ -222,10 +221,10 @@ function SentMessageManagementPreview() {
 function GroupReadPreview() {
   const [unread, setUnread] = useState(2);
   return <Stack gap="md">
-    <Heading level="level3">단체 대화 읽음</Heading>
+    <Stack gap={0}><Heading level="level3">단체 대화 읽음</Heading>
     <ChatMessage direction="outgoing" author="나" timestamp="오후 3:15" {...(unread > 0 ? { deliveryLabel: String(unread) } : {})}>
       <Text>모두 토요일 오후에 만나요!</Text>
-    </ChatMessage>
+    </ChatMessage></Stack>
     <PreviewTools>
       <PreviewToolButton onPress={() => setUnread(value => Math.max(0, value - 1))} disabled={unread === 0}>참여자 한 명 읽음</PreviewToolButton>
       <PreviewToolButton onPress={() => setUnread(2)}>읽음 상태 초기화</PreviewToolButton>

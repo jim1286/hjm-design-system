@@ -21,7 +21,7 @@ const settle=()=>act(async()=>{await new Promise(resolve=>setTimeout(resolve,420
 const notification=()=>tree.root.findByType(Switch);
 it("first task bounds repeated back and composes repeated notification toggles",()=>{
  render(FirstTask);press("이 주제로 기록하기");expect(notification().props.checked).toBe(true);act(()=>{const toggle=notification().props.onCheckedChange;toggle(false);toggle(true);});expect(notification().props.checked).toBe(true);act(()=>notification().props.onCheckedChange(false));expect(notification().props.checked).toBe(false);
- act(()=>{const back=button("이전 단계").props.onPress;back();back();});expect(text()).toContain("1단계 · 주제");
+ act(()=>{const back=button("이전 단계").props.onPress;back();back();});expect(text()).toContain("어떤 장면을 기록할까요?");
 });
 it("settings protects submitted data from queued editing, revert and leave callbacks",async()=>{
  render(RecoverableSettings);input("제출 제목");const edit=field().props.onValueChange, leave=button("설정 나가기").props.onPress,revert=button("변경 되돌리기").props.onPress,save=button("변경 내용 저장").props.onPress;

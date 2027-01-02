@@ -35,7 +35,7 @@ export function DateTimeSelectionPreview(props: DateTimeSelectionProps) {
     <PatternStatus>{value ? dateTimeSelectionDisplay(value) : copy.missing}</PatternStatus>
     <Text tone="muted">{copy.timezone}</Text>
     <Stack gap="xs"><Button disabled={locked || !value} loading={busy} onPress={() => send({ type: "confirm" })}>{busy ? copy.pending : model.status === "failed" ? copy.retry : copy.confirm}</Button>
-    <Button tone="ghost" disabled={locked} onPress={() => send({ type: "reset" })}>{copy.reset}</Button></Stack>
+    <Button tone="secondary" disabled={locked} onPress={() => send({ type: "reset" })}>{copy.reset}</Button></Stack>
     {model.status === "failed" ? <Notice tone="danger" announcement="assertive" title={copy.failed} /> : null}
     {model.status === "saved" ? <Notice tone="success" announcement="polite" title={copy.saved} description={dateTimeSelectionDisplay(model.saved!)} /> : null}
     {/* Theme cycling and the deterministic service response are demo-only; they stay after the composition (SELECTION.md 조립 규칙). */}

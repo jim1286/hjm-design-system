@@ -372,10 +372,10 @@ const Row = memo(function Row({ drag, item, index, total, labels, renderItem, di
     <View style={{ alignItems: "center", direction: environment.direction, flexDirection: "row", gap: tokens.spacing.sm, paddingVertical: tokens.spacing.xs }}>
       {handleOnly ? null : handle}
       <View style={{ flex: 1, minWidth: 0 }}>{renderItem(item)}</View>
-      {/* Same as Web: one row, the move pair stacked as named icon buttons in the trailing column. */}
-      {showMoveButtons ? <View style={{ gap: tokens.spacing.xs }}>
-        <IconButton tone="ghost" label={labels.previous(item)} disabled={fixed || index === 0} onPress={() => onMove(id, index - 1, "accessibility-action")}><ChevronGlyph direction="up" size={glyph.md} color={colors.text} /></IconButton>
-        <IconButton tone="ghost" label={labels.next(item)} disabled={fixed || index === total - 1} onPress={() => onMove(id, index + 1, "accessibility-action")}><ChevronGlyph direction="down" size={glyph.md} color={colors.text} /></IconButton>
+      {/* Same as Web: one row, the move pair side by side as named icon buttons at the trailing edge. */}
+      {showMoveButtons ? <View style={{ flexDirection: "row", gap: tokens.spacing.xs }}>
+        <IconButton tone="ghost" label={labels.previous(item)} disabled={fixed || index === 0} onPress={() => onMove(id, index - 1, "accessibility-action")}><ChevronGlyph direction="up" size={glyph.sm} color={colors.text} /></IconButton>
+        <IconButton tone="ghost" edge="end" label={labels.next(item)} disabled={fixed || index === total - 1} onPress={() => onMove(id, index + 1, "accessibility-action")}><ChevronGlyph direction="down" size={glyph.sm} color={colors.text} /></IconButton>
       </View> : null}
       {handleOnly ? handle : null}
     </View>

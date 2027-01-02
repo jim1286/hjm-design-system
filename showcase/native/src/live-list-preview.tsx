@@ -16,7 +16,7 @@ const rowBlock = listRowRecipe.density.comfortable.paddingVertical;
 export function LiveListPreview() {
  const { items, paused, setPaused, message, add, remove, reverse, edit } = useLiveList();
  // The Storybook canvas does not scroll; growing rows need an explicit input-aware host.
- return <KeyboardAvoiding style={{ flex: 1 }}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: spacing.md }}><Stack gap="lg"><Text>기록을 더해도 쓰던 메모는 그대로 남아요.</Text>
+ return <KeyboardAvoiding style={{ flex: 1 }}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.md }}><Stack gap="lg"><Text>기록을 더해도 쓰던 메모는 그대로 남아요.</Text>
   <Button layoutStyle={{ alignSelf: 'flex-start' }} onPress={() => add(1)}>기록 추가</Button>
   <PreviewTools><PreviewToolButton onPress={() => add(3)}>3개 함께 추가</PreviewToolButton>
    <PreviewToolButton disabled={items.length < 2} onPress={reverse}>순서 뒤집기</PreviewToolButton><PreviewToolButton disabled={items.length === 0} onPress={remove}>첫 기록 삭제</PreviewToolButton>

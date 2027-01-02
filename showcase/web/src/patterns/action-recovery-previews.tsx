@@ -38,11 +38,11 @@ export function SaveRecoveryPreview() {
  // A request confirms its submitted snapshot; edits made during that request remain unsaved.
  const status = state.status === "success" && draft !== state.value
   ? "제출한 내용은 저장했어요. 현재 입력은 아직 저장하지 않았어요." : saveStatusCopy[state.status];
- return <Container gutter="compact" size="reading"><Stack gap="md"><Heading level="level3">입력은 유지하고 다시 저장</Heading>
+ return <Container gutter="compact" size="reading"><Stack gap="md"><Heading level="level5">입력은 유지하고 다시 저장</Heading>
   <TextField ref={input} label="기록 내용" value={draft} onValueChange={setDraft} />
   <Stack gap="xs"><Button ref={saveButton} loading={busy} disabled={!draft.trim()} onClick={() => { const submitted = draft; void session.run(() => request(submitted), { retryable: true }); }}>저장</Button>
   {state.status === "error" && <Button tone="secondary" onClick={() => { (draft.trim() ? saveButton.current : input.current)?.focus(); void session.retry(); }}>실패한 내용 다시 저장</Button>}</Stack>
-  <Text role="status">{status}</Text>
+  <Text role="status" tone={state.status === "error" ? "danger" : "primary"}>{status}</Text>
   <Text>저장된 내용: {state.value || "아직 없어요"}</Text>
   <Text>실제 서버 요청 없이 실패와 복구를 확인하는 예제예요. 입력은 이 화면이 열린 동안 유지돼요.</Text>
   <PreviewTools><PreviewToolButton selected={failureArmed} onClick={toggleFailure}>다음 요청 실패시키기</PreviewToolButton></PreviewTools>
@@ -52,10 +52,10 @@ export function OptimisticRecoveryPreview() {
  const action = useRef<HTMLButtonElement>(null);
  const { session, state, request, failureArmed, toggleFailure, busy } = useDemoAction(false);
  // aria-disabled blocks activation through Button while keeping the retry target focusable.
- return <Container gutter="compact" size="reading"><Stack gap="md"><Heading level="level3">즉시 반영하고 실패하면 복구</Heading>
+ return <Container gutter="compact" size="reading"><Stack gap="md"><Heading level="level5">즉시 반영하고 실패하면 복구</Heading>
   <Stack gap="xs"><Button ref={action} selected={state.value} aria-disabled={busy} onClick={() => { const next = !state.value; void session.run(() => request(next), { optimisticValue: next, retryable: true }); }}>{state.value ? "북마크 해제" : "북마크 추가"}</Button>
   {state.status === "error" && <Button tone="secondary" onClick={() => { action.current?.focus(); void session.retry(); }}>북마크 다시 반영</Button>}</Stack>
-  <Text role="status">{bookmarkStatusCopy[state.status]}</Text>
+  <Text role="status" tone={state.status === "error" ? "danger" : "primary"}>{bookmarkStatusCopy[state.status]}</Text>
   <Text>지연 중 새 상태를 불러오면 이전 요청의 응답은 화면을 덮어쓰지 않아요. 실제 서버 통신은 없는 예제예요.</Text>
   <PreviewTools><PreviewToolButton selected={failureArmed} onClick={toggleFailure}>다음 요청 실패시키기</PreviewToolButton><PreviewToolButton onClick={() => session.reset(false)}>서버에서 새 상태 불러오기</PreviewToolButton></PreviewTools>
  </Stack></Container>;
@@ -64,11 +64,11 @@ export function UndoRecoveryPreview() {
  const action = useRef<HTMLButtonElement>(null);
  const { session, state, request, failureArmed, toggleFailure, busy } = useDemoAction(false);
  const statusKey = state.status === "error" || state.status === "pending" ? state.status : state.value ? "archived" : "listed";
- return <Container gutter="compact" size="reading"><Stack gap="md"><Heading level="level3">보관 후 실행 취소</Heading>
+ return <Container gutter="compact" size="reading"><Stack gap="md"><Heading level="level5">보관 후 실행 취소</Heading>
   <Text>{state.value ? "보관함: 리서치 메모" : "목록: 리서치 메모"}</Text>
   <Stack gap="xs"><Button ref={action} loading={busy} onClick={() => { const next = !state.value; void session.run(() => request(next), { retryable: true }); }}>{state.value ? "실행 취소" : "보관"}</Button>
   {state.status === "error" && <Button tone="secondary" onClick={() => { action.current?.focus(); void session.retry(); }}>실패한 작업 다시 시도</Button>}</Stack>
-  <Text role="status">{archiveStatusCopy[statusKey]}</Text>
+  <Text role="status" tone={state.status === "error" ? "danger" : "primary"}>{archiveStatusCopy[statusKey]}</Text>
   <Text>복구 요청이 성공해야 목록으로 돌아와요. 학습용 예제에는 자동 만료와 실제 서버 요청이 없어요.</Text>
   <PreviewTools><PreviewToolButton selected={failureArmed} onClick={toggleFailure}>다음 요청 실패시키기</PreviewToolButton></PreviewTools>
  </Stack></Container>;

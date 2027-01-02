@@ -107,7 +107,7 @@ function ActivityStatusScreen({ initial = "idle", panelFocus }: ActivityStatusPr
       <Container gutter="compact" size="reading">
         <Stack gap="md">
           <Text>{copy.body}</Text>
-          <Button ref={startRef} tone="secondary" onClick={start} disabled={phase === "running"}>
+          <Button ref={startRef} onClick={start} disabled={phase === "running"}>
             {phase === "idle" ? copy.start : copy.restart}
           </Button>
           <StatusText>{notice ?? ""}</StatusText>

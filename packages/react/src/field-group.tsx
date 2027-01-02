@@ -14,12 +14,14 @@ export type FieldGroupProps = Readonly<{
   descriptor: FieldGroupDescriptor;
   renderField: (field: FieldGroupBinding) => ReactNode;
   layout?: FieldGroupLayout;
+  /** "text": parts are plain short inputs without stepper buttons. */
+  inlineParts?: "stepper" | "text";
   className?: string;
   layoutStyle?: HjmCompositionStyleProp;
 }>;
 
 /** Named related fields inside an existing form; never creates a submission boundary. */
-export function FieldGroup({ descriptor, renderField, layout = fieldGroupRecipe.defaults.layout, className, layoutStyle }: FieldGroupProps) {
+export function FieldGroup({ descriptor, renderField, layout = fieldGroupRecipe.defaults.layout, inlineParts = "stepper", className, layoutStyle }: FieldGroupProps) {
   const groupId = useId();
   const resolved = resolveFieldGroup(descriptor);
   const recipe = fieldGroupRecipe;
@@ -29,7 +31,7 @@ export function FieldGroup({ descriptor, renderField, layout = fieldGroupRecipe.
   // flex-basis turns huge and each part takes a full row; above it, parts share the row up to maxWidth.
   const scaled = (px: number) => `(${px}px * var(--hjm-text-scale, 1))`;
   const gapCss = `var(--hjm-space-${recipe.gap})`;
-  const fitsAll = `(${resolved.fields.length} * ${scaled(recipe.inline.minWidth)} + ${Math.max(0, resolved.fields.length - 1)} * ${gapCss})`;
+  const fitsAll = `(${resolved.fields.length} * ${scaled(inlineParts === "text" ? recipe.inline.textMinWidth : recipe.inline.minWidth)} + ${Math.max(0, resolved.fields.length - 1)} * ${gapCss})`;
   const inlinePart = { flexGrow: 1, flexBasis: `calc((${fitsAll} - 100%) * 999)`, maxInlineSize: `max(calc${scaled(recipe.inline.maxWidth)}, calc((100% - ${fitsAll}) * -999))` };
   const groupSupport = [resolved.description ? `${groupId}-description` : undefined, resolved.error ? `${groupId}-error` : undefined].filter(Boolean).join(" ") || undefined;
   return <fieldset className={className} disabled={resolved.disabled} aria-describedby={groupSupport}
@@ -50,7 +52,7 @@ export function FieldGroup({ descriptor, renderField, layout = fieldGroupRecipe.
           {renderField({ id: field.id, controlProps: { id, label: field.label, disabled: field.disabled, "aria-invalid": field.invalid,
             ...(support ? { "aria-describedby": support } : {}) }, guardChange: callback => session.current.guard(field.id, callback) })}
           {field.support.filter(message => message.scope === "field").map(message => <Text as="p" key={message.kind} id={supportId(message)}
-            {...(message.kind === "error" ? { role: "alert", tone: "danger" as const } : {})}>{message.text}</Text>)}
+            variant="label" {...(message.kind === "error" ? { role: "alert", tone: "danger" as const } : { tone: "muted" as const })}>{message.text}</Text>)}
         </div>;
       })}
     </div>

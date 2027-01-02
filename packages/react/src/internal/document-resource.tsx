@@ -40,7 +40,7 @@ export function DocumentResource({ preview, moreAction, ...props }: DocumentReso
     <Stack gap="sm">
       {/* A file name is not automatically a page heading. Keep it readable when the preview fails. */}
       <Stack axis="inline" gap="xs" align="start" justify="between"><Stack gap="xxs" layoutStyle={{ flex: 1, minInlineSize: 0 }}>
-        <Text emphasis="strong" style={{ overflowWrap: "anywhere" }}>{resource.name}</Text>
+        <Text variant="bodyLarge" emphasis="medium" style={{ overflowWrap: "anywhere" }}>{resource.name}</Text>
         {resource.metadata.map((label, index) => <Text key={index} variant="caption" tone="muted">{label}</Text>)}
       </Stack>{moreAction}</Stack>
       {resource.description ? <Text>{resource.description}</Text> : null}

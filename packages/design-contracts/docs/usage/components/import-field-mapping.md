@@ -74,7 +74,7 @@ import { ImportFieldMapping } from "@hjmds/react-native/data-workflows";
 | --- | --- | --- |
 | 크기 | Select·DataTable·Button(primary) 기본 규격 | 양 renderer |
 | 간격 | 세로 md | 양 renderer |
-| 순서·정렬 | 제목 → 원본 열마다 Select(`sources` 순서) → 검증 안내(가로 중앙) 또는 미리보기 표 → 가져오기 → 오류(가로 중앙) | 양 renderer |
+| 순서·정렬 | 제목(bodyLarge medium) → 원본 열마다 Select(`sources` 순서) → 검증 안내(가로 중앙) 또는 미리보기 표 → 가져오기 → 오류(가로 중앙) | 양 renderer |
 | 고정·스크롤 | 미리보기 표의 가로 스크롤은 DataTable 소유, 세로는 바깥 host | DataTable |
 | 좁은 폭·큰 글자 | Select는 본문 폭, 표는 DataTable 규칙 | 양 renderer |
 

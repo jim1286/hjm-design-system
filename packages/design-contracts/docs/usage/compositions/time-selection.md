@@ -30,7 +30,7 @@
 | `Select` × 2 | 시(0~23), 분(0~59). 항목은 `{ id, label, textValue }` | [Select](../components/select.md) |
 | 상태 문구 `Text` | "선택한 시각 HH:MM" 또는 "시와 분을 모두 선택해 주세요". Web `role="status"`, Native live region(iOS는 announce 보완) | [Text](../components/text.md) |
 | `Button` `tone="primary"` | 선택 완료. 둘 다 고르기 전엔 `disabled`, 저장 중 `loading` | [Button](../components/button.md) |
-| `Button` `tone="ghost"` | 다시 고르기(두 값과 결과를 비움) | [Button](../components/button.md) |
+| `Button` `tone="secondary"` | 다시 고르기(두 값과 결과를 비움) | [Button](../components/button.md) |
 | `Notice` `tone="success"` / `"danger"` | 확정 결과 / 저장 실패. 결과가 나기 전엔 마운트하지 않는다 | [Notice](../components/notice.md) |
 | `ScrollView` + `Container`(Native) | 바깥 틀. 세로 스크롤·위아래 여백, 좌우 gutter | [Container](../components/container.md), [화면 여백과 너비](../tokens/layout.md) |
 
@@ -52,7 +52,7 @@ Native 화면(ScrollView, 위아래 spacing.lg 20) > Container gutter compact 16
 │            ↕ spacing.md 16             │
 │ [            선택 완료             ]   │  ← 주 행동(primary), 꽉 찬 폭
 │            ↕ spacing.md 16             │
-│ [            다시 고르기           ]   │  ← 보조 행동(ghost)
+│ [            다시 고르기           ]   │  ← 보조 행동(secondary)
 │            ↕ spacing.md 16             │
 │ ┌ ✓ 시간을 정했어요 · 09:30 ────────┐  │  ← 확정 후에만
 │ └────────────────────────────────────┘  │
@@ -66,10 +66,10 @@ Native 화면(ScrollView, 위아래 spacing.lg 20) > Container gutter compact 16
 | 머리 | Section 제목·설명 | 흐름 맨 위, 스크롤과 함께 | 제목–설명 `spacing.xxs` 4, 머리–내용 `spacing.xs` 8 |
 | 입력 | Select 시 → 분 | 머리 아래, 시가 먼저 | 필드 `control.fieldHeight` 44, 사이 `spacing.md` 16 |
 | 상태 | 상태 문구 | 입력 바로 아래 | 위 `spacing.md` 16 |
-| 행동 | Button primary → ghost | 상태 아래, 세로로 쌓음. Stack 기본 `align="stretch"`라 꽉 찬 폭 | 높이 `control.buttonHeight.medium` 44, 사이 `spacing.md` 16 |
+| 행동 | Button primary → secondary | 상태 아래, 세로로 쌓음. Stack 기본 `align="stretch"`라 꽉 찬 폭 | 높이 `control.buttonHeight.medium` 44, 사이 `spacing.md` 16 |
 | 결과 | Notice success / danger | 행동 아래 | 위 `spacing.md` 16 |
 
-- 주 행동이 위, 되돌리기(ghost)가 아래다. 가로로 놓아야 하면 [Button 배치](../components/button.md#배치)의 보조 → 주 순서를 따른다.
+- 주 행동이 위, 되돌리기(secondary)가 아래다. 가로로 놓아야 하면 [Button 배치](../components/button.md#배치)의 보조 → 주 순서를 따른다.
 - 이 구성에는 고정 영역이 없다. 긴 화면 하단에 확정을 고정해야 하면 "선택 완료"를 [BottomCTA](../components/bottom-cta.md)로 옮긴다.
 
 ## 흐름과 상태

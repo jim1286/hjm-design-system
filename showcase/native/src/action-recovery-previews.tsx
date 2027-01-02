@@ -37,11 +37,11 @@ export function SaveRecoveryPreview() {
  // A request confirms its submitted snapshot; edits made during that request remain unsaved.
  const status = state.status === "success" && draft !== state.value
   ? "제출한 내용은 저장했어요. 현재 입력은 아직 저장하지 않았어요." : saveStatusCopy[state.status];
- return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: spacing.lg }}><Container gutter="compact" size="reading"><Stack gap="md"><Heading level="level3">입력은 유지하고 다시 저장</Heading>
+ return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: spacing.lg }}><Container gutter="compact" size="reading"><Stack gap="md"><Heading level="level5">입력은 유지하고 다시 저장</Heading>
   <TextField label="기록 내용" value={draft} onValueChange={setDraft} />
   <Stack gap="xs"><Button loading={busy} disabled={!draft.trim()} onPress={() => { const submitted = draft; void session.run(() => request(submitted), { retryable: true }); }}>저장</Button>
   {state.status === "error" && <Button tone="secondary" onPress={() => { void session.retry(); }}>실패한 내용 다시 저장</Button>}</Stack>
-  <StatusText>{status}</StatusText>
+  <StatusText tone={state.status === "error" ? "danger" : "primary"}>{status}</StatusText>
   <Text>저장된 내용: {state.value || "아직 없어요"}</Text>
   <Text>실제 서버 요청 없이 실패와 복구를 확인하는 예제예요. 입력은 이 화면이 열린 동안 유지돼요.</Text>
   <PreviewTools><PreviewToolButton selected={failureArmed} onPress={toggleFailure}>다음 요청 실패시키기</PreviewToolButton></PreviewTools>
@@ -49,10 +49,10 @@ export function SaveRecoveryPreview() {
 }
 export function OptimisticRecoveryPreview() {
  const { session, state, request, failureArmed, toggleFailure, busy } = useDemoAction(false);
- return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: spacing.lg }}><Container gutter="compact" size="reading"><Stack gap="md"><Heading level="level3">즉시 반영하고 실패하면 복구</Heading>
+ return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: spacing.lg }}><Container gutter="compact" size="reading"><Stack gap="md"><Heading level="level5">즉시 반영하고 실패하면 복구</Heading>
   <Stack gap="xs"><Button selected={state.value} disabled={busy} onPress={() => { const next = !state.value; void session.run(() => request(next), { optimisticValue: next, retryable: true }); }}>{state.value ? "북마크 해제" : "북마크 추가"}</Button>
   {state.status === "error" && <Button tone="secondary" onPress={() => { void session.retry(); }}>북마크 다시 반영</Button>}</Stack>
-  <StatusText>{bookmarkStatusCopy[state.status]}</StatusText>
+  <StatusText tone={state.status === "error" ? "danger" : "primary"}>{bookmarkStatusCopy[state.status]}</StatusText>
   <Text>지연 중 새 상태를 불러오면 이전 요청의 응답은 화면을 덮어쓰지 않아요. 실제 서버 통신은 없는 예제예요.</Text>
   <PreviewTools><PreviewToolButton selected={failureArmed} onPress={toggleFailure}>다음 요청 실패시키기</PreviewToolButton><PreviewToolButton onPress={() => session.reset(false)}>서버에서 새 상태 불러오기</PreviewToolButton></PreviewTools>
  </Stack></Container></ScrollView>;
@@ -60,11 +60,11 @@ export function OptimisticRecoveryPreview() {
 export function UndoRecoveryPreview() {
  const { session, state, request, failureArmed, toggleFailure, busy } = useDemoAction(false);
  const statusKey = state.status === "error" || state.status === "pending" ? state.status : state.value ? "archived" : "listed";
- return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: spacing.lg }}><Container gutter="compact" size="reading"><Stack gap="md"><Heading level="level3">보관 후 실행 취소</Heading>
+ return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: spacing.lg }}><Container gutter="compact" size="reading"><Stack gap="md"><Heading level="level5">보관 후 실행 취소</Heading>
   <Text>{state.value ? "보관함: 리서치 메모" : "목록: 리서치 메모"}</Text>
   <Stack gap="xs"><Button loading={busy} onPress={() => { const next = !state.value; void session.run(() => request(next), { retryable: true }); }}>{state.value ? "실행 취소" : "보관"}</Button>
   {state.status === "error" && <Button tone="secondary" onPress={() => { void session.retry(); }}>실패한 작업 다시 시도</Button>}</Stack>
-  <StatusText>{archiveStatusCopy[statusKey]}</StatusText>
+  <StatusText tone={state.status === "error" ? "danger" : "primary"}>{archiveStatusCopy[statusKey]}</StatusText>
   <Text>복구 요청이 성공해야 목록으로 돌아와요. 학습용 예제에는 자동 만료와 실제 서버 요청이 없어요.</Text>
   <PreviewTools><PreviewToolButton selected={failureArmed} onPress={toggleFailure}>다음 요청 실패시키기</PreviewToolButton></PreviewTools>
  </Stack></Container></ScrollView>;

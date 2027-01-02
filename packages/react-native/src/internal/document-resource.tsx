@@ -15,7 +15,7 @@ export function DocumentResource({ preview, moreAction, ...props }: DocumentReso
   return <Surface tone="raised" padding="md" accessible={false}>
     <Stack gap="sm">
       <Stack axis="inline" gap="xs" align="start" justify="between"><Stack gap="xxs" layoutStyle={{ flex: 1, minWidth: 0 }}>
-        <Text emphasis="strong">{resource.name}</Text>
+        <Text variant="bodyLarge" emphasis="medium">{resource.name}</Text>
         {resource.metadata.map((label, index) => <Text key={index} variant="caption" tone="muted">{label}</Text>)}
       </Stack>{moreAction}</Stack>
       {resource.description ? <Text>{resource.description}</Text> : null}

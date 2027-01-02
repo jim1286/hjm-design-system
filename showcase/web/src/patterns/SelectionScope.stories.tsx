@@ -35,7 +35,6 @@ function SelectionScopePreview() {
         <SegmentedControl label="공유할 범위" presentation="pills" value={scope}
           items={(Object.keys(scopeCopy) as Scope[]).map(id => ({ value: id, label: `${scopeCopy[id]} · ${scopeCount[id]}개` }))}
           disabled={busy} onValueChange={value => { if (value === "cover" || value === "group") choose(value); }} />
-        <Text>선택 범위: {scopeCopy[scope]} ({count}개)</Text>
         <Button loading={busy} onClick={() => { const submitted = scope; void session.run(() => request(submitted), { retryable: true }); }}>
           {`${count}개 공유 대상으로 정하기`}
         </Button>
